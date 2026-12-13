@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/katbyte/go-kt/chttp"
+	"github.com/katbyte/go-kt/httpc"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
 )
@@ -127,7 +127,7 @@ func TestAnswersThatAreNotTheAPI(t *testing.T) {
 
 	missing := raw(t, func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
 	_, err := missing.Zones(t.Context(), technitium.ZoneFilter{})
-	if !chttp.IsNotFound(err) || !strings.Contains(err.Error(), "GET /api/zones/list: HTTP 404") || !strings.Contains(err.Error(), "no such API call") {
+	if !httpc.IsNotFound(err) || !strings.Contains(err.Error(), "GET /api/zones/list: HTTP 404") || !strings.Contains(err.Error(), "no such API call") {
 		t.Errorf("a 404 = %v, want the status and what it means", err)
 	}
 
@@ -217,7 +217,7 @@ func TestAWriteIsSentOnce(t *testing.T) {
 	})
 
 	err := c.DeleteZone(t.Context(), "example.com")
-	if chttp.StatusCode(err) != http.StatusInternalServerError {
+	if httpc.StatusCode(err) != http.StatusInternalServerError {
 		t.Errorf("DeleteZone = %v, want the 500", err)
 	}
 	if n := sent.Load(); n != 1 {

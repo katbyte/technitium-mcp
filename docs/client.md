@@ -1,6 +1,6 @@
 # The Go client
 
-`sdk/technitium` is a plain Go client for the Technitium API with no knowledge of MCP. Beneath it are the standard library and [go-kt's HTTP package](https://github.com/katbyte/go-kt/tree/main/chttp), which itself uses only the standard library. To talk to a Technitium server from Go, take it and ignore the rest:
+`sdk/technitium` is a plain Go client for the Technitium API with no knowledge of MCP. Beneath it are the standard library and [go-kt's HTTP package](https://github.com/katbyte/go-kt/tree/main/httpc), which itself uses only the standard library. To talk to a Technitium server from Go, take it and ignore the rest:
 
 ```go
 import "github.com/katbyte/technitium-mcp/sdk/technitium"

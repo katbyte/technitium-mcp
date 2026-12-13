@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/katbyte/go-kt/chttp"
+	"github.com/katbyte/go-kt/httpc"
 )
 
 // APIVersion is the server version the vendored API document describes, and
@@ -60,7 +60,7 @@ type Client struct {
 	// node is another node of the server's cluster the calls are passed on
 	// to, "" for the server itself (see OnNode)
 	node string
-	http *chttp.Client
+	http *httpc.Client
 }
 
 // secretNames are the parameters and fields a trace must not show beside the
@@ -71,13 +71,13 @@ type Client struct {
 var secretNames = []string{"pass", "newPass", "totp", "primaryNodeTotp", "qrCodePngImage", "pemKskPrivateKey", "pemZskPrivateKey", "pemPrivateKey", "tsigKeys"}
 
 // Option is something a client is made with beside its address and token.
-type Option func(o *chttp.Options)
+type Option func(o *httpc.Options)
 
 // WithLog has the client say what it sends and is sent to a logger, each
 // exchange at trace and each request tried again at debug, with what is
 // secret in them hidden. A client given none logs nothing.
-func WithLog(log chttp.Logger) Option {
-	return func(o *chttp.Options) { o.Log = log }
+func WithLog(log httpc.Logger) Option {
+	return func(o *httpc.Options) { o.Log = log }
 }
 
 // New returns a client for the server whose web console answers at baseURL,
@@ -102,10 +102,10 @@ func New(baseURL, token string, opts ...Option) (*Client, error) {
 		return nil, errors.New("the server url must not contain credentials: the API takes a token, not a user and password")
 	}
 	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return nil, fmt.Errorf("server url %q must be the address the web console answers on, e.g. http://nas:5380", chttp.RedactURL(baseURL))
+		return nil, fmt.Errorf("server url %q must be the address the web console answers on, e.g. http://nas:5380", httpc.RedactURL(baseURL))
 	}
 	if u.RawQuery != "" || u.Fragment != "" {
-		return nil, fmt.Errorf("server url %q must not carry a query or a fragment", chttp.RedactURL(baseURL))
+		return nil, fmt.Errorf("server url %q must not carry a query or a fragment", httpc.RedactURL(baseURL))
 	}
 
 	// the token goes in a header a trace hides by itself; a password the API
@@ -113,18 +113,18 @@ func New(baseURL, token string, opts ...Option) (*Client, error) {
 	// sent once, and a read again only for a connection that dropped or an
 	// answer of a gateway's: a server that is not there is said at once
 	// the server sends nothing of an answer until the call is done, and some calls take as long as there is work behind them - a server joining a cluster, a backup restored, a secondary told of a change while it is fetching one - so the wait for an answer to begin is the wait for the whole of it
-	options := chttp.Options{Name: "Technitium", SecretNames: secretNames, HeaderWait: requestTimeout}
+	options := httpc.Options{Name: "Technitium", SecretNames: secretNames, HeaderWait: requestTimeout}
 	for _, opt := range opts {
 		opt(&options)
 	}
-	client := chttp.New(options)
+	client := httpc.New(options)
 	client.Timeout = requestTimeout
 	// the API answers where it is asked, so a redirect means the server url
 	// points at something in front of it: the console's own http-to-https
 	// redirect, a proxy, a login page. Following one is worse than failing:
 	// Go turns a POST into a GET on a 301, 302 or 303, dropping the form with
 	// it, so a write would arrive as a read with no parameters
-	client.CheckRedirect = chttp.RefuseRedirects("set the server url to the address the Technitium web console itself answers on")
+	client.CheckRedirect = httpc.RefuseRedirects("set the server url to the address the Technitium web console itself answers on")
 
 	return &Client{baseURL: strings.TrimRight(baseURL, "/"), token: token, http: client}, nil
 }
@@ -441,7 +441,7 @@ func (c *Client) call(ctx context.Context, method, path string, params url.Value
 
 	var env envelope
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return nil, nil, fmt.Errorf("%s: the answer is not the API's JSON (%w): %s", path, err, chttp.Preview(raw))
+		return nil, nil, fmt.Errorf("%s: the answer is not the API's JSON (%w): %s", path, err, httpc.Preview(raw))
 	}
 	if env.Status != statusOK {
 		return nil, nil, &APIError{Path: path, Status: env.Status, Message: env.ErrorMessage, Inner: env.InnerErrorMessage, Node: env.Server}
@@ -500,7 +500,7 @@ func (c *Client) fetch(ctx context.Context, method, path string, params url.Valu
 	// response there was no answer at all, and the error says why
 	resp, raw, err := c.http.Fetch(req, maxResponseBytes) //nolint:bodyclose // Fetch hands the response back with its body read and closed
 	if resp == nil {
-		return nil, fmt.Errorf("%s: %w", path, chttp.RedactError(err, secretNames...))
+		return nil, fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
 	}
 
 	// the API answers 200 for every call it knows, so any other status is
@@ -508,7 +508,7 @@ func (c *Client) fetch(ctx context.Context, method, path string, params url.Valu
 	// something in front of the server. It keeps its status whether or not
 	// its body could be read
 	if resp.StatusCode != http.StatusOK {
-		statusErr := &chttp.StatusError{Method: method, Path: "/api/" + path, StatusCode: resp.StatusCode, Expected: []int{http.StatusOK}, Body: chttp.Preview(raw)}
+		statusErr := &httpc.StatusError{Method: method, Path: "/api/" + path, StatusCode: resp.StatusCode, Expected: []int{http.StatusOK}, Body: httpc.Preview(raw)}
 		if resp.StatusCode == http.StatusNotFound {
 			statusErr.Note = "this server has no such API call: it may be older than " + APIVersion + ", which this client was written against, or the server url may not be a Technitium web console"
 		}
@@ -517,11 +517,11 @@ func (c *Client) fetch(ctx context.Context, method, path string, params url.Valu
 	}
 
 	switch {
-	case errors.Is(err, chttp.ErrTooLarge):
+	case errors.Is(err, httpc.ErrTooLarge):
 		return nil, fmt.Errorf("%s: the answer is over %d MiB, more than this client reads: ask for less at a time", path, maxResponseBytes>>20)
 	case err != nil:
-		return nil, fmt.Errorf("%s: %w", path, chttp.RedactError(err, secretNames...))
-	case chttp.IsWebPage(resp.Header.Get("Content-Type"), raw):
+		return nil, fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
+	case httpc.IsWebPage(resp.Header.Get("Content-Type"), raw):
 		return nil, fmt.Errorf("%s: answered with a web page, not the Technitium API: check the server url", path)
 	default:
 		return raw, nil

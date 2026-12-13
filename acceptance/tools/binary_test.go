@@ -208,7 +208,7 @@ func serverThrough(t *testing.T, session *mcp.ClientSession) map[string]any {
 	if res.IsError {
 		t.Fatalf("server_info through the binary: %v", res.Content)
 	}
-	out, isObject := res.StructuredContent.(map[string]any)
+	out, isObject := acctest.Answer(res.StructuredContent)
 	if !isObject {
 		t.Fatalf("server_info through the binary answered %v", res.StructuredContent)
 	}
