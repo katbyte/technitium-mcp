@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The licence is now AGPL-3.0.** Anyone who runs a changed copy for others over a network must share their changes.
+
 ## 0.2.1 (2026-10-12)
 
 - **A restore that would stop a server is refused.** Technitium 15.6.1 fails, and then will not start again, when a backup's zone is put back onto a server that no longer holds it. `settings_restore` now refuses that on 15.6.1, names the zones, and says to make each as an empty zone first and restore again. Restoring the accounts with the zones is not affected.
