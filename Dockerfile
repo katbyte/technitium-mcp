@@ -8,7 +8,7 @@
 # mirror gives nothing. Nothing here needs a newer Dockerfile syntax than every builder has, so no
 # syntax image is named: that was a third thing to fetch before the build could start.
 ARG GO_VERSION=1.27
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 ARG REGISTRY=mirror.gcr.io/library
 
 FROM ${REGISTRY}/golang:${GO_VERSION}-alpine AS build
