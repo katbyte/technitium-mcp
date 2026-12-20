@@ -41,6 +41,28 @@ type Call struct {
 	Params []string
 	// Upload is the call taking a file, posted as a form's
 	Upload bool
+
+	// Section is the part of the document the call is in, from its "## ... API Calls" heading: Authoritative Zone
+	Section string
+	// About is what the document says of the call before its URL, a paragraph a line
+	About string
+	// Permissions are what the call needs, as the document writes them: Zones: View
+	Permissions []string
+	// Described are the parameters its WHERE list gives, in its order, with what it says of each
+	Described []Param
+}
+
+// Param is a parameter as a call's WHERE list describes it.
+type Param struct {
+	Name string
+	// Optional is the list marking it so; a cluster parameter is one too
+	Optional bool
+	// Cluster is the list marking it a cluster parameter, one a cluster's nodes share
+	Cluster bool
+	// About is what the list says of it
+	About string
+	// Values are the values it takes, when the list gives them as Valid values are [`a`, `b`]
+	Values []string
 }
 
 // Takes reports whether the call is documented as taking a parameter.
@@ -165,7 +187,41 @@ var (
 	paramLine = regexp.MustCompile("^- `([A-Za-z0-9_]+) ?`")
 	// a form's field as a REQUEST shows one posted: config=...
 	formField = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_]*)=\S`)
+	// a parameter's line whole: its name, what its brackets say, and what follows the colon (one is written with a full stop)
+	paramWhole = regexp.MustCompile("^- `([A-Za-z0-9_]+) ?` ?(?:\\(([^)]*)\\))?[:.]? *(.*)$")
+	// the values a parameter takes, as the list gives them: Valid values are [`up`, `down`]
+	validValues = regexp.MustCompile(`(?i)valid (?:options|values?) (?:are|is) \[([^\]]*)\]`)
+	// a section of calls: ## Authoritative Zone API Calls
+	sectionHeading = regexp.MustCompile(`^## (.+) API Calls$`)
 )
+
+// describe reads a parameter's line of a WHERE list, or false when it is not one.
+func describe(line string) (Param, bool) {
+	m := paramWhole.FindStringSubmatch(line)
+	if m == nil {
+		return Param{}, false
+	}
+
+	p := Param{Name: m[1], About: strings.TrimSpace(m[3])}
+	for note := range strings.SplitSeq(strings.ToLower(m[2]), ",") {
+		switch strings.TrimSpace(note) {
+		case "optional":
+			p.Optional = true
+		case "cluster parameter":
+			p.Cluster, p.Optional = true, true
+		default:
+		}
+	}
+	if v := validValues.FindStringSubmatch(p.About); v != nil {
+		for value := range strings.SplitSeq(v[1], ",") {
+			if value = strings.Trim(strings.TrimSpace(value), "`"); value != "" {
+				p.Values = append(p.Values, value)
+			}
+		}
+	}
+
+	return p, true
+}
 
 // sendsFile reports whether a line of a REQUEST says the call takes a file.
 func sendsFile(line string) bool {
@@ -180,8 +236,9 @@ func Parse(text string) (*Doc, error) {
 	var (
 		cur      *Call
 		fenced   bool
-		section  string // what the lines being read are part of: url, obsolete, where
+		section  string // what the lines being read are part of: about, url, obsolete, permissions, where
 		answered bool   // the section's RESPONSE has begun, so a WHERE after it describes the answer
+		heading  string // the "## ... API Calls" the calls being read are under
 		problems []error
 	)
 	finish := func() {
@@ -214,12 +271,16 @@ func Parse(text string) (*Doc, error) {
 
 		if title, ok := strings.CutPrefix(line, "### "); ok {
 			finish()
-			cur, section, answered = &Call{Title: strings.TrimSpace(title)}, "", false
+			cur, section, answered = &Call{Title: strings.TrimSpace(title), Section: heading}, "about", false
 
 			continue
 		}
 		if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "# ") {
 			finish()
+			heading = ""
+			if m := sectionHeading.FindStringSubmatch(line); m != nil {
+				heading = m[1]
+			}
 
 			continue
 		}
@@ -235,6 +296,22 @@ func Parse(text string) (*Doc, error) {
 			section = "url"
 		case marker == "OBSOLETE PATH:":
 			section = "obsolete"
+		case marker == "PERMISSIONS:" || marker == "PERMISSONS:": //nolint:misspell // the document's own spelling
+			// one call's is spelled without its second I
+			section = "permissions"
+		case strings.HasSuffix(marker, ":") && !strings.Contains(marker, " ") && section == "about":
+			// another marker, HEADERS: and the like, ends what the call says of itself
+			section = ""
+		case section == "about":
+			if text := strings.TrimSpace(line); text != "" {
+				cur.About = strings.TrimSpace(cur.About + "\n" + text)
+			}
+		case section == "permissions":
+			if text := strings.TrimSpace(strings.TrimSuffix(line, `\`)); text != "" {
+				cur.Permissions = append(cur.Permissions, text)
+			} else {
+				section = ""
+			}
 		case marker == "WHERE:" && !answered:
 			section = "where"
 		case marker == "RESPONSE:" || strings.HasPrefix(marker, "RESPONSE HEADERS:"):
@@ -268,6 +345,13 @@ func Parse(text string) (*Doc, error) {
 			// an entry that does not read as a parameter is passed over, and the list goes on after it
 			if m := paramLine.FindStringSubmatch(line); m != nil {
 				addParam(cur, m[1])
+				if p, ok := describe(line); ok {
+					cur.Described = append(cur.Described, p)
+				}
+			} else if (strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")) && len(cur.Described) > 0 {
+				// a line under a parameter's says more of it
+				last := &cur.Described[len(cur.Described)-1]
+				last.About = strings.TrimSpace(last.About + "\n" + strings.TrimSpace(line))
 			} else if line != "" && !strings.HasPrefix(line, " ") && !strings.HasPrefix(line, "\t") && !strings.HasPrefix(line, "- ") {
 				section = ""
 			}

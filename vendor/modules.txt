@@ -31,6 +31,9 @@ github.com/katbyte/go-kt/test/env
 github.com/katbyte/go-kt/test/replayproxy
 github.com/katbyte/go-kt/version
 github.com/katbyte/go-kt/whitespace
+# github.com/katbyte/pandorest v0.17.1
+## explicit; go 1.27.0
+github.com/katbyte/pandorest/openapi
 # github.com/modelcontextprotocol/go-sdk v1.9.1
 ## explicit; go 1.25.0
 github.com/modelcontextprotocol/go-sdk/auth

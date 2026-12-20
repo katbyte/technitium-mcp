@@ -28,6 +28,7 @@ extend-ignore-re = [
   'cachePrefetchTriger', # tests that a misspelt setting is refused
   '"0nce"',              # a made-up one-time token
   'suffix = "nd"',       # the ending of 2nd
+  '"PERMISSONS:"',       # the API document's own spelling of one marker, which its reader takes
 ]
 
 [default.extend-words]

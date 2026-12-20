@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **pandorest v0.17.1**, the first step toward a client generated from the API document.
+
 ## 0.3.0 (2026-12-20)
 
 - **The licence is now AGPL-3.0.** Anyone who runs a changed copy for others over a network must share their changes.
