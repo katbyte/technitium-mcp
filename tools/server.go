@@ -24,10 +24,10 @@ func utc(serverTime string) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-// note adds a sentence to a note that may already hold one.
+// note adds a sentence to a note that may already hold one; adding nothing leaves it as it was.
 func note(have, more string) string {
-	if have == "" {
-		return more
+	if have == "" || more == "" {
+		return have + more
 	}
 
 	return have + "; " + more

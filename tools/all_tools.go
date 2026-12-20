@@ -282,6 +282,9 @@ func (r *registry) queued() *mcpregistry.Registry {
 			SecretArguments: []string{"totp", "two_factor_code", "primary_totp", "config", "tsigKeys", "recordData"},
 			// the free-form arguments the line may write as sent: a server's settings and a record's options, whose names are the server's own and whose credential-named fields are still blanked
 			ShownArguments: map[string][]string{"settings_set": {"settings"}, "record_set": {"options"}},
+			// most of what an idle server holds is its tools' schemas, so each is built when first called; the server is made with
+			// server.FixedTools, and TestCheckSchemas builds them all
+			SchemasOnFirstCall: true,
 		})
 	}
 

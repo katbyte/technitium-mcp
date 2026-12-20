@@ -74,7 +74,7 @@ func TestCacheGet(t *testing.T) {
 	if got := acctest.Rows(t, deep["cached"], "cached"); len(got) != 2 || got[0]["name"] != "a.cached.test" || got[1]["name"] != "nope.cached.test" || deep["under"] != nil || deep["not_on"] != nil {
 		t.Errorf("the subtree = %v", deep)
 	}
-	if limited := suite.Call(t, "cache_get", map[string]any{"name": "test", "subtree": true, "limit": 1}); len(acctest.Rows(t, limited["cached"], "cached")) != 1 || acctest.Num(t, limited["total"], "total") != 2 || !strings.Contains(acctest.Str(limited["note"]), "2 answers are kept and the first 1 are given") {
+	if limited := suite.Call(t, "cache_get", map[string]any{"name": "test", "subtree": true, "limit": 1}); len(acctest.Rows(t, limited["cached"], "cached")) != 1 || acctest.Num(t, limited["total"], "total") != 2 || acctest.Num(t, limited["next_offset"], "next_offset") != 1 || !strings.Contains(acctest.Str(limited["note"]), "2 answers are kept and 1 are given, starting at the 1st: read on with offset 1") {
 		t.Errorf("limited = %v", limited)
 	}
 	// nothing kept anywhere

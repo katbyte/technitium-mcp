@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -133,12 +134,12 @@ func registerRecordTools(r *registry) {
 		Disabled *bool    `json:"disabled,omitempty" jsonschema:"true keeps only the disabled records, false only the enabled; left out keeps both"`
 		Direct   bool     `json:"direct,omitempty"   jsonschema:"with address or target: only the records that hold the address or point straight at the name, and nothing reached through a chain"`
 		Details  bool     `json:"details,omitempty"  jsonschema:"add each server's own facts about each record: when it last answered a query and when it was last changed"`
-		Limit    int      `json:"limit,omitempty"    jsonschema:"the most records to give (default 200)"`
+		Limit    int      `json:"limit,omitempty"    jsonschema:"the most records to give (default 200, at most 1000)"`
 		Offset   int      `json:"offset,omitempty"   jsonschema:"how many matching records to pass over first, to read on from a limit"`
 	}
 	type recordFindOut struct {
-		Records     []foundRow      `json:"records"                jsonschema:"the records found, zone by zone in the order a zone tree reads; a record two servers hold alike is one row"`
-		Total       int             `json:"total"                  jsonschema:"how many records were found, before the limit"`
+		Records []foundRow `json:"records" jsonschema:"the records found, zone by zone in the order a zone tree reads; a record two servers hold alike is one row"`
+		mcpregistry.PageOut
 		ReverseName string          `json:"reverse_name,omitempty" jsonschema:"with address: the name its PTR record belongs at, whether or not one is there"`
 		Zones       int             `json:"zones"                  jsonschema:"how many zones were read, every one whole"`
 		Asked       []string        `json:"asked"                  jsonschema:"the servers that answered"`
@@ -225,14 +226,8 @@ func registerRecordTools(r *registry) {
 
 		filter := recordFilter{types: in.Types, name: newPattern(in.Name), value: newPattern(in.Value), comment: newPattern(in.Comment), hasComment: strings.TrimSpace(in.Comment) != "", disabled: in.Disabled}
 		rows := mergeFound(inv, matches, filter, in.Details)
-		out.Total = len(rows)
-
-		rows = rows[min(max(in.Offset, 0), len(rows)):]
-		if limit := limitOr(in.Limit); len(rows) > limit {
-			rows = rows[:limit]
-			out.Note = fmt.Sprintf("%d records were found and %d are given, starting at the %s: read on with offset %d, or narrow it with zone, types, name or value", out.Total, limit, ordinal(max(in.Offset, 0)+1), max(in.Offset, 0)+limit)
-		}
-		out.Records = rows
+		out.Records, out.PageOut = pageOf(rows, in.Limit, in.Offset)
+		out.Note = note(out.Note, readOn("records were found", out.PageOut, len(out.Records), "or narrow it with zone, types, name or value"))
 
 		return nil, out, nil
 	})

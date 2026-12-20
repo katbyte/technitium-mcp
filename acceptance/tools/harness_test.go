@@ -13,6 +13,7 @@ import (
 
 	"github.com/katbyte/go-kt/mcp/acctest"
 	"github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/katbyte/technitium-mcp/tools"
@@ -155,7 +156,7 @@ func start(ctx context.Context) error {
 		return err
 	}
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: "technitium", Version: "acceptance"}, nil)
+	srv := mcp.NewServer(&mcp.Implementation{Name: "technitium", Version: "acceptance"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
 	if _, err := tools.RegisterAll(srv, world.Set, tools.Options{Toolsets: []string{registry.All}, EnableWrite: true, EnableDelete: true}); err != nil {
 		return err
 	}

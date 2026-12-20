@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -425,15 +426,15 @@ func registerBlockingTools(r *registry) {
 
 		Find   string `json:"find,omitempty"   jsonschema:"only the entries whose name matches: with a * or a ? the whole name must match, without either the text may be anywhere in it"`
 		List   string `json:"list,omitempty"   jsonschema:"only the entries of the blocked list, or of the allowed"`
-		Limit  int    `json:"limit,omitempty"  jsonschema:"the most entries to give (default 200)"`
+		Limit  int    `json:"limit,omitempty"  jsonschema:"the most entries to give (default 200, at most 1000)"`
 		Offset int    `json:"offset,omitempty" jsonschema:"how many entries to pass over first, to read on from a limit"`
 	}
 	type blockListOut struct {
-		Servers []blockingRow `json:"servers"          jsonschema:"how each server's blocking stands, in the order configured"`
-		Entries []blockEntry  `json:"entries"          jsonschema:"the names on the servers' own blocked and allowed lists, as one table: an entry every server has is one row, and one only some have names them"`
-		Total   int           `json:"total"            jsonschema:"how many entries matched, before the limit"`
-		Differ  []string      `json:"differ,omitempty" jsonschema:"what the servers do not have alike: blocking (on, off or paused), answers, lists (the lists fetched), blocked and allowed (their own entries). Where they differ, one server blocks a name the other resolves"`
-		Note    string        `json:"note,omitempty"`
+		Servers []blockingRow `json:"servers" jsonschema:"how each server's blocking stands, in the order configured"`
+		Entries []blockEntry  `json:"entries" jsonschema:"the names on the servers' own blocked and allowed lists, as one table: an entry every server has is one row, and one only some have names them"`
+		mcpregistry.PageOut
+		Differ []string `json:"differ,omitempty" jsonschema:"what the servers do not have alike: blocking (on, off or paused), answers, lists (the lists fetched), blocked and allowed (their own entries). Where they differ, one server blocks a name the other resolves"`
+		Note   string   `json:"note,omitempty"`
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "block_list",
@@ -505,12 +506,8 @@ func registerBlockingTools(r *registry) {
 				out.Entries = append(out.Entries, entry)
 			}
 		}
-		out.Total = len(out.Entries)
-		out.Entries = out.Entries[min(max(in.Offset, 0), len(out.Entries)):]
-		if limit := limitOr(in.Limit); len(out.Entries) > limit {
-			out.Entries = out.Entries[:limit]
-			out.Note = fmt.Sprintf("%d entries matched and %d are given, starting at the %s: read on with offset %d, or narrow it with find or list", out.Total, limit, ordinal(max(in.Offset, 0)+1), max(in.Offset, 0)+limit)
-		}
+		out.Entries, out.PageOut = pageOf(out.Entries, in.Limit, in.Offset)
+		out.Note = note(out.Note, readOn("entries matched", out.PageOut, len(out.Entries), "or narrow it with find or list"))
 
 		var first *blockingRow
 		for i := range out.Servers {

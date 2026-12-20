@@ -41,11 +41,12 @@ not a reason to have no tools.`,
 				return err
 			}
 
+			// tools that take or answer the same type share its schema once it is built
 			srv := mcp.NewServer(&mcp.Implementation{
 				Name:    "technitium",
 				Title:   "Technitium DNS Server",
 				Version: version.Version,
-			}, nil)
+			}, &mcp.ServerOptions{Capabilities: server.FixedTools(), SchemaCache: mcp.NewSchemaCache()})
 
 			opts, err := f.ToolOptions()
 			if err != nil {

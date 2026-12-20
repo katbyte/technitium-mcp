@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -178,6 +179,37 @@ func TestAReadCaughtMidChangeIsMadeAgain(t *testing.T) {
 	stuck.Fail("zones/records/get", "error", midChange)
 	if _, err := client(t, stuck).ZoneRecords(t.Context(), "example.com"); err == nil || !strings.Contains(err.Error(), midChange) || len(stuck.Requests("zones/records/get")) != 5 {
 		t.Errorf("a server that goes on refusing = %v, asked %d times", err, len(stuck.Requests("zones/records/get")))
+	}
+}
+
+// A read whose answer stops part way is asked for again, and read afresh: the rows that came before it stopped are not kept twice.
+func TestAReadCutOffIsReadAgainFromTheStart(t *testing.T) {
+	t.Parallel()
+
+	const whole = `{"response":{"zone":{"name":"example.com"},"records":[{"name":"a.example.com","type":"A"},{"name":"b.example.com","type":"A"}]},"status":"ok"}`
+	// one row and part of the next, then the connection is dropped
+	before, _, found := strings.Cut(whole, "b.example")
+	if !found {
+		t.Fatal("no second row to cut the answer at")
+	}
+	var asked atomic.Int32
+	c := raw(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Length", strconv.Itoa(len(whole)))
+		if asked.Add(1) == 1 {
+			_, _ = w.Write([]byte(before))
+
+			return
+		}
+		_, _ = w.Write([]byte(whole))
+	})
+
+	got, err := c.ZoneRecords(t.Context(), "example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Records) != 2 || got.Records[0].Name != "a.example.com" || got.Records[1].Name != "b.example.com" || asked.Load() != 2 {
+		t.Errorf("a read cut off once = %+v after %d asks, want the two rows once each after two", got.Records, asked.Load())
 	}
 }
 

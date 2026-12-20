@@ -291,7 +291,7 @@ func TestZoneList(t *testing.T) {
 
 	// a limit says what it left out
 	limited := suite.Call(t, "zone_list", map[string]any{"limit": 2})
-	if len(acctest.Rows(t, limited["zones"], "zones")) != 2 || acctest.Num(t, limited["total"], "total") != 4 || !strings.Contains(acctest.Str(limited["note"]), "4 zones matched and the first 2 are listed") {
+	if len(acctest.Rows(t, limited["zones"], "zones")) != 2 || acctest.Num(t, limited["total"], "total") != 4 || acctest.Num(t, limited["next_offset"], "next_offset") != 2 || !strings.Contains(acctest.Str(limited["note"]), "4 zones matched and 2 are given, starting at the 1st: read on with offset 2") {
 		t.Errorf("limited = %v", limited)
 	}
 }

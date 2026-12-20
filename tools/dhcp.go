@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -501,12 +502,12 @@ func registerDHCPTools(r *registry) {
 		Find   string `json:"find,omitempty"   jsonschema:"only the machines whose host name, address or hardware address matches: with a * or a ? the whole of one must match, without either the text may be anywhere in it. A hardware address is found however it is written: 00:11:22:aa:bb:cc, 00-11-22-AA-BB-CC or 001122aabbcc"`
 		Scope  string `json:"scope,omitempty"  jsonschema:"only the leases of the scopes whose name matches, as find matches"`
 		Type   string `json:"type,omitempty"   jsonschema:"only dynamic leases, only reserved ones (those no machine holds among them), or only unclaimed reservations"`
-		Limit  int    `json:"limit,omitempty"  jsonschema:"the most leases to give (default 200)"`
+		Limit  int    `json:"limit,omitempty"  jsonschema:"the most leases to give (default 200, at most 1000)"`
 		Offset int    `json:"offset,omitempty" jsonschema:"how many leases to pass over first, to read on from a limit"`
 	}
 	type dhcpLeasesOut struct {
-		Leases []leaseRow      `json:"leases"           jsonschema:"each lease a machine holds and each reservation none does, server by server and scope by scope, in the order of their addresses"`
-		Total  int             `json:"total"            jsonschema:"how many matched, before the limit"`
+		Leases []leaseRow `json:"leases" jsonschema:"each lease a machine holds and each reservation none does, server by server and scope by scope, in the order of their addresses"`
+		mcpregistry.PageOut
 		Counts map[string]int  `json:"counts"           jsonschema:"how many of those are dynamic, reserved, and reserved but unclaimed"`
 		Failed []serverFailure `json:"failed,omitempty" jsonschema:"the servers that could not be asked, and why"`
 		Note   string          `json:"note,omitempty"`
@@ -551,12 +552,8 @@ func registerDHCPTools(r *registry) {
 				out.Leases = append(out.Leases, row)
 			}
 		}
-		out.Total = len(out.Leases)
-		out.Leases = out.Leases[min(max(in.Offset, 0), len(out.Leases)):]
-		if limit := limitOr(in.Limit); len(out.Leases) > limit {
-			out.Leases = out.Leases[:limit]
-			out.Note = fmt.Sprintf("%d leases matched and %d are given, starting at the %s: read on with offset %d, or narrow it with find, scope or type", out.Total, limit, ordinal(max(in.Offset, 0)+1), max(in.Offset, 0)+limit)
-		}
+		out.Leases, out.PageOut = pageOf(out.Leases, in.Limit, in.Offset)
+		out.Note = note(out.Note, readOn("leases matched", out.PageOut, len(out.Leases), "or narrow it with find, scope or type"))
 
 		return nil, out, nil
 	})

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -18,8 +19,8 @@ import (
 
 const (
 	// logDefault is how many queries log_search gives when no limit is
-	// asked for, and logMost the furthest into the matches it reads to give
-	// a page of them
+	// asked for, and logMost the furthest into the matches of several
+	// servers it reads to give a page of them
 	logDefault = 100
 	logMost    = 10000
 	// logCountMost is how many matching queries of one server are read to
@@ -186,15 +187,17 @@ func registerLogTools(r *registry) {
 		Until       string `json:"until,omitempty"        jsonschema:"only queries asked before this time"`
 		CountBy     string `json:"count_by,omitempty"     jsonschema:"count the matching queries instead of listing them, by client, name, type, result or source: who asks for a name, which names do not exist, what a client asks for. Every matching query is read"`
 		OldestFirst bool   `json:"oldest_first,omitempty" jsonschema:"list from the oldest; the newest come first without it"`
-		Limit       int    `json:"limit,omitempty"        jsonschema:"the most queries to list (default 100), or with count_by the most counts (default 200)"`
+		Limit       int    `json:"limit,omitempty"        jsonschema:"the most queries to list (default 100), or with count_by the most counts (default 200); at most 1000"`
 		Offset      int    `json:"offset,omitempty"       jsonschema:"how many to pass over first, to read on from a limit"`
 	}
 	type logSearchOut struct {
 		Queries []logRow   `json:"queries,omitempty" jsonschema:"the queries that matched, the servers' together in the order of their times"`
 		Counts  []logCount `json:"counts,omitempty"  jsonschema:"with count_by: each value and how many of the matching queries have it, the most first"`
-		Total   int        `json:"total"             jsonschema:"how many queries matched in all, on every server read"`
-		Logs    []logInfo  `json:"logs"              jsonschema:"each server's log: the app that keeps it, how far back it goes, and how many of its queries matched"`
-		Note    string     `json:"note,omitempty"`
+		// Total is the queries matched, with count_by too, where the page is of counts: it stands in for the page's own total
+		Total int `json:"total" jsonschema:"how many queries matched in all, on every server read"`
+		mcpregistry.PageOut
+		Logs []logInfo `json:"logs"           jsonschema:"each server's log: the app that keeps it, how far back it goes, and how many of its queries matched"`
+		Note string    `json:"note,omitempty"`
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "log_search",
@@ -251,30 +254,35 @@ func registerLogTools(r *registry) {
 		if countBy != "" && logCounts[countBy] == nil {
 			return nil, logSearchOut{}, fmt.Errorf("count_by %q: it takes client, name, type, result or source", in.CountBy)
 		}
-		offset, limit := max(in.Offset, 0), in.Limit
-		switch {
-		case limit <= 0 && countBy != "":
-			limit = listDefault
-		case limit <= 0:
-			limit = logDefault
-		default:
-		}
-		// a page of the servers' queries together is cut from the first of each server's, so that many are read from each
-		q.Page, q.PerPage = 1, offset+limit
+		page := mcpregistry.PageIn{Limit: mcpregistry.LimitOr(in.Limit, logDefault), Offset: in.Offset}
 		if countBy != "" {
-			q.PerPage = logCountMost
+			page.Limit = mcpregistry.LimitOr(in.Limit, listDefault)
 		}
-		if q.PerPage > logMost && countBy == "" {
-			return nil, logSearchOut{}, fmt.Errorf("offset %d and limit %d reach past the first %d matches, which is as far as a listing reads: narrow the search by time, name or client, or count the matches with count_by", offset, limit, logMost)
-		}
+		limit, offset := page.Args()
 		picked, err := r.servers.Pick(in.Server)
 		if err != nil {
 			return nil, logSearchOut{}, err
 		}
 
+		// one server's log is paged by the server, so only the pages holding the queries asked for are read; a page of several servers' queries
+		// together is cut from the first of each server's, so that many are read from each
+		alone := countBy == "" && len(picked) == 1
+		switch {
+		case countBy != "":
+			q.Page, q.PerPage = 1, logCountMost
+		case !alone:
+			q.Page, q.PerPage = 1, offset+limit
+			if q.PerPage > logMost {
+				return nil, logSearchOut{}, fmt.Errorf("offset %d and limit %d reach past the first %d matches, which is as far as a listing of several servers reads: ask one server, narrow the search by time, name or client, or count the matches with count_by", offset, limit, logMost)
+			}
+		default:
+		}
+
 		type read struct {
-			info logInfo
-			page *technitium.LogPage
+			info    logInfo
+			entries []technitium.LogEntry
+			total   int
+			page    mcpregistry.PageOut
 		}
 		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (read, error) {
 			whose, info, err := logOf(ctx, srv)
@@ -283,13 +291,29 @@ func registerLogTools(r *registry) {
 			}
 			search := q
 			search.App, search.ClassPath = whose.App, whose.ClassPath
-			page, err := srv.Client.QueryLog(ctx, search)
+			got := read{info: info}
+			if alone {
+				got.entries, got.page, err = mcpregistry.Window(page, func(number, size int) ([]technitium.LogEntry, int, error) {
+					search.Page, search.PerPage = number, size
+					found, readErr := srv.Client.QueryLog(ctx, search)
+					if readErr != nil {
+						return nil, 0, readErr
+					}
+					return found.Entries, found.TotalEntries, nil
+				})
+				got.total = got.page.Total
+			} else {
+				var found *technitium.LogPage
+				if found, err = srv.Client.QueryLog(ctx, search); err == nil {
+					got.entries, got.total = found.Entries, found.TotalEntries
+				}
+			}
 			if err != nil {
 				return read{}, err
 			}
-			info.Matched = page.TotalEntries
+			got.info.Matched = got.total
 
-			return read{info: info, page: page}, nil
+			return got, nil
 		})
 		if _, err := failures(answers); err != nil {
 			return nil, logSearchOut{}, err
@@ -305,12 +329,15 @@ func registerLogTools(r *registry) {
 				continue
 			}
 			out.Logs = append(out.Logs, a.Value.info)
-			out.Total += a.Value.page.TotalEntries
-			if countBy != "" && a.Value.page.TotalEntries > len(a.Value.page.Entries) {
-				out.Note = note(out.Note, fmt.Sprintf("%d queries matched on %s and the first %d were counted: narrow the search by time to count them all", a.Value.page.TotalEntries, a.Server.Name, len(a.Value.page.Entries)))
+			out.Total += a.Value.total
+			if alone {
+				out.PageOut = a.Value.page
 			}
-			for i := range a.Value.page.Entries {
-				e := &a.Value.page.Entries[i]
+			if countBy != "" && a.Value.total > len(a.Value.entries) {
+				out.Note = note(out.Note, fmt.Sprintf("%d queries matched on %s and the first %d were counted: narrow the search by time to count them all", a.Value.total, a.Server.Name, len(a.Value.entries)))
+			}
+			for i := range a.Value.entries {
+				e := &a.Value.entries[i]
 				if countBy == "" {
 					rows = append(rows, logRow{Server: a.Server.Name, Time: utc(e.Timestamp), Client: e.Client, Name: e.Name, Type: e.Type, Result: e.RCode, Source: e.ResponseType, Protocol: e.Protocol, Answer: e.Answer, TookMS: e.ResponseRTT})
 
@@ -338,31 +365,27 @@ func registerLogTools(r *registry) {
 			slices.SortFunc(out.Counts, func(a, b logCount) int {
 				return cmp.Or(-cmp.Compare(a.Queries, b.Queries), cmp.Compare(a.Value, b.Value))
 			})
-			values := len(out.Counts)
-			out.Counts = out.Counts[min(offset, len(out.Counts)):]
-			if len(out.Counts) > limit {
-				out.Counts = out.Counts[:limit]
-				out.Note = note(out.Note, fmt.Sprintf("the queries have %d different values and %d are given, starting at the %s: read on with offset %d", values, limit, ordinal(offset+1), offset+limit))
-			}
+			out.Counts, out.PageOut = mcpregistry.Page(out.Counts, page)
+			out.Note = note(out.Note, readOn("different values were found", out.PageOut, len(out.Counts), ""))
 
 			return nil, out, nil
 		}
 
-		// the servers' queries together, in the order of their times: each server's own are in order already
-		slices.SortStableFunc(rows, func(a, b logRow) int {
-			if in.OldestFirst {
-				return cmp.Compare(a.Time, b.Time)
-			}
+		// the servers' queries together, in the order of their times: each server's own are in order already, and one server's are the page
+		if !alone {
+			slices.SortStableFunc(rows, func(a, b logRow) int {
+				if in.OldestFirst {
+					return cmp.Compare(a.Time, b.Time)
+				}
 
-			return cmp.Compare(b.Time, a.Time)
-		})
-		rows = rows[min(offset, len(rows)):]
-		if len(rows) > limit {
-			rows = rows[:limit]
+				return cmp.Compare(b.Time, a.Time)
+			})
+			from := min(offset, len(rows))
+			rows = rows[from:min(from+limit, len(rows))]
+			out.PageOut = mcpregistry.Paged(offset, len(rows), out.Total)
 		}
-		if out.Queries = rows; out.Total > offset+len(rows) {
-			out.Note = note(out.Note, fmt.Sprintf("%d queries matched and %d are given, starting at the %s: read on with offset %d, narrow the search, or count them with count_by", out.Total, len(rows), ordinal(offset+1), offset+len(rows)))
-		}
+		out.Queries = rows
+		out.Note = note(out.Note, readOn("queries matched", out.PageOut, len(rows), "narrow the search, or count them with count_by"))
 
 		return nil, out, nil
 	})

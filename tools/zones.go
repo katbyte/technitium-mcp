@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -224,11 +225,12 @@ func registerZoneTools(r *registry) {
 		Type     string `json:"type,omitempty"     jsonschema:"keep the zones of one type on at least one server: Primary, Secondary, Stub, Forwarder, SecondaryForwarder, Catalog or SecondaryCatalog"`
 		Internal bool   `json:"internal,omitempty" jsonschema:"also list the zones a server makes for itself (localhost and the loopback reverse zones), left out by default"`
 		Counts   bool   `json:"counts,omitempty"   jsonschema:"also count each zone's records on each server, which reads every zone listed whole"`
-		Limit    int    `json:"limit,omitempty"    jsonschema:"the most zones to list (default 200)"`
+		Limit    int    `json:"limit,omitempty"    jsonschema:"the most zones to list (default 200, at most 1000)"`
+		Offset   int    `json:"offset,omitempty"   jsonschema:"how many matching zones to pass over first, to read on from a limit"`
 	}
 	type zoneListOut struct {
-		Zones  []zoneRow       `json:"zones"            jsonschema:"one row a zone name, with the zone as each server holds it"`
-		Total  int             `json:"total"            jsonschema:"how many zones matched, before the limit"`
+		Zones []zoneRow `json:"zones" jsonschema:"one row a zone name, with the zone as each server holds it"`
+		mcpregistry.PageOut
 		Asked  []string        `json:"asked"            jsonschema:"the servers that answered"`
 		Failed []serverFailure `json:"failed,omitempty" jsonschema:"the servers that could not be asked, and why; their zones are not in this answer, and a zone is not called missing on them"`
 		Note   string          `json:"note,omitempty"`
@@ -283,11 +285,8 @@ func registerZoneTools(r *registry) {
 			rows = append(rows, row)
 		}
 		slices.SortFunc(rows, func(a, b *zoneRow) int { return cmp.Compare(nameOrder(a.Zone), nameOrder(b.Zone)) })
-		out.Total = len(rows)
-		if limit := limitOr(in.Limit); len(rows) > limit {
-			rows = rows[:limit]
-			out.Note = fmt.Sprintf("%d zones matched and the first %d are listed: narrow it with name or type, or raise limit", out.Total, limit)
-		}
+		rows, out.PageOut = pageOf(rows, in.Limit, in.Offset)
+		out.Note = readOn("zones matched", out.PageOut, len(rows), "or narrow it with name or type")
 
 		if in.Counts {
 			countRecords(ctx, r.servers, rows)
@@ -319,7 +318,7 @@ func registerZoneTools(r *registry) {
 		Disabled *bool    `json:"disabled,omitempty" jsonschema:"true keeps only the disabled records, false only the enabled; left out keeps both"`
 		Summary  bool     `json:"summary,omitempty"  jsonschema:"answer with the counts alone and no records"`
 		Details  bool     `json:"details,omitempty"  jsonschema:"add each server's own facts about each record: when it last answered a query and when it was last changed"`
-		Limit    int      `json:"limit,omitempty"    jsonschema:"the most records to give (default 200)"`
+		Limit    int      `json:"limit,omitempty"    jsonschema:"the most records to give (default 200, at most 1000)"`
 		Offset   int      `json:"offset,omitempty"   jsonschema:"how many matching records to pass over first, to read on from a limit"`
 	}
 	type zoneRecordsOut struct {
@@ -327,10 +326,10 @@ func registerZoneTools(r *registry) {
 		Read      []string        `json:"read"                 jsonschema:"the servers the zone's records were read from"`
 		MissingOn []string        `json:"missing_on,omitempty" jsonschema:"the servers that were asked and do not hold this zone"`
 		Failed    []serverFailure `json:"failed,omitempty"     jsonschema:"the servers that could not be asked, and why"`
-		Total     int             `json:"total"                jsonschema:"how many records matched, before the limit; a record two servers hold alike is one"`
-		ByType    []typeCount     `json:"by_type"              jsonschema:"the matching records counted by type, most first"`
-		Records   []recordRow     `json:"records"              jsonschema:"the matching records in the zone's own order: the zone's name first, then each name under it with its subdomains together"`
-		Note      string          `json:"note,omitempty"`
+		mcpregistry.PageOut
+		ByType  []typeCount `json:"by_type"        jsonschema:"the matching records counted by type, most first"`
+		Records []recordRow `json:"records"        jsonschema:"the matching records in the zone's own order: the zone's name first, then each name under it with its subdomains together; a record two servers hold alike is one row"`
+		Note    string      `json:"note,omitempty"`
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "zone_records",
@@ -401,13 +400,8 @@ func registerZoneTools(r *registry) {
 		if in.Summary {
 			return nil, out, nil
 		}
-		offset := min(max(in.Offset, 0), len(rows))
-		rows = rows[offset:]
-		if limit := limitOr(in.Limit); len(rows) > limit {
-			rows = rows[:limit]
-			out.Note = note(out.Note, fmt.Sprintf("%d records matched and %d are given, starting at the %s: read on with offset %d, narrow it with types, name or value, or ask for summary", out.Total, limit, ordinal(offset+1), offset+limit))
-		}
-		out.Records = rows
+		out.Records, out.PageOut = pageOf(rows, in.Limit, in.Offset)
+		out.Note = note(out.Note, readOn("records matched", out.PageOut, len(out.Records), "narrow it with types, name or value, or ask for summary"))
 
 		return nil, out, nil
 	})

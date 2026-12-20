@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -92,7 +93,7 @@ func TestLogSearch(t *testing.T) {
 	// every filter is sent as the server takes it: a name with no * may be anywhere, and what is typed in any case is found
 	suite.Call(t, "log_search", map[string]any{"server": "dock", "name": "Old.Example.com.", "client": " 10.0.0.8 ", "type": "a", "result": "nxdomain", "source": "AUTHORITATIVE", "protocol": "udp", "since": "2026-10-09", "until": "2026-10-10T12:00:00-07:00", "oldest_first": true, "limit": 20, "offset": 40})
 	asked := p.dock.Last("logs/query")
-	for param, want := range map[string]string{"qname": "*Old.Example.com*", "clientIpAddress": "10.0.0.8", "qtype": "A", "rcode": "NxDomain", "responseType": "Authoritative", "protocol": "Udp", "start": "2026-10-09T00:00:00Z", "end": "2026-10-10T19:00:00Z", "descendingOrder": "false", "entriesPerPage": "60"} {
+	for param, want := range map[string]string{"qname": "*Old.Example.com*", "clientIpAddress": "10.0.0.8", "qtype": "A", "rcode": "NxDomain", "responseType": "Authoritative", "protocol": "Udp", "start": "2026-10-09T00:00:00Z", "end": "2026-10-10T19:00:00Z", "descendingOrder": "false", "pageNumber": "3", "entriesPerPage": "20"} {
 		if asked.Params.Get(param) != want {
 			t.Errorf("the log was searched with %s=%q, want %q", param, asked.Params.Get(param), want)
 		}
@@ -152,6 +153,41 @@ func TestLogSearch(t *testing.T) {
 		if msg := suite.CallErr(t, "log_search", refused.args); !strings.Contains(msg, refused.with) {
 			t.Errorf("%s = %q, want %q", what, msg, refused.with)
 		}
+	}
+}
+
+// One server pages its own log, so a page of its queries is read from the pages holding it and no more: an offset inside a page reads that page
+// and the next, and an offset past the end gives nothing, though the server answers a page past its end with its last.
+func TestLogSearchOneServer(t *testing.T) {
+	t.Parallel()
+
+	p := logPair(t)
+	page := func(number int, from, to int) string {
+		entries := make([]string, 0, to-from)
+		for i := from; i < to; i++ {
+			entries = append(entries, logged(fmt.Sprintf("2026-10-10T02:%02d:00Z", 59-i), "10.0.0.5", "emby.example.com", "A", "NoError", "A 10.0.0.4"))
+		}
+
+		return `{"pageNumber":` + strconv.Itoa(number) + `,"totalPages":3,"totalEntries":45,"entries":[` + strings.Join(entries, ",") + `]}`
+	}
+	p.dock.AnswerWhen("logs/query", "pageNumber", "1", page(1, 0, 20))
+	p.dock.AnswerWhen("logs/query", "pageNumber", "2", page(2, 20, 40))
+	p.dock.AnswerWhen("logs/query", "pageNumber", "4", page(3, 40, 45))
+	suite := p.session(t, Options{})
+
+	out := suite.Call(t, "log_search", map[string]any{"server": "dock", "limit": 20, "offset": 10})
+	rows := acctest.Rows(t, out["queries"], "queries")
+	if len(rows) != 20 || rows[0]["time"] != "2026-10-10T02:49:00Z" || rows[19]["time"] != "2026-10-10T02:30:00Z" || acctest.Num(t, out["total"], "total") != 45 || acctest.Num(t, out["next_offset"], "next_offset") != 30 || !strings.Contains(acctest.Str(out["note"]), "45 queries matched and 20 are given, starting at the 11th: read on with offset 30") {
+		t.Errorf("the 11th to the 30th = %v", out)
+	}
+	asked := p.dock.Requests("logs/query")
+	if len(asked) != 2 || asked[0].Params.Get("pageNumber") != "1" || asked[1].Params.Get("pageNumber") != "2" || asked[1].Params.Get("entriesPerPage") != "20" {
+		t.Errorf("the pages read = %v", asked)
+	}
+
+	past := suite.Call(t, "log_search", map[string]any{"server": "dock", "limit": 20, "offset": 60})
+	if past["queries"] != nil || acctest.Num(t, past["total"], "total") != 45 || past["next_offset"] != nil || past["note"] != nil {
+		t.Errorf("past the end = %v", past)
 	}
 }
 

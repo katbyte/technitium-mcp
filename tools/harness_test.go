@@ -5,6 +5,7 @@ import (
 
 	"github.com/katbyte/go-kt/mcp/acctest"
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -46,12 +47,17 @@ func (p *pair) both(path, response string) {
 	p.rpi.Answer(path, response)
 }
 
+// newServer is an empty server made as the serve command makes it, whose tools never change while it runs.
+func newServer() *mcp.Server {
+	return mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, &mcp.ServerOptions{Capabilities: server.FixedTools(), SchemaCache: mcp.NewSchemaCache()})
+}
+
 // session connects an in-memory MCP client to a server registering every
 // tool against the pair, with the given options.
 func (p *pair) session(t *testing.T, opts Options) *acctest.Suite {
 	t.Helper()
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil)
+	srv := newServer()
 	opts.Toolsets = []string{mcpregistry.All}
 	if _, err := RegisterAll(srv, p.set, opts); err != nil {
 		t.Fatal(err)
@@ -77,7 +83,7 @@ func unreachable(t *testing.T) *servers.Set {
 func register(t *testing.T, opts Options) []string {
 	t.Helper()
 
-	names, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), unreachable(t), opts)
+	names, err := RegisterAll(newServer(), unreachable(t), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +95,7 @@ func register(t *testing.T, opts Options) []string {
 func refused(t *testing.T, opts Options) string {
 	t.Helper()
 
-	_, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), unreachable(t), opts)
+	_, err := RegisterAll(newServer(), unreachable(t), opts)
 	if err == nil {
 		t.Errorf("%+v was accepted", opts)
 
@@ -104,7 +110,7 @@ func refused(t *testing.T, opts Options) string {
 func hostRegistry(t *testing.T, r *registry) *acctest.Suite {
 	t.Helper()
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil)
+	srv := newServer()
 	if _, err := r.queued().Register(srv, mcpregistry.Selection{EnableDelete: true}); err != nil {
 		t.Fatal(err)
 	}

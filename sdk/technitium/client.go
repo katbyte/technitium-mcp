@@ -11,6 +11,7 @@
 package technitium
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -285,21 +286,26 @@ func IsInvalidToken(err error) bool {
 // answer itself under "response" - or, for the handful of calls about the
 // session, beside it.
 type envelope struct {
-	Status            string          `json:"status"`
-	Server            string          `json:"server"`
-	ErrorMessage      string          `json:"errorMessage"`
-	InnerErrorMessage string          `json:"innerErrorMessage"`
-	Response          json.RawMessage `json:"response"`
+	Status            string `json:"status"`
+	Server            string `json:"server"`
+	ErrorMessage      string `json:"errorMessage"`
+	InnerErrorMessage string `json:"innerErrorMessage"`
+}
+
+// failed is the server's refusal of a call, or nil when it went ok.
+func (e *envelope) failed(path string) error {
+	if e.Status == statusOK {
+		return nil
+	}
+
+	return &APIError{Path: path, Status: e.Status, Message: e.ErrorMessage, Inner: e.InnerErrorMessage, Node: e.Server}
 }
 
 // read asks a call that changes nothing, as a GET, and decodes what is under
 // "response" into out. A GET is sent again when the server does not answer,
 // and when it answers that it was caught mid-change (see busy).
 func (c *Client) read(ctx context.Context, path string, params url.Values, out any) error {
-	var (
-		response json.RawMessage
-		err      error
-	)
+	var err error
 	for _, wait := range busyWaits {
 		if wait > 0 {
 			select {
@@ -308,15 +314,12 @@ func (c *Client) read(ctx context.Context, path string, params url.Values, out a
 			case <-time.After(wait):
 			}
 		}
-		if _, response, err = c.call(ctx, http.MethodGet, path, params, nil); !busy(err) {
+		if err = c.into(ctx, http.MethodGet, path, params, nil, out); !busy(err) {
 			break
 		}
 	}
-	if err != nil {
-		return err
-	}
 
-	return decode(path, response, out)
+	return err
 }
 
 // busyWaits is how long a read waits before each try: the first at once, the
@@ -336,7 +339,7 @@ func busy(err error) bool {
 // readWhole is read for the calls that put their answer beside "status"
 // rather than under "response".
 func (c *Client) readWhole(ctx context.Context, path string, params url.Values, out any) error {
-	whole, _, err := c.call(ctx, http.MethodGet, path, params, nil)
+	whole, err := c.call(ctx, http.MethodGet, path, params, nil)
 	if err != nil {
 		return err
 	}
@@ -348,18 +351,13 @@ func (c *Client) readWhole(ctx context.Context, path string, params url.Values, 
 // in the body, and decodes what is under "response" into out. It is sent
 // once: a write the server did not answer may still have been made.
 func (c *Client) write(ctx context.Context, path string, params url.Values, out any) error {
-	_, response, err := c.call(ctx, http.MethodPost, path, params, nil)
-	if err != nil {
-		return err
-	}
-
-	return decode(path, response, out)
+	return c.into(ctx, http.MethodPost, path, params, nil, out)
 }
 
 // writeWhole is write for the calls that put their answer beside "status"
 // rather than under "response".
 func (c *Client) writeWhole(ctx context.Context, path string, params url.Values, out any) error {
-	whole, _, err := c.call(ctx, http.MethodPost, path, params, nil)
+	whole, err := c.call(ctx, http.MethodPost, path, params, nil)
 	if err != nil {
 		return err
 	}
@@ -374,12 +372,7 @@ func (c *Client) upload(ctx context.Context, path string, params url.Values, sen
 	if len(sent.data) == 0 {
 		return fmt.Errorf("%s: the file to send is empty", path)
 	}
-	_, response, err := c.call(ctx, http.MethodPost, path, params, &sent)
-	if err != nil {
-		return err
-	}
-
-	return decode(path, response, out)
+	return c.into(ctx, http.MethodPost, path, params, &sent, out)
 }
 
 // decode reads an answer into out; a nil out wants none.
@@ -421,8 +414,8 @@ func (c *Client) download(ctx context.Context, path string, params url.Values) (
 	}
 	var env envelope
 	if bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) && json.Unmarshal(raw, &env) == nil && env.Status != "" {
-		if env.Status != statusOK {
-			return nil, &APIError{Path: path, Status: env.Status, Message: env.ErrorMessage, Inner: env.InnerErrorMessage, Node: env.Server}
+		if err := env.failed(path); err != nil {
+			return nil, err
 		}
 
 		return nil, fmt.Errorf("%s: the server said ok and sent no file", path)
@@ -431,28 +424,94 @@ func (c *Client) download(ctx context.Context, path string, params url.Values) (
 	return raw, nil
 }
 
-// call makes one API call and returns the whole answer and the part under
-// "response", once the server has said the call went ok.
-func (c *Client) call(ctx context.Context, method, path string, params url.Values, sent *file) (whole, response json.RawMessage, err error) {
+// call makes one API call and returns the whole answer, once the server has
+// said the call went ok: for the few calls that answer beside "status".
+func (c *Client) call(ctx context.Context, method, path string, params url.Values, sent *file) ([]byte, error) {
 	raw, err := c.fetch(ctx, method, path, params, sent)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	var env envelope
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return nil, nil, fmt.Errorf("%s: the answer is not the API's JSON (%w): %s", path, err, httpc.Preview(raw))
+		return nil, fmt.Errorf("%s: the answer is not the API's JSON (%w): %s", path, err, httpc.Preview(raw))
 	}
-	if env.Status != statusOK {
-		return nil, nil, &APIError{Path: path, Status: env.Status, Message: env.ErrorMessage, Inner: env.InnerErrorMessage, Node: env.Server}
+	if err := env.failed(path); err != nil {
+		return nil, err
 	}
 
-	return raw, env.Response, nil
+	return raw, nil
+}
+
+// into makes one API call and reads what is under "response" into out as it arrives, so a long list is never held whole as text (see streamInto).
+// A nil out wants no answer.
+func (c *Client) into(ctx context.Context, method, path string, params url.Values, sent *file, out any) error {
+	req, err := c.request(ctx, method, path, params, sent)
+	if err != nil {
+		return err
+	}
+
+	// ours is what the answer was found to be, kept apart from an answer that stopped part way, which is asked for again
+	var ours error
+	resp, err := c.http.FetchInto(req, maxResponseBytes, func(resp *http.Response, body io.Reader) error { //nolint:bodyclose // FetchInto hands the response back closed
+		head := bufio.NewReaderSize(body, 4096)
+		start, _ := head.Peek(512)
+		ours = notTheAPI(method, path, resp, start)
+		if ours == nil {
+			ours = readAnswer(path, head, start, out)
+		}
+
+		return ours
+	})
+
+	switch {
+	case resp == nil:
+		return fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
+	case err == nil || err == ours: //nolint:errorlint // the very error read returned, not one that wraps it
+		return err
+	case errors.Is(err, httpc.ErrTooLarge):
+		return fmt.Errorf("%s: the answer is over %d MiB, more than this client reads: ask for less at a time", path, maxResponseBytes>>20)
+	default:
+		return fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
+	}
 }
 
 // fetch sends one API call and returns what the server answered, once it is
 // known to be the API that answered: not another status, and not a web page.
 func (c *Client) fetch(ctx context.Context, method, path string, params url.Values, sent *file) ([]byte, error) {
+	req, err := c.request(ctx, method, path, params, sent)
+	if err != nil {
+		return nil, err
+	}
+
+	// the whole answer, asked for again if it stops part way; with no
+	// response there was no answer at all, and the error says why
+	resp, raw, err := c.http.Fetch(req, maxResponseBytes) //nolint:bodyclose // Fetch hands the response back with its body read and closed
+	if resp == nil {
+		return nil, fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
+	}
+
+	// a status that is not the API speaking keeps its status whether or not its body could be read
+	if resp.StatusCode != http.StatusOK {
+		return nil, notTheAPI(method, path, resp, raw)
+	}
+
+	switch {
+	case errors.Is(err, httpc.ErrTooLarge):
+		return nil, fmt.Errorf("%s: the answer is over %d MiB, more than this client reads: ask for less at a time", path, maxResponseBytes>>20)
+	case err != nil:
+		return nil, fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
+	default:
+		if err := notTheAPI(method, path, resp, raw); err != nil {
+			return nil, err
+		}
+
+		return raw, nil
+	}
+}
+
+// request is one API call as it is sent.
+func (c *Client) request(ctx context.Context, method, path string, params url.Values, sent *file) (*http.Request, error) {
 	if c.node != "" {
 		if !slices.Contains(nodeCalls, path) {
 			return nil, fmt.Errorf("%s: the API does not pass this call on to another node, so it cannot be asked of %s through this server: ask that node itself", path, c.node)
@@ -496,36 +555,25 @@ func (c *Client) fetch(ctx context.Context, method, path string, params url.Valu
 		req.Header.Set("Content-Type", contentType)
 	}
 
-	// the whole answer, asked for again if it stops part way; with no
-	// response there was no answer at all, and the error says why
-	resp, raw, err := c.http.Fetch(req, maxResponseBytes) //nolint:bodyclose // Fetch hands the response back with its body read and closed
-	if resp == nil {
-		return nil, fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
-	}
+	return req, nil
+}
 
-	// the API answers 200 for every call it knows, so any other status is
-	// not the API speaking: a path this server's version does not have, or
-	// something in front of the server. It keeps its status whether or not
-	// its body could be read
+// notTheAPI is why an answer is not the API speaking, from its status and how it starts, or nil when it is. The API answers 200 for every call it
+// knows, so another status is a path this server's version does not have, or something in front of the server; a web page is a wrong server url.
+func notTheAPI(method, path string, resp *http.Response, start []byte) error {
 	if resp.StatusCode != http.StatusOK {
-		statusErr := &httpc.StatusError{Method: method, Path: "/api/" + path, StatusCode: resp.StatusCode, Expected: []int{http.StatusOK}, Body: httpc.Preview(raw)}
+		statusErr := &httpc.StatusError{Method: method, Path: "/api/" + path, StatusCode: resp.StatusCode, Expected: []int{http.StatusOK}, Body: httpc.Preview(start)}
 		if resp.StatusCode == http.StatusNotFound {
 			statusErr.Note = "this server has no such API call: it may be older than " + APIVersion + ", which this client was written against, or the server url may not be a Technitium web console"
 		}
 
-		return nil, statusErr
+		return statusErr
+	}
+	if httpc.IsWebPage(resp.Header.Get("Content-Type"), start) {
+		return fmt.Errorf("%s: answered with a web page, not the Technitium API: check the server url", path)
 	}
 
-	switch {
-	case errors.Is(err, httpc.ErrTooLarge):
-		return nil, fmt.Errorf("%s: the answer is over %d MiB, more than this client reads: ask for less at a time", path, maxResponseBytes>>20)
-	case err != nil:
-		return nil, fmt.Errorf("%s: %w", path, httpc.RedactError(err, secretNames...))
-	case httpc.IsWebPage(resp.Header.Get("Content-Type"), raw):
-		return nil, fmt.Errorf("%s: answered with a web page, not the Technitium API: check the server url", path)
-	default:
-		return raw, nil
-	}
+	return nil
 }
 
 // yes is "true" as the API takes a boolean: a parameter left out is the

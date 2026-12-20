@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -89,16 +90,17 @@ func registerCacheTools(r *registry) {
 
 		Name    string `json:"name"              jsonschema:"the domain name to look for in the cache"`
 		Subtree bool   `json:"subtree,omitempty" jsonschema:"also every answer kept for the names under it"`
-		Limit   int    `json:"limit,omitempty"   jsonschema:"the most answers to give (default 200)"`
+		Limit   int    `json:"limit,omitempty"   jsonschema:"the most answers to give (default 200, at most 1000)"`
+		Offset  int    `json:"offset,omitempty"  jsonschema:"how many answers to pass over first, to read on from a limit"`
 	}
 	type under struct {
 		Server string   `json:"server"`
 		Names  []string `json:"names"`
 	}
 	type cacheGetOut struct {
-		Name   string          `json:"name"`
-		Cached []cacheRow      `json:"cached"           jsonschema:"each answer a server is keeping for the name, server by server"`
-		Total  int             `json:"total"            jsonschema:"how many answers are kept, before the limit"`
+		Name   string     `json:"name"`
+		Cached []cacheRow `json:"cached" jsonschema:"each answer a server is keeping for the name, server by server"`
+		mcpregistry.PageOut
 		NotOn  []string        `json:"not_on,omitempty" jsonschema:"the servers keeping nothing for the name: a query for it there is resolved afresh"`
 		Under  []under         `json:"under,omitempty"  jsonschema:"the names under it each server keeps something for, when subtree was not asked for"`
 		Failed []serverFailure `json:"failed,omitempty" jsonschema:"the servers that could not be asked, and why"`
@@ -147,11 +149,8 @@ func registerCacheTools(r *registry) {
 		slices.SortStableFunc(out.Cached, func(a, b cacheRow) int {
 			return strings.Compare(nameOrder(a.Name), nameOrder(b.Name))
 		})
-		out.Total = len(out.Cached)
-		if limit := limitOr(in.Limit); len(out.Cached) > limit {
-			out.Cached = out.Cached[:limit]
-			out.Note = note(out.Note, fmt.Sprintf("%d answers are kept and the first %d are given: ask for a name further down, or raise limit", out.Total, limit))
-		}
+		out.Cached, out.PageOut = pageOf(out.Cached, in.Limit, in.Offset)
+		out.Note = note(out.Note, readOn("answers are kept", out.PageOut, len(out.Cached), "or ask for a name further down"))
 
 		return nil, out, nil
 	})

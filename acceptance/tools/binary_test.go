@@ -139,11 +139,11 @@ type teeReadCloser struct {
 	io.Closer
 }
 
-// stdio starts "technitium-mcp serve" as a client does, connects an MCP
-// session over its stdin and stdout, and keeps everything the process wrote
-// to each stream so a test can assert on them. dir is the working directory,
-// for the config file lookup.
-func stdio(t *testing.T, dir string, env []string, args ...string) (session *mcp.ClientSession, wrote, wroteErr *syncBuffer) {
+// stdio starts "technitium-mcp serve" as a client does, connects a suite over
+// its stdin and stdout, and keeps everything the process wrote to each stream
+// so a test can assert on them. dir is the working directory, for the config
+// file lookup.
+func stdio(t *testing.T, dir string, env []string, args ...string) (bin *acctest.Suite, wrote, wroteErr *syncBuffer) {
 	t.Helper()
 
 	ctx := context.WithoutCancel(t.Context())
@@ -164,7 +164,7 @@ func stdio(t *testing.T, dir string, env []string, args ...string) (session *mcp
 		t.Fatal(err)
 	}
 
-	session, err = mcp.NewClient(&mcp.Implementation{Name: "binary-test", Version: "0"}, nil).Connect(ctx, &mcp.IOTransport{Reader: teeReadCloser{Reader: io.TeeReader(stdout, out), Closer: stdout}, Writer: stdin}, nil)
+	session, err := mcp.NewClient(&mcp.Implementation{Name: "binary-test", Version: "0"}, nil).Connect(ctx, &mcp.IOTransport{Reader: teeReadCloser{Reader: io.TeeReader(stdout, out), Closer: stdout}, Writer: stdin}, nil)
 	if err != nil {
 		_ = cmd.Process.Kill()
 		t.Fatalf("connecting to the binary over stdio: %v\nstderr: %s", err, errOut)
@@ -175,44 +175,16 @@ func stdio(t *testing.T, dir string, env []string, args ...string) (session *mcp
 		_ = cmd.Wait()
 	})
 
-	return session, out, errOut
+	return acctest.Over(t.Context(), session), out, errOut
 }
 
-// toolNamesOf lists the tools a session's server registered.
-func toolNamesOf(t *testing.T, session *mcp.ClientSession) []string {
-	t.Helper()
-
-	res, err := session.ListTools(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	listed := make([]string, 0, len(res.Tools))
-	for _, tool := range res.Tools {
-		listed = append(listed, tool.Name)
-	}
-	slices.Sort(listed)
-
-	return listed
-}
-
-// serverThrough calls a read-only tool over the session and returns what the
+// serverThrough calls a read-only tool through the binary and returns what the
 // one server says of itself, which proves the server url and token reached
 // the client the binary built.
-func serverThrough(t *testing.T, session *mcp.ClientSession) map[string]any {
+func serverThrough(t *testing.T, bin *acctest.Suite) map[string]any {
 	t.Helper()
 
-	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "server_info"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.IsError {
-		t.Fatalf("server_info through the binary: %v", res.Content)
-	}
-	out, isObject := acctest.Answer(res.StructuredContent)
-	if !isObject {
-		t.Fatalf("server_info through the binary answered %v", res.StructuredContent)
-	}
-	rows := acctest.Rows(t, out["servers"], "servers")
+	rows := acctest.Rows(t, bin.Call(t, "server_info", nil)["servers"], "servers")
 	if len(rows) != 1 {
 		t.Fatalf("server_info through the binary = %v, want the one server it was given", rows)
 	}
@@ -227,12 +199,12 @@ func serverThrough(t *testing.T, session *mcp.ClientSession) map[string]any {
 //
 //nolint:paralleltest // it builds the binary and starts it, once at a time
 func TestBinaryStdioSpeaksOnlyTheProtocol(t *testing.T) {
-	session, out, errOut := stdio(t, t.TempDir(), serverEnv(t, "TECHNITIUM_LOG=trace"), "--toolsets", "all")
+	bin, out, errOut := stdio(t, t.TempDir(), serverEnv(t, "TECHNITIUM_LOG=trace"), "--toolsets", "all")
 
-	if row := serverThrough(t, session); row["domain"] != world.Domain(world.First) || row["version"] == nil || row["error"] != nil {
+	if row := serverThrough(t, bin); row["domain"] != world.Domain(world.First) || row["version"] == nil || row["error"] != nil {
 		t.Errorf("the server through the binary = %v", row)
 	}
-	if err := session.Close(); err != nil {
+	if err := bin.Session.Close(); err != nil {
 		t.Errorf("closing the session: %v", err)
 	}
 
@@ -283,8 +255,8 @@ func TestBinaryRegistersWhatTheFlagsAsk(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// an empty working directory: only the flags and the environment
 			// under test decide what is registered
-			session, _, _ := stdio(t, t.TempDir(), serverEnv(t, c.env...), c.args...)
-			listed := toolNamesOf(t, session)
+			bin, _, _ := stdio(t, t.TempDir(), serverEnv(t, c.env...), c.args...)
+			listed := bin.ToolNames(t)
 			for _, want := range c.want {
 				if !slices.Contains(listed, want) {
 					t.Errorf("%s is not registered, of the %d that are", want, len(listed))
@@ -311,12 +283,12 @@ func TestBinaryReadsTheConfigFileInTheWorkingDirectory(t *testing.T) {
 	}
 
 	// nothing in the environment: the file is all it has
-	session, _, _ := stdio(t, dir, []string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir()})
+	bin, _, _ := stdio(t, dir, []string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir()})
 
-	if listed := toolNamesOf(t, session); !slices.Contains(listed, "audit_all") || slices.Contains(listed, "zone_get") {
+	if listed := bin.ToolNames(t); !slices.Contains(listed, "audit_all") || slices.Contains(listed, "zone_get") {
 		t.Errorf("the toolset in the config file was not used: %v", listed)
 	}
-	if row := serverThrough(t, session); row["domain"] != world.Domain(world.First) {
+	if row := serverThrough(t, bin); row["domain"] != world.Domain(world.First) {
 		t.Errorf("the server and token in the config file did not reach the client: %v", row)
 	}
 }
@@ -381,25 +353,27 @@ func TestBinaryServesHTTP(t *testing.T) {
 
 	// the session stays open through the shutdown below, as a client that is
 	// still connected when the container is stopped would
-	var session *mcp.ClientSession
+	var bin *acctest.Suite
+	closeAtEnd := t.Cleanup
 	t.Run("and serves the protocol with it", func(t *testing.T) {
-		var err error
-		session, err = mcp.NewClient(&mcp.Implementation{Name: "binary-test", Version: "0"}, nil).Connect(ctx, &mcp.StreamableClientTransport{Endpoint: base + "/mcp", HTTPClient: &http.Client{Transport: bearer(token)}}, nil)
+		session, err := mcp.NewClient(&mcp.Implementation{Name: "binary-test", Version: "0"}, nil).Connect(ctx, &mcp.StreamableClientTransport{Endpoint: base + "/mcp", HTTPClient: &http.Client{Transport: bearer(token)}}, nil)
 		if err != nil {
 			t.Fatalf("connecting over HTTP: %v\n%s", err, errOut)
 		}
-		t.Cleanup(func() { _ = session.Close() })
+		// closed when the whole test ends, not this step, so it is still open at the shutdown
+		closeAtEnd(func() { _ = session.Close() })
+		bin = acctest.Over(ctx, session)
 
-		if listed := toolNamesOf(t, session); !slices.Contains(listed, "audit_all") { //nolint:contextcheck // the helper asks under the test's own context, which is the one that ends with it
+		if listed := bin.ToolNames(t); !slices.Contains(listed, "audit_all") {
 			t.Errorf("tools over HTTP = %v", listed)
 		}
-		if row := serverThrough(t, session); row["domain"] != world.Domain(world.First) { //nolint:contextcheck // the helper asks under the test's own context, which is the one that ends with it
+		if row := serverThrough(t, bin); row["domain"] != world.Domain(world.First) {
 			t.Errorf("the server over HTTP = %v", row)
 		}
 	})
 
 	t.Run("and shuts down when asked, with a client still connected", func(t *testing.T) {
-		if session == nil {
+		if bin == nil {
 			t.Skip("no session to hold open")
 		}
 		asked := time.Now()

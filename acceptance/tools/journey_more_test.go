@@ -14,6 +14,7 @@ import (
 
 	"github.com/katbyte/go-kt/mcp/acctest"
 	"github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
@@ -31,7 +32,7 @@ func sessionAs(t *testing.T, token string, opts tools.Options) *acctest.Suite {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := mcp.NewServer(&mcp.Implementation{Name: "technitium", Version: "journey"}, nil)
+	srv := mcp.NewServer(&mcp.Implementation{Name: "technitium", Version: "journey"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
 	if _, err := tools.RegisterAll(srv, set, opts); err != nil {
 		t.Fatal(err)
 	}
@@ -343,6 +344,15 @@ func heldByServer(t *testing.T, c *technitium.Client) string {
 	for _, moving := range []string{"blockListNextUpdatedOn", "uptimestamp"} {
 		delete(settings, moving)
 	}
+
+	// as does when a cluster node last checked in, every few seconds
+	if nodes, ok := settings["clusterNodes"].([]any); ok {
+		for _, n := range nodes {
+			if node, isNode := n.(map[string]any); isNode {
+				delete(node, "lastSeen")
+			}
+		}
+	}
 	said = append(said, fmt.Sprintf("settings %v", settings))
 	for what, read := range map[string]func() (any, error){
 		"blocked": func() (any, error) { return c.BlockedNames(ctx) },
@@ -489,9 +499,9 @@ func TestJourneyTwoServersBroughtIntoLine(t *testing.T) {
 			_ = srv.Client.DeleteZone(ctx, bothZone)
 		}
 	})
-	for _, server := range []string{first, second} {
-		_ = mustClient(t, server).DeleteZone(ctx, bothZone)
-		suite.Call(t, "zone_create", map[string]any{"server": server, "zone": bothZone})
+	for _, name := range []string{first, second} {
+		_ = mustClient(t, name).DeleteZone(ctx, bothZone)
+		suite.Call(t, "zone_create", map[string]any{"server": name, "zone": bothZone})
 	}
 	suite.Call(t, "record_set", map[string]any{"server": first, "name": host, "type": "A", "value": "10.71.0.1"})
 	if !differs() {

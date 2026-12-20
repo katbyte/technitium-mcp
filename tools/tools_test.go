@@ -32,6 +32,19 @@ func kindsOf(t *testing.T) map[string]string {
 	return kinds
 }
 
+// TestCheckSchemas builds every tool whole, as its first call does, so a schema that only building faults fails here and not on a caller.
+func TestCheckSchemas(t *testing.T) {
+	t.Parallel()
+
+	reg, err := described(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.CheckSchemas(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // A session gets the read tools alone until writes are enabled, the delete
 // tools are held back until they are asked for as well, and what is
 // registered is told sorted.

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/parallel"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
@@ -93,12 +94,12 @@ func registerSplitAudit(r *registry) {
 		Zone      string   `json:"zone,omitempty"   jsonschema:"only the zones whose name matches: with a * or a ? the whole name must match, without either the text may be anywhere in it. Every name asked outside is one more question for the resolver, so a zone at a time is kinder"`
 		Names     []string `json:"names,omitempty"  jsonschema:"host names to check as well that the servers' zones may not hold - the names a reverse proxy serves, say: one that resolves outside and has no record here is found"`
 		Mirror    []string `json:"mirror,omitempty" jsonschema:"pairs of a zone here and another domain meant to answer alike, as example.com=example.org: each name with an address in the zone is looked up under the other domain as a client of the server would, and found when it ends elsewhere, or nowhere"`
-		Limit     int      `json:"limit,omitempty"  jsonschema:"the most findings to give (default 200)"`
+		Limit     int      `json:"limit,omitempty"  jsonschema:"the most findings to give (default 200, at most 1000)"`
 		Offset    int      `json:"offset,omitempty" jsonschema:"how many findings to pass over first, to read on from a limit"`
 	}
 	type auditSplitOut struct {
-		Findings []finding       `json:"findings"           jsonschema:"what was found, zone by zone"`
-		Total    int             `json:"total"              jsonschema:"how many things were found, before the limit"`
+		Findings []finding `json:"findings" jsonschema:"what was found, zone by zone"`
+		mcpregistry.PageOut
 		Counts   map[string]int  `json:"counts"             jsonschema:"how many of each kind"`
 		Asked    []string        `json:"asked"              jsonschema:"the servers whose zones were read"`
 		Outside  int             `json:"outside"            jsonschema:"how many names were asked of the outside"`
@@ -298,12 +299,8 @@ func registerSplitAudit(r *registry) {
 		for i := range found {
 			out.Counts[found[i].Problem]++
 		}
-		out.Total = len(found)
-		found = found[min(max(in.Offset, 0), len(found)):]
-		if limit := limitOr(in.Limit); len(found) > limit {
-			found = found[:limit]
-			out.Note = note(out.Note, fmt.Sprintf("%d things were found and %d are given, starting at the %s: read on with offset %d, or narrow it with zone", out.Total, limit, ordinal(max(in.Offset, 0)+1), max(in.Offset, 0)+limit))
-		}
+		found, out.PageOut = pageOf(found, in.Limit, in.Offset)
+		out.Note = note(out.Note, readOn("things were found", out.PageOut, len(found), "or narrow it with zone"))
 		out.Findings = append(out.Findings, found...)
 
 		return nil, out, nil

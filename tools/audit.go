@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -378,20 +379,20 @@ type auditIn struct {
 
 	Zone     string   `json:"zone,omitempty"     jsonschema:"give only what was found in the zones whose name matches: with a * or a ? the whole name must match, without either the text may be anywhere in it. Every zone is still read: what is wrong in one zone is often seen from another"`
 	Problems []string `json:"problems,omitempty" jsonschema:"give only these kinds of finding, by their short names"`
-	Limit    int      `json:"limit,omitempty"    jsonschema:"the most findings to give (default 200)"`
+	Limit    int      `json:"limit,omitempty"    jsonschema:"the most findings to give (default 200, at most 1000)"`
 	Offset   int      `json:"offset,omitempty"   jsonschema:"how many findings to pass over first, to read on from a limit"`
 }
 
 // auditOut is what every audit answers.
 type auditOut struct {
-	Findings []finding       `json:"findings"         jsonschema:"what was found, zone by zone"`
-	Total    int             `json:"total"            jsonschema:"how many things were found, before the limit"`
-	Counts   map[string]int  `json:"counts"           jsonschema:"how many of each kind"`
-	Zones    int             `json:"zones"            jsonschema:"how many zones were read, every one whole"`
-	Asked    []string        `json:"asked"            jsonschema:"the servers that answered"`
-	Failed   []serverFailure `json:"failed,omitempty" jsonschema:"the servers that could not be asked, and why: nothing of theirs was audited"`
-	Unread   []zoneProblem   `json:"unread,omitempty" jsonschema:"zones a server lists and would not give the records of: nothing in them was audited"`
-	Note     string          `json:"note,omitempty"`
+	Findings []finding `json:"findings" jsonschema:"what was found, zone by zone"`
+	mcpregistry.PageOut
+	Counts map[string]int  `json:"counts"           jsonschema:"how many of each kind"`
+	Zones  int             `json:"zones"            jsonschema:"how many zones were read, every one whole"`
+	Asked  []string        `json:"asked"            jsonschema:"the servers that answered"`
+	Failed []serverFailure `json:"failed,omitempty" jsonschema:"the servers that could not be asked, and why: nothing of theirs was audited"`
+	Unread []zoneProblem   `json:"unread,omitempty" jsonschema:"zones a server lists and would not give the records of: nothing in them was audited"`
+	Note   string          `json:"note,omitempty"`
 }
 
 // audited reads everything an audit needs from the servers asked: every
@@ -499,11 +500,8 @@ func registerAudits(r *registry) {
 				out.Total++
 				out.Findings = append(out.Findings, *f)
 			}
-			out.Findings = out.Findings[min(max(in.Offset, 0), len(out.Findings)):]
-			if limit := limitOr(in.Limit); len(out.Findings) > limit {
-				out.Findings = out.Findings[:limit]
-				out.Note = note(out.Note, fmt.Sprintf("%d things were found and %d are given, starting at the %s: read on with offset %d, or narrow it with zone or problems", out.Total, limit, ordinal(max(in.Offset, 0)+1), max(in.Offset, 0)+limit))
-			}
+			out.Findings, out.PageOut = pageOf(out.Findings, in.Limit, in.Offset)
+			out.Note = note(out.Note, readOn("things were found", out.PageOut, len(out.Findings), "or narrow it with zone or problems"))
 
 			return nil, out, nil
 		})

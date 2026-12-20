@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 )
 
@@ -105,11 +106,26 @@ func (p pattern) matches(s string) bool {
 // enough for most answers whole, and few enough to read.
 const listDefault = 200
 
-// limitOr is a limit as asked for, or listDefault when none was.
-func limitOr(asked int) int {
-	if asked <= 0 {
-		return listDefault
+// pageIn is the limit and offset a call asked for, with listDefault rows when it asked no limit.
+func pageIn(limit, offset int) mcpregistry.PageIn {
+	return mcpregistry.PageIn{Limit: mcpregistry.LimitOr(limit, listDefault), Offset: offset}
+}
+
+// pageOf is one page of rows by the limit and offset a call asked for, and where it sits in the whole.
+func pageOf[T any](rows []T, limit, offset int) ([]T, mcpregistry.PageOut) {
+	return mcpregistry.Page(rows, pageIn(limit, offset))
+}
+
+// readOn is what a page that is not the last says: how many there are, which are given, and how to read on or narrow it; nothing on the last.
+func readOn(found string, p mcpregistry.PageOut, given int, narrow string) string {
+	if p.NextOffset == 0 {
+		return ""
 	}
 
-	return asked
+	said := fmt.Sprintf("%d %s and %d are given, starting at the %s: read on with offset %d", p.Total, found, given, ordinal(p.Offset+1), p.NextOffset)
+	if narrow != "" {
+		said += ", " + narrow
+	}
+
+	return said
 }

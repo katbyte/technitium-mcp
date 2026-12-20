@@ -4,6 +4,9 @@
 
 - **The licence is now AGPL-3.0.** Anyone who runs a changed copy for others over a network must share their changes.
 - **Built with Go 1.27.5, which closes a hole that let a forged certificate pass as real.**
+- **An idle server holds a third less memory,** and gives back what a big answer used after 30 quiet seconds.
+- **Every list pages alike.** `next_offset` says where the next page starts, and a page holds at most 1000 rows.
+- **A long list is read as it arrives, never held whole,** so the heaviest calls take about a sixth less memory.
 
 ## 0.2.1 (2026-10-12)
 
