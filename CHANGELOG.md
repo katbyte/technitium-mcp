@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-20)
 
 - **pandorest v0.17.1**, the first step toward a client generated from the API document.
 
