@@ -54,7 +54,7 @@ func registerZoneMoreTools(r *registry) {
 	}
 	add(r, deleteTool, &mcp.Tool{
 		Name:        "zone_delete",
-		Description: "Delete a whole zone from one server, with every record in it. There is no undo: export the zone as a file first, which zone_import can put back into a new zone. A zone the server made for itself is refused. Deleting a primary does not delete the copies other servers hold of it, which go on answering until they expire; a member of a cluster's catalog is deleted on the primary and goes from every node. With dry_run it deletes nothing and says what the zone holds.",
+		Description: "Delete a whole zone from one server, with every record in it. There is no undo: export the zone as a file first, which zone_import can put back into a new zone. Deleting a primary does not delete the copies other servers hold of it, which go on answering until they expire; a member of a cluster's catalog is deleted on the primary and goes from every node. With dry_run it deletes nothing and says what the zone holds.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in zoneDeleteIn) (*mcp.CallToolResult, zoneDeleteOut, error) {
 		zone := cleanName(in.Zone)
 		if zone == "" {
@@ -64,10 +64,7 @@ func registerZoneMoreTools(r *registry) {
 		if err != nil {
 			return nil, zoneDeleteOut{}, err
 		}
-		if held.Internal {
-			return nil, zoneDeleteOut{}, fmt.Errorf("%s is a zone %s made for itself and keeps: it is not deleted", held.Name, srv.Name)
-		}
-		records, err := srv.Client.ZoneRecords(ctx, held.Name)
+		records, err := zoneRecords(ctx, srv, held.Name)
 		if err != nil {
 			return nil, zoneDeleteOut{}, fmt.Errorf("reading %s before deleting it: %w", zone, err)
 		}
@@ -75,7 +72,7 @@ func registerZoneMoreTools(r *registry) {
 		out := zoneDeleteOut{Server: srv.Name, Zone: held.Name, Changed: true, Note: cacheNote, Type: held.Type, Records: len(records.Records)}
 		done := &changes{dry: in.DryRun}
 		if done.did("deleted the %s zone %s on %s with its %d records", held.Type, held.Name, srv.Name, len(records.Records)) {
-			if err := srv.Client.DeleteZone(ctx, held.Name); err != nil {
+			if _, err := srv.API.DeleteZone(ctx, technitium.DeleteZoneOptions{Zone: held.Name}); err != nil {
 				return nil, zoneDeleteOut{}, fmt.Errorf("deleting %s: %w", zone, err)
 			}
 			if _, still, err := r.zoneOn(ctx, srv.Name, zone); err == nil && still != nil {
@@ -113,7 +110,7 @@ func registerZoneMoreTools(r *registry) {
 		out := zoneChangeOut{Server: srv.Name, Zone: zone, Changed: true, Note: cacheNote}
 		done := &changes{dry: in.DryRun}
 		if done.did("made %s on %s as a copy of %s", zone, srv.Name, source.Name) {
-			if err := srv.Client.CloneZone(ctx, zone, source.Name); err != nil {
+			if _, err := srv.API.CloneZone(ctx, technitium.CloneZoneOptions{Zone: zone, SourceZone: source.Name}); err != nil {
 				return nil, zoneChangeOut{}, fmt.Errorf("cloning %s as %s: %w", source.Name, zone, err)
 			}
 			if out.After, err = zoneSetupOf(ctx, srv, zone); err != nil {
@@ -155,7 +152,7 @@ func registerZoneMoreTools(r *registry) {
 		if held.Type != want {
 			out.Changed = true
 			if done.did("turned %s on %s from a %s zone into a %s zone", held.Name, srv.Name, held.Type, want) {
-				if err := srv.Client.ConvertZone(ctx, held.Name, want); err != nil {
+				if _, err := srv.API.ConvertZoneType(ctx, technitium.ConvertZoneTypeOptions{Zone: held.Name, Type: want}); err != nil {
 					return nil, zoneChangeOut{}, fmt.Errorf("converting %s: %w", zone, err)
 				}
 			}
@@ -215,7 +212,7 @@ func registerZoneMoreTools(r *registry) {
 		if isCopy(held.Type) {
 			return nil, zoneImportOut{}, fmt.Errorf("%s holds %s as a %s zone, a copy: its records are its primary's, and are imported there", srv.Name, zone, held.Type)
 		}
-		before, err := srv.Client.ZoneRecords(ctx, held.Name)
+		before, err := zoneRecords(ctx, srv, held.Name)
 		if err != nil {
 			return nil, zoneImportOut{}, fmt.Errorf("reading %s: %w", zone, err)
 		}
@@ -231,10 +228,14 @@ func registerZoneMoreTools(r *registry) {
 		}
 		done := &changes{dry: in.DryRun}
 		if done.did("imported the file's %d records into %s on %s, %s", inFile, held.Name, srv.Name, how) {
-			if err := srv.Client.ImportZone(ctx, held.Name, in.ZoneFile, technitium.ZoneImport{KeepExisting: in.KeepExisting, ReplaceZone: in.ReplaceZone, OverwriteSOASerial: in.OverwriteSOASerial}); err != nil {
+			options, err := technitium.ImportOptions(held.Name, in.ZoneFile, in.KeepExisting, in.ReplaceZone, in.OverwriteSOASerial)
+			if err == nil {
+				_, err = srv.API.ImportZone(ctx, options)
+			}
+			if err != nil {
 				return nil, zoneImportOut{}, fmt.Errorf("importing into %s: %w", zone, err)
 			}
-			after, err := srv.Client.ZoneRecords(ctx, held.Name)
+			after, err := zoneRecords(ctx, srv, held.Name)
 			if err != nil {
 				return nil, zoneImportOut{}, fmt.Errorf("the file was imported and %s could not be read back: %w", zone, err)
 			}

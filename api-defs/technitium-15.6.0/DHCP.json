@@ -1,0 +1,1413 @@
+{
+  "Name": "DHCP",
+  "Tag": "DHCP",
+  "Operations": [
+    {
+      "Name": "AddReservedLease",
+      "OperationId": "AddReservedLease",
+      "Method": "POST",
+      "Path": "/api/dhcp/scopes/addReservedLease",
+      "Description": "Add Reserved Lease",
+      "Options": [
+        {
+          "Name": "comments",
+          "Field": "Comments",
+          "In": "Form",
+          "Description": "Comments for the reserved lease entry.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "hardwareAddress",
+          "Field": "HardwareAddress",
+          "In": "Form",
+          "Description": "The MAC address of the client.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "hostName",
+          "Field": "HostName",
+          "In": "Form",
+          "Description": "The hostname of the client to override.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ipAddress",
+          "Field": "IpAddress",
+          "In": "Form",
+          "Description": "The reserved IP address for the client.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ConvertToDynamicLease",
+      "OperationId": "ConvertToDynamicLease",
+      "Method": "POST",
+      "Path": "/api/dhcp/leases/convertToDynamic",
+      "Description": "Convert To Dynamic Lease",
+      "Options": [
+        {
+          "Name": "clientIdentifier",
+          "Field": "ClientIdentifier",
+          "In": "Form",
+          "Description": "The client identifier for the lease. Either `hardwareAddress` or `clientIdentifier` must be specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "hardwareAddress",
+          "Field": "HardwareAddress",
+          "In": "Form",
+          "Description": "The MAC address of the device bearing the reserved lease. Either `hardwareAddress` or `clientIdentifier` must be specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ConvertToReservedLease",
+      "OperationId": "ConvertToReservedLease",
+      "Method": "POST",
+      "Path": "/api/dhcp/leases/convertToReserved",
+      "Description": "Convert To Reserved Lease",
+      "Options": [
+        {
+          "Name": "clientIdentifier",
+          "Field": "ClientIdentifier",
+          "In": "Form",
+          "Description": "The client identifier for the lease. Either `hardwareAddress` or `clientIdentifier` must be specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "hardwareAddress",
+          "Field": "HardwareAddress",
+          "In": "Form",
+          "Description": "The MAC address of the device bearing the dynamic lease. Either `hardwareAddress` or `clientIdentifier` must be specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteDHCPScope",
+      "OperationId": "DeleteDHCPScope",
+      "Method": "POST",
+      "Path": "/api/dhcp/scopes/delete",
+      "Description": "Delete DHCP Scope",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DisableDHCPScope",
+      "OperationId": "DisableDHCPScope",
+      "Method": "POST",
+      "Path": "/api/dhcp/scopes/disable",
+      "Description": "Disable DHCP Scope",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "EnableDHCPScope",
+      "OperationId": "EnableDHCPScope",
+      "Method": "POST",
+      "Path": "/api/dhcp/scopes/enable",
+      "Description": "Enable DHCP Scope",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetDHCPScope",
+      "OperationId": "GetDHCPScope",
+      "Method": "GET",
+      "Path": "/api/dhcp/scopes/get",
+      "Description": "Get DHCP Scope",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Query",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetDHCPScopeAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListDHCPLeases",
+      "OperationId": "ListDHCPLeases",
+      "Method": "GET",
+      "Path": "/api/dhcp/leases/list",
+      "Description": "List DHCP Leases",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListDHCPLeasesAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListDHCPScopes",
+      "OperationId": "ListDHCPScopes",
+      "Method": "GET",
+      "Path": "/api/dhcp/scopes/list",
+      "Description": "List DHCP Scopes",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListDHCPScopesAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "RemoveDHCPLease",
+      "OperationId": "RemoveDHCPLease",
+      "Method": "POST",
+      "Path": "/api/dhcp/leases/remove",
+      "Description": "Remove DHCP Lease",
+      "Options": [
+        {
+          "Name": "clientIdentifier",
+          "Field": "ClientIdentifier",
+          "In": "Form",
+          "Description": "The client identifier for the lease. Either `hardwareAddress` or `clientIdentifier` must be specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "hardwareAddress",
+          "Field": "HardwareAddress",
+          "In": "Form",
+          "Description": "The MAC address of the device bearing the dynamic/reserved lease. Either `hardwareAddress` or `clientIdentifier` must be specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "RemoveReservedLease",
+      "OperationId": "RemoveReservedLease",
+      "Method": "POST",
+      "Path": "/api/dhcp/scopes/removeReservedLease",
+      "Description": "Remove Reserved Lease",
+      "Options": [
+        {
+          "Name": "hardwareAddress",
+          "Field": "HardwareAddress",
+          "In": "Form",
+          "Description": "The MAC address of the client.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetDHCPScope",
+      "OperationId": "SetDHCPScope",
+      "Method": "POST",
+      "Path": "/api/dhcp/scopes/set",
+      "Description": "Set DHCP Scope",
+      "Options": [
+        {
+          "Name": "allowOnlyReservedLeases",
+          "Field": "AllowOnlyReservedLeases",
+          "In": "Form",
+          "Description": "Set this parameter to `true` to stop dynamic IP address allocation and allocate only reserved IP addresses.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "blockLocallyAdministeredMacAddresses",
+          "Field": "BlockLocallyAdministeredMacAddresses",
+          "In": "Form",
+          "Description": "Set this parameter to `true` to stop dynamic IP address allocation for clients with locally administered MAC addresses. MAC address with 0x02 bit set in the first octet indicate a locally administered MAC address which usually means that the device is not using its original MAC address.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "bootFileName",
+          "Field": "BootFileName",
+          "In": "Form",
+          "Description": "The boot file name stored on the bootstrap TFTP server to be used by the clients. (file/Option 67)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "capwapAcIpAddresses",
+          "Field": "CapwapAcIpAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of Control And Provisioning of Wireless Access Points (CAPWAP) Access Controller IP addresses to be used by Wireless Termination Points to discover the Access Controllers to which it is to connect. (Option 138)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "dnsOverwriteForDynamicLease",
+          "Field": "DnsOverwriteForDynamicLease",
+          "In": "Form",
+          "Description": "Set this option to `true` to allow the DHCP server to overwrite existing DNS A record matching the client domain name for dynamic leases.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "dnsServers",
+          "Field": "DnsServers",
+          "In": "Form",
+          "Description": "A comma separated list of DNS server IP addresses to be used by the clients. This parameter is ignored when `useThisDnsServer` is set to `true`. (Option 6)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "dnsTtl",
+          "Field": "DnsTtl",
+          "In": "Form",
+          "Description": "The TTL value used for forward and reverse DNS records.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "dnsUpdates",
+          "Field": "DnsUpdates",
+          "In": "Form",
+          "Description": "Set this option to `true` to allow the DHCP server to automatically update forward and reverse DNS entries for clients.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "domainName",
+          "Field": "DomainName",
+          "In": "Form",
+          "Description": "The domain name to be used by this network. The DHCP server automatically adds forward and reverse DNS entries for each IP address allocations when domain name is configured. (Option 15)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "domainSearchList",
+          "Field": "DomainSearchList",
+          "In": "Form",
+          "Description": "A comma separated list of domain names that the clients can use as a suffix when searching a domain name. (Option 119)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "endingAddress",
+          "Field": "EndingAddress",
+          "In": "Form",
+          "Description": "The ending IP address of the DHCP scope. This parameter is required when creating a new scope.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "exclusions",
+          "Field": "Exclusions",
+          "In": "Form",
+          "Description": "A `|` separated list of IP address range in format `{starting address}|{ending address}` that must be excluded or not assigned dynamically to any client by the DHCP server.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "genericOptions",
+          "Field": "GenericOptions",
+          "In": "Form",
+          "Description": "This feature allows you to define DHCP options that are not yet directly supported. Use a `|` separated list of DHCP option code defined for it and the value in either a colon (:) separated hex string or a normal hex string in format `{option-code}|{hex-string-value}`.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "ignoreClientIdentifierOption",
+          "Field": "IgnoreClientIdentifierOption",
+          "In": "Form",
+          "Description": "Set this parameter to `true` to always use the client's MAC address as the identifier to allocate lease instead of the Client Identifier (Option 61) provided by the client in the request. Changing this option may cause the existing clients to get a different IP lease on renewal.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "leaseTimeDays",
+          "Field": "LeaseTimeDays",
+          "In": "Form",
+          "Description": "The lease time in number of days.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "leaseTimeHours",
+          "Field": "LeaseTimeHours",
+          "In": "Form",
+          "Description": "The lease time in number of hours.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "leaseTimeMinutes",
+          "Field": "LeaseTimeMinutes",
+          "In": "Form",
+          "Description": "The lease time in number of minutes.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the DHCP scope.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newName",
+          "Field": "NewName",
+          "In": "Form",
+          "Description": "The new name of the DHCP scope to rename an existing scope.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ntpServerDomainNames",
+          "Field": "NtpServerDomainNames",
+          "In": "Form",
+          "Description": "Enter NTP server domain names (e.g. pool.ntp.org) above that the DHCP server should automatically resolve and pass the resolved IP addresses to clients as NTP server option. (Option 42)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "ntpServers",
+          "Field": "NtpServers",
+          "In": "Form",
+          "Description": "A comma separated list of Network Time Protocol (NTP) server IP addresses to be used by the clients. (Option 42)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "offerDelayTime",
+          "Field": "OfferDelayTime",
+          "In": "Form",
+          "Description": "The time duration in milliseconds that the DHCP server delays sending an DHCPOFFER message.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "pingCheckEnabled",
+          "Field": "PingCheckEnabled",
+          "In": "Form",
+          "Description": "Set this option to `true` to allow the DHCP server to find out if an IP address is already in use to prevent IP address conflict when some of the devices on the network have manually configured IP addresses.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "pingCheckRetries",
+          "Field": "PingCheckRetries",
+          "In": "Form",
+          "Description": "The maximum number of ping requests to try.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "pingCheckTimeout",
+          "Field": "PingCheckTimeout",
+          "In": "Form",
+          "Description": "The timeout interval to wait for an ping reply.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "reservedLeases",
+          "Field": "ReservedLeases",
+          "In": "Form",
+          "Description": "A `|` separated list of reserved IP addresses in format `{host name}|{MAC address}|{reserved IP address}|{comments}` to be assigned to specific clients based on their MAC address.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "routerAddress",
+          "Field": "RouterAddress",
+          "In": "Form",
+          "Description": "The default gateway IP address to be used by the clients. (Option 3)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "serverAddress",
+          "Field": "ServerAddress",
+          "In": "Form",
+          "Description": "The IP address of next server (TFTP) to use in bootstrap by the clients. If not specified, the DHCP server's IP address is used. (siaddr)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "serverHostName",
+          "Field": "ServerHostName",
+          "In": "Form",
+          "Description": "The optional bootstrap server host name to be used by the clients to identify the TFTP server. (sname/Option 66)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "startingAddress",
+          "Field": "StartingAddress",
+          "In": "Form",
+          "Description": "The starting IP address of the DHCP scope. This parameter is required when creating a new scope.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "staticRoutes",
+          "Field": "StaticRoutes",
+          "In": "Form",
+          "Description": "A `|` separated list of static routes in format `{destination network address}|{subnet mask}|{router/gateway address}` to be used by the clients for accessing specified destination networks. (Option 121)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "subnetMask",
+          "Field": "SubnetMask",
+          "In": "Form",
+          "Description": "The subnet mask of the network. This parameter is required when creating a new scope.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tftpServerAddresses",
+          "Field": "TftpServerAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of TFTP Server Address or the VoIP Configuration Server Address. (Option 150)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "useThisDnsServer",
+          "Field": "UseThisDnsServer",
+          "In": "Form",
+          "Description": "Tells the DHCP server to use this DNS server's IP address to configure the DNS Servers DHCP option for clients.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "vendorInfo",
+          "Field": "VendorInfo",
+          "In": "Form",
+          "Description": "A `|` separated list of vendor information in format `{vendor class identifier}|{vendor specific information}` where `{vendor specific information}` is a colon separated hex string or a normal hex string.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "winsServers",
+          "Field": "WinsServers",
+          "In": "Form",
+          "Description": "A comma separated list of NBNS/WINS server IP addresses to be used by the clients. (Option 44)",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "GetDHCPScopeAnswer",
+      "Fields": [
+        {
+          "Name": "AllowOnlyReservedLeases",
+          "JsonName": "allowOnlyReservedLeases",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "BlockLocallyAdministeredMacAddresses",
+          "JsonName": "blockLocallyAdministeredMacAddresses",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "BootFileName",
+          "JsonName": "bootFileName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "CapwapAcIpAddresses",
+          "JsonName": "capwapAcIpAddresses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "DnsOverwriteForDynamicLease",
+          "JsonName": "dnsOverwriteForDynamicLease",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsServers",
+          "JsonName": "dnsServers",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "DnsTtl",
+          "JsonName": "dnsTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsUpdates",
+          "JsonName": "dnsUpdates",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DomainName",
+          "JsonName": "domainName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DomainSearchList",
+          "JsonName": "domainSearchList",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "EndingAddress",
+          "JsonName": "endingAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Exclusions",
+          "JsonName": "exclusions",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetDHCPScopeAnswerExclusions"
+            }
+          }
+        },
+        {
+          "Name": "GenericOptions",
+          "JsonName": "genericOptions",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetDHCPScopeAnswerGenericOptions"
+            }
+          }
+        },
+        {
+          "Name": "IgnoreClientIdentifierOption",
+          "JsonName": "ignoreClientIdentifierOption",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LeaseTimeDays",
+          "JsonName": "leaseTimeDays",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LeaseTimeHours",
+          "JsonName": "leaseTimeHours",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LeaseTimeMinutes",
+          "JsonName": "leaseTimeMinutes",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NtpServerDomainNames",
+          "JsonName": "ntpServerDomainNames",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "NtpServers",
+          "JsonName": "ntpServers",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "OfferDelayTime",
+          "JsonName": "offerDelayTime",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "PingCheckEnabled",
+          "JsonName": "pingCheckEnabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "PingCheckRetries",
+          "JsonName": "pingCheckRetries",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "PingCheckTimeout",
+          "JsonName": "pingCheckTimeout",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ReservedLeases",
+          "JsonName": "reservedLeases",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetDHCPScopeAnswerReservedLeases"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "RouterAddress",
+          "JsonName": "routerAddress",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ServerAddress",
+          "JsonName": "serverAddress",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ServerHostName",
+          "JsonName": "serverHostName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "StartingAddress",
+          "JsonName": "startingAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "StaticRoutes",
+          "JsonName": "staticRoutes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetDHCPScopeAnswerStaticRoutes"
+            }
+          }
+        },
+        {
+          "Name": "SubnetMask",
+          "JsonName": "subnetMask",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TftpServerAddresses",
+          "JsonName": "tftpServerAddresses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "UseThisDnsServer",
+          "JsonName": "useThisDnsServer",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "VendorInfo",
+          "JsonName": "vendorInfo",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetDHCPScopeAnswerVendorInfo"
+            }
+          }
+        },
+        {
+          "Name": "WinsServers",
+          "JsonName": "winsServers",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetDHCPScopeAnswerExclusions",
+      "Fields": [
+        {
+          "Name": "EndingAddress",
+          "JsonName": "endingAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "StartingAddress",
+          "JsonName": "startingAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetDHCPScopeAnswerGenericOptions",
+      "Fields": [
+        {
+          "Name": "Code",
+          "JsonName": "code",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Value",
+          "JsonName": "value",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetDHCPScopeAnswerReservedLeases",
+      "Fields": [
+        {
+          "Name": "Address",
+          "JsonName": "address",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Comments",
+          "JsonName": "comments",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "HardwareAddress",
+          "JsonName": "hardwareAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "HostName",
+          "JsonName": "hostName",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetDHCPScopeAnswerStaticRoutes",
+      "Fields": [
+        {
+          "Name": "Destination",
+          "JsonName": "destination",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Router",
+          "JsonName": "router",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SubnetMask",
+          "JsonName": "subnetMask",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetDHCPScopeAnswerVendorInfo",
+      "Fields": [
+        {
+          "Name": "Identifier",
+          "JsonName": "identifier",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Information",
+          "JsonName": "information",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListDHCPLeasesAnswer",
+      "Fields": [
+        {
+          "Name": "Leases",
+          "JsonName": "leases",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "ListDHCPLeasesAnswerLeases"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListDHCPLeasesAnswerLeases",
+      "Fields": [
+        {
+          "Name": "Address",
+          "JsonName": "address",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ClientIdentifier",
+          "JsonName": "clientIdentifier",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "HardwareAddress",
+          "JsonName": "hardwareAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "HostName",
+          "JsonName": "hostName",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LeaseExpires",
+          "JsonName": "leaseExpires",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LeaseObtained",
+          "JsonName": "leaseObtained",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Scope",
+          "JsonName": "scope",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListDHCPScopesAnswer",
+      "Fields": [
+        {
+          "Name": "Scopes",
+          "JsonName": "scopes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "ListDHCPScopesAnswerScopes"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListDHCPScopesAnswerScopes",
+      "Fields": [
+        {
+          "Name": "BroadcastAddress",
+          "JsonName": "broadcastAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Enabled",
+          "JsonName": "enabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "EndingAddress",
+          "JsonName": "endingAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "InterfaceAddress",
+          "JsonName": "interfaceAddress",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NetworkAddress",
+          "JsonName": "networkAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "StartingAddress",
+          "JsonName": "startingAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SubnetMask",
+          "JsonName": "subnetMask",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    }
+  ]
+}

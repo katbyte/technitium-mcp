@@ -1,0 +1,619 @@
+{
+  "Name": "DNSApps",
+  "Tag": "DNSApps",
+  "Operations": [
+    {
+      "Name": "DownloadAndInstallApp",
+      "OperationId": "DownloadAndInstallApp",
+      "Method": "POST",
+      "Path": "/api/apps/downloadAndInstall",
+      "Description": "Download And Install App",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the app to install.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "url",
+          "Field": "Url",
+          "In": "Form",
+          "Description": "The URL of the app zip file. URL must start with `https://`.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "DownloadAndInstallAppAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DownloadAndUpdateApp",
+      "OperationId": "DownloadAndUpdateApp",
+      "Method": "POST",
+      "Path": "/api/apps/downloadAndUpdate",
+      "Description": "Download And Update App",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the app to install.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "url",
+          "Field": "Url",
+          "In": "Form",
+          "Description": "The URL of the app zip file. URL must start with `https://`.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "DownloadAndUpdateAppAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetAppConfig",
+      "OperationId": "GetAppConfig",
+      "Method": "GET",
+      "Path": "/api/apps/config/get",
+      "Description": "Get App Config",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Query",
+          "Description": "The name of the app to retrieve the config.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetAppConfigAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "InstallApp",
+      "OperationId": "InstallApp",
+      "Method": "POST",
+      "Path": "/api/apps/install",
+      "Description": "Install App",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Query",
+          "Description": "The name of the app to install.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Request": {
+        "ContentType": "multipart/form-data",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "InstallAppAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListApps",
+      "OperationId": "ListApps",
+      "Method": "GET",
+      "Path": "/api/apps/list",
+      "Description": "List Apps",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListAppsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListStoreApps",
+      "OperationId": "ListStoreApps",
+      "Method": "GET",
+      "Path": "/api/apps/listStoreApps",
+      "Description": "List Store Apps",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListStoreAppsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetAppConfig",
+      "OperationId": "SetAppConfig",
+      "Method": "POST",
+      "Path": "/api/apps/config/set",
+      "Description": "Set App Config",
+      "Options": [
+        {
+          "Name": "config",
+          "Field": "Config",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the app to retrieve the config.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UninstallApp",
+      "OperationId": "UninstallApp",
+      "Method": "POST",
+      "Path": "/api/apps/uninstall",
+      "Description": "Uninstall App",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Form",
+          "Description": "The name of the app to uninstall.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdateApp",
+      "OperationId": "UpdateApp",
+      "Method": "POST",
+      "Path": "/api/apps/update",
+      "Description": "Update App",
+      "Options": [
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Query",
+          "Description": "The name of the app to update.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Request": {
+        "ContentType": "multipart/form-data",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UpdateAppAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "App",
+      "SchemaName": "App",
+      "Fields": [
+        {
+          "Name": "Description",
+          "JsonName": "description",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsApps",
+          "JsonName": "dnsApps",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "AppDnsApps"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UpdateAvailable",
+          "JsonName": "updateAvailable",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "UpdateUrl",
+          "JsonName": "updateUrl",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UpdateVersion",
+          "JsonName": "updateVersion",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "AppDnsApps",
+      "Fields": [
+        {
+          "Name": "ClassPath",
+          "JsonName": "classPath",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Description",
+          "JsonName": "description",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsAppRecordRequestHandler",
+          "JsonName": "isAppRecordRequestHandler",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "IsAuthoritativeRequestHandler",
+          "JsonName": "isAuthoritativeRequestHandler",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsPostProcessor",
+          "JsonName": "isPostProcessor",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsQueryLogger",
+          "JsonName": "isQueryLogger",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsQueryLogs",
+          "JsonName": "isQueryLogs",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsRequestBlockingHandler",
+          "JsonName": "isRequestBlockingHandler",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsRequestController",
+          "JsonName": "isRequestController",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RecordDataTemplate",
+          "JsonName": "recordDataTemplate",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "DownloadAndInstallAppAnswer",
+      "Fields": [
+        {
+          "Name": "InstalledApp",
+          "JsonName": "installedApp",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "App"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "DownloadAndUpdateAppAnswer",
+      "Fields": [
+        {
+          "Name": "UpdatedApp",
+          "JsonName": "updatedApp",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "App"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetAppConfigAnswer",
+      "Fields": [
+        {
+          "Name": "Config",
+          "JsonName": "config",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "InstallAppAnswer",
+      "Fields": [
+        {
+          "Name": "InstalledApp",
+          "JsonName": "installedApp",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "App"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListAppsAnswer",
+      "Fields": [
+        {
+          "Name": "Apps",
+          "JsonName": "apps",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "App"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListStoreAppsAnswer",
+      "Fields": [
+        {
+          "Name": "StoreApps",
+          "JsonName": "storeApps",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "ListStoreAppsAnswerStoreApps"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListStoreAppsAnswerStoreApps",
+      "Fields": [
+        {
+          "Name": "Description",
+          "JsonName": "description",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Installed",
+          "JsonName": "installed",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "InstalledVersion",
+          "JsonName": "installedVersion",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Size",
+          "JsonName": "size",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UpdateAvailable",
+          "JsonName": "updateAvailable",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Url",
+          "JsonName": "url",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "UpdateAppAnswer",
+      "Fields": [
+        {
+          "Name": "UpdatedApp",
+          "JsonName": "updatedApp",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "App"
+          },
+          "Required": true
+        }
+      ]
+    }
+  ]
+}

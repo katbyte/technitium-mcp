@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 const guestScopeListed = `{"name":"Guest","enabled":%ENABLED%,"startingAddress":"10.30.0.10","endingAddress":"10.30.0.99","subnetMask":"255.255.255.0","networkAddress":"10.30.0.0","broadcastAddress":"10.30.0.255","interfaceAddress":"10.30.0.2"}`

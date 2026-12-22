@@ -17,8 +17,8 @@ import (
 )
 
 // liveClusterZone is whether a zone is the cluster's own, held with something in it.
-func liveClusterZone(z technitium.Zone) bool {
-	return z.Name == testenv.ClusterDomain && z.SOASerial > 0 && !z.IsExpired
+func liveClusterZone(z technitium.ZoneInfo) bool {
+	return z.Name == testenv.ClusterDomain && z.SoaSerial > 0 && !z.IsExpired
 }
 
 // clusterOf is how a server stands in a cluster, as cluster_get gives it.
@@ -223,7 +223,7 @@ func TestClusterToolsTakenApart(t *testing.T) {
 	join(second, first, primaryURL)
 	// a node that has just joined holds no copy of the cluster's zone for a few seconds, and is refused until it does: it is promoted once it has it
 	heldBySecond := func() bool {
-		zones, err := mustClient(t, second).Zones(context.WithoutCancel(t.Context()), technitium.ZoneFilter{})
+		zones, err := testenv.Zones(context.WithoutCancel(t.Context()), mustClient(t, second))
 
 		return err == nil && slices.ContainsFunc(zones, liveClusterZone)
 	}

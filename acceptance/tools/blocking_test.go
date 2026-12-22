@@ -41,19 +41,19 @@ const askedTimes = 3
 // read. In a cluster the second node has the lists once it has copied them.
 func makeBlocking(ctx context.Context, first *technitium.Client) error {
 	for _, name := range []string{blockedName, heldName} {
-		if err := first.BlockName(ctx, name); err != nil {
+		if _, err := first.BlockZone(ctx, technitium.BlockZoneOptions{Domain: name}); err != nil {
 			return fmt.Errorf("%s: blocking %s: %w", world.First, name, err)
 		}
 	}
-	if err := first.AllowName(ctx, allowedName); err != nil {
+	if _, err := first.AllowZone(ctx, technitium.AllowZoneOptions{Domain: allowedName}); err != nil {
 		return fmt.Errorf("%s: allowing %s: %w", world.First, allowedName, err)
 	}
 	for range askedTimes {
-		if _, err := first.Resolve(ctx, technitium.ResolveQuery{Via: "127.0.0.1", Name: heldName}); err != nil {
+		if _, err := first.ResolveQuery(ctx, technitium.ResolveQuery{Via: "127.0.0.1", Name: heldName}.Options()); err != nil {
 			return fmt.Errorf("%s: asking for %s: %w", world.First, heldName, err)
 		}
 	}
-	if _, err := first.Resolve(ctx, technitium.ResolveQuery{Via: "127.0.0.1", Name: "x." + blockedName}); err != nil {
+	if _, err := first.ResolveQuery(ctx, technitium.ResolveQuery{Via: "127.0.0.1", Name: "x." + blockedName}.Options()); err != nil {
 		return fmt.Errorf("%s: asking for a blocked name: %w", world.First, err)
 	}
 	if !clustered() {
@@ -65,8 +65,8 @@ func makeBlocking(ctx context.Context, first *technitium.Client) error {
 		return err
 	}
 	if !acctest.EventuallyWithin(2*time.Minute, func() bool {
-		blocked, blockedErr := second.BlockedNames(ctx)
-		allowed, allowedErr := second.AllowedNames(ctx)
+		blocked, blockedErr := testenv.Blocked(ctx, second, false)
+		allowed, allowedErr := testenv.Blocked(ctx, second, true)
 
 		return blockedErr == nil && allowedErr == nil && slices.Contains(blocked, blockedName) && slices.Contains(blocked, heldName) && slices.Contains(allowed, allowedName)
 	}) {
@@ -82,12 +82,14 @@ func removeBlocking(ctx context.Context) error {
 	var errs []error
 	for _, srv := range world.Set.Every() {
 		for _, name := range []string{blockedName, heldName, allowedName, changedName, viaSecond} {
-			errs = append(errs, srv.Client.UnblockName(ctx, name), srv.Client.UnallowName(ctx, name))
+			_, unblockErr := srv.API.DeleteBlockedZone(ctx, technitium.DeleteBlockedZoneOptions{Domain: name})
+			_, unallowErr := srv.API.DeleteAllowedZone(ctx, technitium.DeleteAllowedZoneOptions{Domain: name})
+			errs = append(errs, unblockErr, unallowErr)
 		}
-		if _, err := srv.Client.SetBlocking(ctx, true); err != nil {
+		if _, err := srv.API.SetDNSSettings(ctx, technitium.SetDNSSettingsOptions{EnableBlocking: new(true)}); err != nil {
 			errs = append(errs, err)
 		}
-		if _, err := srv.Client.SetBlockLists(ctx, nil); err != nil {
+		if _, err := srv.API.SetDNSSettings(ctx, technitium.BlockListsOptions(nil)); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -168,10 +170,10 @@ func TestBlocking(t *testing.T) {
 		first, second := mustClient(t, world.First), mustClient(t, world.Second)
 		ctx := t.Context()
 		together := func() bool {
-			blocked1, err1 := first.BlockedNames(ctx)
-			blocked2, err2 := second.BlockedNames(ctx)
-			allowed1, err3 := first.AllowedNames(ctx)
-			allowed2, err4 := second.AllowedNames(ctx)
+			blocked1, err1 := testenv.Blocked(ctx, first, false)
+			blocked2, err2 := testenv.Blocked(ctx, second, false)
+			allowed1, err3 := testenv.Blocked(ctx, first, true)
+			allowed2, err4 := testenv.Blocked(ctx, second, true)
 			for _, names := range [][]string{blocked1, blocked2, allowed1, allowed2} {
 				slices.Sort(names)
 			}
@@ -179,7 +181,7 @@ func TestBlocking(t *testing.T) {
 			return errors.Join(err1, err2, err3, err4) == nil && slices.Equal(blocked1, blocked2) && slices.Equal(allowed1, allowed2)
 		}
 		if !acctest.EventuallyWithin(30*time.Second, together) {
-			if err := second.ResyncCluster(ctx); err != nil {
+			if _, err := second.ResyncCluster(ctx); err != nil {
 				t.Logf("%s asked to fetch the configuration: %v", world.Second, err)
 			}
 			if !acctest.EventuallyWithin(2*time.Minute, together) {
@@ -246,7 +248,7 @@ func TestBlocking(t *testing.T) {
 	ctx := context.WithoutCancel(t.Context())
 	has := func(name string) bool {
 		t.Helper()
-		blocked, err := first.BlockedNames(ctx)
+		blocked, err := testenv.Blocked(ctx, first, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -299,7 +301,7 @@ func TestBlocking(t *testing.T) {
 		return
 	}
 	// on the cluster's second node: the change goes to the first, and the second has it when it has copied it back
-	t.Cleanup(func() { _ = first.UnblockName(ctx, viaSecond) })
+	t.Cleanup(func() { _, _ = first.DeleteBlockedZone(ctx, technitium.DeleteBlockedZoneOptions{Domain: viaSecond}) })
 	via := suite.Call(t, "block_set", map[string]any{"server": world.Second, "name": viaSecond})
 	if !strings.Contains(acctest.Str(via["note"]), world.Second+" is a secondary node of a cluster: the change went to the cluster's primary, and "+world.Second+" has copied it back") || !acctest.BoolOf(acctest.Object(t, via["now"], "now")["blocked"]) || !has(viaSecond) {
 		t.Errorf("a name blocked on the second node = %v, and the first has it: %v", via, has(viaSecond))
@@ -326,7 +328,7 @@ func TestBlockingSwitchedOff(t *testing.T) {
 	// a test's own context is cancelled before its clean-ups run
 	ctx := context.WithoutCancel(t.Context())
 	// every node of a cluster takes these from the first, a while after it
-	settled := func(what string, is func(s *technitium.Settings) bool) {
+	settled := func(what string, is func(s *technitium.DnsSettings) bool) {
 		t.Helper()
 		if !clustered() {
 			return
@@ -336,31 +338,31 @@ func TestBlockingSwitchedOff(t *testing.T) {
 			t.Fatal(clientErr)
 		}
 		if !acctest.EventuallyWithin(2*time.Minute, func() bool {
-			got, readErr := second.Settings(ctx)
+			got, readErr := testenv.Settings(ctx, second)
 
-			return readErr == nil && is(got)
+			return readErr == nil && is(&got)
 		}) {
 			t.Fatalf("%s never had its blocking %s, as %s does", world.Second, what, world.First)
 		}
 	}
 	t.Cleanup(func() {
-		_, _ = first.SetBlocking(ctx, true)
-		_, _ = first.SetBlockLists(ctx, nil)
-		settled("back as it was", func(s *technitium.Settings) bool {
-			return s.EnableBlocking && s.TemporaryDisableBlockingTill == "" && len(s.BlockListURLs) == 0
+		_, _ = first.SetDNSSettings(ctx, technitium.SetDNSSettingsOptions{EnableBlocking: new(true)})
+		_, _ = first.SetDNSSettings(ctx, technitium.BlockListsOptions(nil))
+		settled("back as it was", func(s *technitium.DnsSettings) bool {
+			return s.EnableBlocking && s.TemporaryDisableBlockingTill.IsZero() && len(s.BlockListUrls) == 0
 		})
 	})
 
 	// paused: a dry run pauses nothing, and then it is, with when it ends
 	dry := suite.Call(t, "block_switch", on(map[string]any{"to": "paused", "minutes": 5, "dry_run": true}))
-	if got, err := first.Settings(ctx); err != nil || !got.EnableBlocking || len(acctest.Strs(t, dry["changes"], "changes")) != 1 || dry["after"] != nil {
+	if got, err := testenv.Settings(ctx, first); err != nil || !got.EnableBlocking || len(acctest.Strs(t, dry["changes"], "changes")) != 1 || dry["after"] != nil {
 		t.Errorf("a dry run of a pause = %v, and blocking is on: %v, %v", dry, got.EnableBlocking, err)
 	}
 	paused := suite.Call(t, "block_switch", on(map[string]any{"to": "paused", "minutes": 5}))
 	if before, after := acctest.Object(t, paused["before"], "before"), acctest.Object(t, paused["after"], "after"); before["blocking"] != "on" || after["blocking"] != "paused" || !strings.HasSuffix(acctest.Str(after["paused_until"]), "Z") || !acctest.BoolOf(paused["changed"]) {
 		t.Errorf("paused = %v", paused)
 	}
-	got, err := first.Settings(ctx)
+	got, err := testenv.Settings(ctx, first)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -368,7 +370,7 @@ func TestBlockingSwitchedOff(t *testing.T) {
 	if acctest.Object(t, paused["after"], "after")["paused_until"] != until {
 		t.Errorf("paused until %v, and the server says %s", acctest.Object(t, paused["after"], "after")["paused_until"], until)
 	}
-	settled("paused", func(s *technitium.Settings) bool { return s.TemporaryDisableBlockingTill != "" })
+	settled("paused", func(s *technitium.DnsSettings) bool { return !s.TemporaryDisableBlockingTill.IsZero() })
 
 	row := rowFor(t, acctest.Rows(t, suite.Call(t, "block_list", nil)["servers"], "servers"), "server", world.First)
 	if row["blocking"] != "paused" || row["paused_until"] != until {
@@ -402,7 +404,7 @@ func TestBlockingSwitchedOff(t *testing.T) {
 		t.Errorf("switched off in a pause = %v", switched)
 	}
 	switched = suite.Call(t, "block_switch", on(map[string]any{"to": "on"}))
-	if got, err = first.Settings(ctx); err != nil || !got.EnableBlocking || got.TemporaryDisableBlockingTill != "" || acctest.Object(t, switched["after"], "after")["blocking"] != "on" {
+	if got, err = testenv.Settings(ctx, first); err != nil || !got.EnableBlocking || !got.TemporaryDisableBlockingTill.IsZero() || acctest.Object(t, switched["after"], "after")["blocking"] != "on" {
 		t.Errorf("switched on = %v, and the server has blocking on: %v, %v", switched, got.EnableBlocking, err)
 	}
 	if again := suite.Call(t, "block_switch", on(map[string]any{"to": "on"})); acctest.BoolOf(again["changed"]) {
@@ -412,8 +414,8 @@ func TestBlockingSwitchedOff(t *testing.T) {
 	// a list nothing is at: a dry run sets none; added and asked for, it is fetched and holds nothing
 	const list = "http://127.0.0.1:9/acc-no-such-list.txt"
 	dry = suite.Call(t, "block_lists_set", on(map[string]any{"add": []string{list}, "dry_run": true}))
-	if got, err = first.Settings(ctx); err != nil || len(got.BlockListURLs) != 0 || len(acctest.Strs(t, dry["changes"], "changes")) != 1 {
-		t.Errorf("a dry run of a list = %v, and the server fetches %v, %v", dry, got.BlockListURLs, err)
+	if got, err = testenv.Settings(ctx, first); err != nil || len(got.BlockListUrls) != 0 || len(acctest.Strs(t, dry["changes"], "changes")) != 1 {
+		t.Errorf("a dry run of a list = %v, and the server fetches %v, %v", dry, got.BlockListUrls, err)
 	}
 	added := suite.Call(t, "block_lists_set", on(map[string]any{"add": []string{list}, "fetch": true}))
 	if after := acctest.Object(t, added["after"], "after"); len(acctest.Strs(t, added["before"], "before")) != 0 || len(acctest.Strs(t, added["changes"], "changes")) != 2 || !slices.Equal(acctest.Texts(after["lists"]), []string{list}) {
@@ -422,7 +424,7 @@ func TestBlockingSwitchedOff(t *testing.T) {
 	if msg := suite.CallErr(t, "block_lists_set", on(map[string]any{"remove": []string{"http://127.0.0.1:9/acc-another.txt"}})); !strings.Contains(msg, "fetches no list at http://127.0.0.1:9/acc-another.txt: it fetches "+list) {
 		t.Errorf("a list that is not fetched, taken off = %q", msg)
 	}
-	settled("on with a list", func(s *technitium.Settings) bool { return s.EnableBlocking && len(s.BlockListURLs) == 1 })
+	settled("on with a list", func(s *technitium.DnsSettings) bool { return s.EnableBlocking && len(s.BlockListUrls) == 1 })
 	row = rowFor(t, acctest.Rows(t, suite.Call(t, "block_list", nil)["servers"], "servers"), "server", world.First)
 	if row["blocking"] != "on" || !slices.Equal(acctest.Texts(row["lists"]), []string{list}) || row["lists_every"] != "24h" || row["lists_next"] != nil || acctest.Num(t, row["list_names"], "list_names") != 0 || !strings.Contains(acctest.Str(row["note"]), "the lists have not been fetched since they were set") {
 		t.Errorf("with a list that cannot be fetched, %s = %v", world.First, row)
@@ -436,18 +438,17 @@ func TestBlockingSwitchedOff(t *testing.T) {
 
 	// the whole set, given empty: there are none again
 	cleared := suite.Call(t, "block_lists_set", on(map[string]any{"lists": []string{}}))
-	if got, err = first.Settings(ctx); err != nil || len(got.BlockListURLs) != 0 || acctest.Object(t, cleared["after"], "after")["lists"] != nil || !slices.Equal(acctest.Strs(t, cleared["before"], "before"), []string{list}) {
-		t.Errorf("the lists cleared = %v, and the server fetches %v, %v", cleared, got.BlockListURLs, err)
+	if got, err = testenv.Settings(ctx, first); err != nil || len(got.BlockListUrls) != 0 || acctest.Object(t, cleared["after"], "after")["lists"] != nil || !slices.Equal(acctest.Strs(t, cleared["before"], "before"), []string{list}) {
+		t.Errorf("the lists cleared = %v, and the server fetches %v, %v", cleared, got.BlockListUrls, err)
 	}
 }
 
 // mustUTC is a time the server gave as the tools give one.
-func mustUTC(t *testing.T, serverTime string) string {
+func mustUTC(t *testing.T, at technitium.Time) string {
 	t.Helper()
 
-	at, ok := technitium.ParseTime(serverTime)
-	if !ok {
-		t.Fatalf("%q is no time", serverTime)
+	if at.IsZero() {
+		t.Fatal("the server gave no time")
 	}
 
 	return at.UTC().Format(time.RFC3339)

@@ -1,0 +1,4948 @@
+{
+  "Name": "AuthoritativeZone",
+  "Tag": "AuthoritativeZone",
+  "Operations": [
+    {
+      "Name": "AddPrivateKey",
+      "OperationId": "AddPrivateKey",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/addPrivateKey",
+      "Description": "Add Private Key",
+      "Options": [
+        {
+          "Name": "algorithm",
+          "Field": "Algorithm",
+          "In": "Form",
+          "Description": "The algorithm to be used for signing. Valid values are [`RSA`, `ECDSA`, `EDDSA`].",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "curve",
+          "Field": "Curve",
+          "In": "Form",
+          "Description": "The name of the curve to be used when using `ECDSA` or `EDDSA` algorithm. Valid values are [`P256`, `P384`] for `ECDSA` algorithm and [`ED25519`, `ED448`] for `EDDSA` algorithm. This optional parameter is required when using `ECDSA` or `EDDSA` algorithm.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "hashAlgorithm",
+          "Field": "HashAlgorithm",
+          "In": "Form",
+          "Description": "The hash algorithm to be used when using `RSA` algorithm. Valid values are [`MD5`, `SHA1`, `SHA256`, `SHA512`]. This optional parameter is required when using `RSA` algorithm.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "keySize",
+          "Field": "KeySize",
+          "In": "Form",
+          "Description": "The size of the generated private key in bits to be used when using `RSA` algorithm. This optional parameter is required when using `RSA` algorithm.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "keyType",
+          "Field": "KeyType",
+          "In": "Form",
+          "Description": "The type of key for which the private key is to be generated. Valid values are [`KeySigningKey`, `ZoneSigningKey`].",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "pemPrivateKey",
+          "Field": "PemPrivateKey",
+          "In": "Form",
+          "Description": "Specifies a user generated private key in PEM format to add. When not specified a private key will be automatically generated.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "rolloverDays",
+          "Field": "RolloverDays",
+          "In": "Form",
+          "Description": "The frequency in days that the DNS server must automatically rollover the private key in the zone. Valid range is 0-365 days where 0 disables rollover. Default value is 90 days for Zone Signing Key (ZSK) and 0 days for Key Signing Key (KSK).",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "AddPrivateKeyAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "AddRecord",
+      "OperationId": "AddRecord",
+      "Method": "POST",
+      "Path": "/api/zones/records/add",
+      "Description": "Add Record",
+      "Options": [
+        {
+          "Name": "algorithm",
+          "Field": "Algorithm",
+          "In": "Form",
+          "Description": "Valid values are [`RSAMD5`, `DSA`, `RSASHA1`, `DSA-NSEC3-SHA1`, `RSASHA1-NSEC3-SHA1`, `RSASHA256`, `RSASHA512`, `ECC-GOST`, `ECDSAP256SHA256`, `ECDSAP384SHA384`, `ED25519`, `ED448`]. This parameter is required for adding `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "aname",
+          "Field": "Aname",
+          "In": "Form",
+          "Description": "The ANAME domain name. This option is required for adding `ANAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "appName",
+          "Field": "AppName",
+          "In": "Form",
+          "Description": "The name of the DNS app. This parameter is required for adding the `APP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "autoIpv4Hint",
+          "Field": "AutoIpv4Hint",
+          "In": "Form",
+          "Description": "Set this option to `true` to enable Automatic Hints for the `ipv4hint` parameter in the `svcParams`. This option is valid only for `SVCB` and `HTTPS` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "autoIpv6Hint",
+          "Field": "AutoIpv6Hint",
+          "In": "Form",
+          "Description": "Set this option to `true` to enable Automatic Hints for the `ipv6hint` parameter in the `svcParams`. This option is valid only for `SVCB` and `HTTPS` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "characterStringsBase64",
+          "Field": "CharacterStringsBase64",
+          "In": "Form",
+          "Description": "A comma separated list of character-strings in base64 encoding for adding `TXT` record.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "classPath",
+          "Field": "ClassPath",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `APP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "cname",
+          "Field": "Cname",
+          "In": "Form",
+          "Description": "The CNAME domain name. This option is required for adding `CNAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "comments",
+          "Field": "Comments",
+          "In": "Form",
+          "Description": "Sets comments for the added resource record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "createPtrZone",
+          "Field": "CreatePtrZone",
+          "In": "Form",
+          "Description": "Set this option to `true` to create a reverse zone for PTR record. This option is used for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "digest",
+          "Field": "Digest",
+          "In": "Form",
+          "Description": "A hex string value. This parameter is required for adding `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "digestType",
+          "Field": "DigestType",
+          "In": "Form",
+          "Description": "Valid values are [`SHA1`, `SHA256`, `GOST-R-34-11-94`, `SHA384`]. This parameter is required for adding `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "dname",
+          "Field": "Dname",
+          "In": "Form",
+          "Description": "The DNAME domain name. This option is required for adding `DNAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "dnssecValidation",
+          "Field": "DnssecValidation",
+          "In": "Form",
+          "Description": "Set this boolean value to indicate if DNSSEC validation must be done. This optional parameter is to be used with FWD records. Default value is `false`.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Form",
+          "Description": "The domain name of the zone to add record.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "exchange",
+          "Field": "Exchange",
+          "In": "Form",
+          "Description": "The exchange domain name. This option is required for adding `MX` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "expiryTtl",
+          "Field": "ExpiryTtl",
+          "In": "Form",
+          "Description": "Set to automatically delete the record when the value in seconds elapses since the record’s last modified time.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "flags",
+          "Field": "Flags",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `CAA` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "forwarder",
+          "Field": "Forwarder",
+          "In": "Form",
+          "Description": "The forwarder address. A special value of `this-server` can be used to directly forward requests internally to the DNS server. This parameter is required for adding the `FWD` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "forwarderPriority",
+          "Field": "ForwarderPriority",
+          "In": "Form",
+          "Description": "Set an integer priority value for adding the `FWD` record. Forwarders with high priority (lower value) will be queried before trying for low priority forwarders. Forwarders with the same priority will be concurrently queried.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "glue",
+          "Field": "Glue",
+          "In": "Form",
+          "Description": "This is the glue address for the name server in the `NS` record. This optional parameter is used for adding `NS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ipAddress",
+          "Field": "IpAddress",
+          "In": "Form",
+          "Description": "The IP address for adding `A` or `AAAA` record. A special value of `request-ip-address` can be used to set the record with the IP address of the API HTTP request to help with dynamic DNS update applications. This option is required and used only for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "keyTag",
+          "Field": "KeyTag",
+          "In": "Form",
+          "Description": "This parameter is required for adding `DS` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "mailbox",
+          "Field": "Mailbox",
+          "In": "Form",
+          "Description": "Set an email address for adding `RP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "nameServer",
+          "Field": "NameServer",
+          "In": "Form",
+          "Description": "The name server domain name. This option is required for adding `NS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrFlags",
+          "Field": "NaptrFlags",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrOrder",
+          "Field": "NaptrOrder",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrPreference",
+          "Field": "NaptrPreference",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrRegexp",
+          "Field": "NaptrRegexp",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrReplacement",
+          "Field": "NaptrReplacement",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrServices",
+          "Field": "NaptrServices",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "overwrite",
+          "Field": "Overwrite",
+          "In": "Form",
+          "Description": "This option when set to `true` will overwrite existing resource record set for the selected `type` with the new record. Default value of `false` will add the new record into existing resource record set.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "port",
+          "Field": "Port",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "preference",
+          "Field": "Preference",
+          "In": "Form",
+          "Description": "This is the preference value for `MX` record type. This option is required for adding `MX` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "priority",
+          "Field": "Priority",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "protocol",
+          "Field": "Protocol",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `FWD` record. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyAddress",
+          "Field": "ProxyAddress",
+          "In": "Form",
+          "Description": "The proxy server address to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyPassword",
+          "Field": "ProxyPassword",
+          "In": "Form",
+          "Description": "The proxy server password to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyPort",
+          "Field": "ProxyPort",
+          "In": "Form",
+          "Description": "The proxy server port to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "proxyType",
+          "Field": "ProxyType",
+          "In": "Form",
+          "Description": "The type of proxy that must be used for conditional forwarding. This optional parameter is to be used with FWD records. Valid values are [`NoProxy`, `DefaultProxy`, `Http`, `Socks5`]. Default value `DefaultProxy` is used when this parameter is missing.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyUsername",
+          "Field": "ProxyUsername",
+          "In": "Form",
+          "Description": "The proxy server username to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ptr",
+          "Field": "Ptr",
+          "In": "Form",
+          "Description": "Set this option to `true` to add a reverse PTR record for the IP address in the `A` or `AAAA` record. This option is used only for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "ptrName",
+          "Field": "PtrName",
+          "In": "Form",
+          "Description": "The PTR domain name. This option is required for adding `PTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "rdata",
+          "Field": "Rdata",
+          "In": "Form",
+          "Description": "This parameter is used for adding unknown i.e. unsupported record types. The value must be formatted as a hex string or a colon separated hex string.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "recordData",
+          "Field": "RecordData",
+          "In": "Form",
+          "Description": "This parameter is used for adding the `APP` record as per the DNS app requirements.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "splitText",
+          "Field": "SplitText",
+          "In": "Form",
+          "Description": "Set to `true` for using new line char to split text into multiple character-strings for adding `TXT` record when `characterStringsBase64` is not used.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "sshfpAlgorithm",
+          "Field": "SshfpAlgorithm",
+          "In": "Form",
+          "Description": "Valid values are [`RSA`, `DSA`, `ECDSA`, `Ed25519`, `Ed448`]. This parameter is required for adding `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sshfpFingerprint",
+          "Field": "SshfpFingerprint",
+          "In": "Form",
+          "Description": "A hex string value. This parameter is required for adding `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sshfpFingerprintType",
+          "Field": "SshfpFingerprintType",
+          "In": "Form",
+          "Description": "Valid values are [`SHA1`, `SHA256`]. This parameter is required for adding `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "svcParams",
+          "Field": "SvcParams",
+          "In": "Form",
+          "Description": "The service parameters for `SVCB` or `HTTPS` record which is a pipe separated list of key and value. For example, `alpn|h2,h3|port|53443`. To clear existing values, set it to `false`. This parameter is required for adding `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "svcPriority",
+          "Field": "SvcPriority",
+          "In": "Form",
+          "Description": "The priority value for `SVCB` or `HTTPS` record. This parameter is required for adding `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "svcTargetName",
+          "Field": "SvcTargetName",
+          "In": "Form",
+          "Description": "The target domain name for `SVCB` or `HTTPS` record. This parameter is required for adding `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tag",
+          "Field": "Tag",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "target",
+          "Field": "Target",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `SRV` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "text",
+          "Field": "Text",
+          "In": "Form",
+          "Description": "The text data for `TXT` record. This option is required for adding `TXT` record when `characterStringsBase64` is not used.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaCertificateAssociationData",
+          "Field": "TlsaCertificateAssociationData",
+          "In": "Form",
+          "Description": "A X509 certificate in PEM format or a hex string value. This parameter is required for adding `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaCertificateUsage",
+          "Field": "TlsaCertificateUsage",
+          "In": "Form",
+          "Description": "Valid values are [`PKIX-TA`, `PKIX-EE`, `DANE-TA`, `DANE-EE`]. This parameter is required for adding `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaMatchingType",
+          "Field": "TlsaMatchingType",
+          "In": "Form",
+          "Description": "Valid value are [`Full`, `SHA2-256`, `SHA2-512`]. This parameter is required for adding `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaSelector",
+          "Field": "TlsaSelector",
+          "In": "Form",
+          "Description": "Valid values are [`Cert`, `SPKI`]. This parameter is required for adding `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ttl",
+          "Field": "Ttl",
+          "In": "Form",
+          "Description": "The DNS resource record TTL value. This is the value in seconds that the DNS resolvers can cache the record for. When not specified the default TTL value from settings will be used.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "txtDomain",
+          "Field": "TxtDomain",
+          "In": "Form",
+          "Description": "Set a `TXT` record's domain name for adding `RP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Form",
+          "Description": "The DNS resource record type. Supported record types are [`A`, `AAAA`, `NS`, `CNAME`, `PTR`, `MX`, `TXT`, `SRV`, `DNAME`, `DS`, `SSHFP`, `TLSA`, `SVCB`, `HTTPS`, `URI`, `CAA`] and proprietary types [`ANAME`, `FWD`, `APP`]. Unknown record types are also supported since v11.2.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "updateSvcbHints",
+          "Field": "UpdateSvcbHints",
+          "In": "Form",
+          "Description": "Set this option to `true` to update any SVCB/HTTPS records in the zone that has Automatic Hints option enabled and matches its target name with the current record's domain name. This option is used for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "uri",
+          "Field": "Uri",
+          "In": "Form",
+          "Description": "The URI value for adding the `URI` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "uriPriority",
+          "Field": "UriPriority",
+          "In": "Form",
+          "Description": "The priority value for adding the `URI` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "uriWeight",
+          "Field": "UriWeight",
+          "In": "Form",
+          "Description": "The weight value for adding the `URI` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "value",
+          "Field": "Value",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "weight",
+          "Field": "Weight",
+          "In": "Form",
+          "Description": "This parameter is required for adding the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the authoritative zone into which the `domain` exists. When unspecified, the closest authoritative zone will be used.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "AddRecordAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "CloneZone",
+      "OperationId": "CloneZone",
+      "Method": "POST",
+      "Path": "/api/zones/clone",
+      "Description": "Clone Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sourceZone",
+          "Field": "SourceZone",
+          "In": "Form",
+          "Description": "The domain name of the zone to be cloned.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to be created.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ConvertToNSEC",
+      "OperationId": "ConvertToNSEC",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/convertToNSEC",
+      "Description": "Convert To NSEC",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ConvertToNSEC3",
+      "OperationId": "ConvertToNSEC3",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/convertToNSEC3",
+      "Description": "Convert To NSEC3",
+      "Options": [
+        {
+          "Name": "iterations",
+          "Field": "Iterations",
+          "In": "Form",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "saltLength",
+          "Field": "SaltLength",
+          "In": "Form",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ConvertZoneType",
+      "OperationId": "ConvertZoneType",
+      "Method": "POST",
+      "Path": "/api/zones/convert",
+      "Description": "Convert Zone Type",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Form",
+          "Description": "The zone type to convert the current zone to.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to be converted.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "CreateZone",
+      "OperationId": "CreateZone",
+      "Method": "POST",
+      "Path": "/api/zones/create",
+      "Description": "Create Zone",
+      "Options": [
+        {
+          "Name": "catalog",
+          "Field": "Catalog",
+          "In": "Form",
+          "Description": "The name of the catalog zone to become its member zone. This option is valid only for `Primary`, `Secondary`, `Stub`, and `Forwarder` zones.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "dnssecValidation",
+          "Field": "DnssecValidation",
+          "In": "Form",
+          "Description": "Set this boolean value to indicate if DNSSEC validation must be done. This optional parameter is required to be used with Conditional Forwarder zones. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "forwarder",
+          "Field": "Forwarder",
+          "In": "Form",
+          "Description": "The address of the DNS server to be used as a forwarder. This optional parameter is required to be used with Conditional Forwarder zones. A special value `this-server` can be used as a forwarder which when used will forward all the requests internally to this DNS server such that you can override the zone with records and rest of the zone gets resolved via This Server. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "initializeForwarder",
+          "Field": "InitializeForwarder",
+          "In": "Form",
+          "Description": "Set value as `true` to initialize the Conditional Forwarder zone with an FWD record or set it to `false` to create an empty `Forwarder` zone. Default value is `true`.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNameServerAddresses",
+          "Field": "PrimaryNameServerAddresses",
+          "In": "Form",
+          "Description": "List of comma separated IP addresses or domain names of the primary name server. This optional parameter is used only with `Secondary`, `SecondaryForwarder`, `SecondaryCatalog`, and `Stub` zones. If this parameter is not used, the DNS server will try to recursively resolve the primary name server addresses automatically for `Secondary` and `Stub` zones. This option is required for `SecondaryForwarder` and `SecondaryCatalog` zones.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "protocol",
+          "Field": "Protocol",
+          "In": "Form",
+          "Description": "The DNS transport protocol to be used by the Conditional Forwarder zone. This optional parameter is used with Conditional Forwarder zones. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`]. Default `Udp` protocol is used when this parameter is missing. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyAddress",
+          "Field": "ProxyAddress",
+          "In": "Form",
+          "Description": "The proxy server address to use when `proxyType` is configured. This optional parameter is required to be used with Conditional Forwarder zones. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyPassword",
+          "Field": "ProxyPassword",
+          "In": "Form",
+          "Description": "The proxy server password to use when `proxyType` is configured. This optional parameter is required to be used with Conditional Forwarder zones. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyPort",
+          "Field": "ProxyPort",
+          "In": "Form",
+          "Description": "The proxy server port to use when `proxyType` is configured. This optional parameter is required to be used with Conditional Forwarder zones. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "proxyType",
+          "Field": "ProxyType",
+          "In": "Form",
+          "Description": "The type of proxy that must be used for conditional forwarding. This optional parameter is required to be used with Conditional Forwarder zones. Valid values are [`NoProxy`, `DefaultProxy`, `Http`, `Socks5`]. Default value `DefaultProxy` is used when this parameter is missing. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyUsername",
+          "Field": "ProxyUsername",
+          "In": "Form",
+          "Description": "The proxy server username to use when `proxyType` is configured. This optional parameter is required to be used with Conditional Forwarder zones. The `initializeForwarder` parameter must be set to `true` to use this option.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tsigKeyName",
+          "Field": "TsigKeyName",
+          "In": "Form",
+          "Description": "The TSIG key name to be used by `Secondary`, `SecondaryForwarder`, and `SecondaryCatalog` zones.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Form",
+          "Description": "The type of zone to be created. Valid values are [`Primary`, `Secondary`, `Stub`, `Forwarder`, `SecondaryForwarder`, `Catalog`, `SecondaryCatalog`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "useSoaSerialDateScheme",
+          "Field": "UseSoaSerialDateScheme",
+          "In": "Form",
+          "Description": "Set value to `true` to enable using date scheme for SOA serial. This optional parameter is used only with `Primary`, `Forwarder`, and `Catalog` zones. Default value is `false`.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "validateZone",
+          "Field": "ValidateZone",
+          "In": "Form",
+          "Description": "Set value as `true` to enable ZONEMD validation. When enabled, the `Secondary` zone will be validated using the ZONEMD record after every zone transfer. The zone will get disabled if the validation fails. The zone must be DNSSEC signed for the validation to work. This option is only valid for `Secondary` zones.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name for creating the new zone. The value can be valid domain name, an IP address, or an network address in CIDR format. When value is IP address or network address, a reverse zone is created.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zoneTransferProtocol",
+          "Field": "ZoneTransferProtocol",
+          "In": "Form",
+          "Description": "The zone transfer protocol to be used by `Secondary`, `SecondaryForwarder`, and `SecondaryCatalog` zones. Valid values are [`Tcp`, `Tls`, `Quic`].",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "CreateZoneAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeletePrivateKey",
+      "OperationId": "DeletePrivateKey",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/deletePrivateKey",
+      "Description": "Delete Private Key",
+      "Options": [
+        {
+          "Name": "keyTag",
+          "Field": "KeyTag",
+          "In": "Form",
+          "Description": "The key tag of the private key to be deleted.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteRecord",
+      "OperationId": "DeleteRecord",
+      "Method": "POST",
+      "Path": "/api/zones/records/delete",
+      "Description": "Delete Record",
+      "Options": [
+        {
+          "Name": "algorithm",
+          "Field": "Algorithm",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "aname",
+          "Field": "Aname",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `ANAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "characterStringsBase64",
+          "Field": "CharacterStringsBase64",
+          "In": "Form",
+          "Description": "A comma separated list of character-strings in base64 encoding for deleting `TXT` record.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "digest",
+          "Field": "Digest",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "digestType",
+          "Field": "DigestType",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Form",
+          "Description": "The domain name of the zone to delete the record.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "exchange",
+          "Field": "Exchange",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `MX` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "flags",
+          "Field": "Flags",
+          "In": "Form",
+          "Description": "This is the flags parameter in the `CAA` record. This parameter is required when deleting the `CAA` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "forwarder",
+          "Field": "Forwarder",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `FWD` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ipAddress",
+          "Field": "IpAddress",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `A` or `AAAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "keyTag",
+          "Field": "KeyTag",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `DS` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "mailbox",
+          "Field": "Mailbox",
+          "In": "Form",
+          "Description": "Set an email address for deleting `RP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "nameServer",
+          "Field": "NameServer",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `NS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrFlags",
+          "Field": "NaptrFlags",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrOrder",
+          "Field": "NaptrOrder",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrPreference",
+          "Field": "NaptrPreference",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrRegexp",
+          "Field": "NaptrRegexp",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrReplacement",
+          "Field": "NaptrReplacement",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrServices",
+          "Field": "NaptrServices",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "port",
+          "Field": "Port",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "preference",
+          "Field": "Preference",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `MX` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "priority",
+          "Field": "Priority",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "protocol",
+          "Field": "Protocol",
+          "In": "Form",
+          "Description": "This is the protocol parameter in the FWD record. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`]. This parameter is optional and default value `Udp` will be used when deleting the `FWD` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ptrName",
+          "Field": "PtrName",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `PTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "rdata",
+          "Field": "Rdata",
+          "In": "Form",
+          "Description": "This parameter is used for deleting unknown i.e. unsupported record types. The value must be formatted as a hex string or a colon separated hex string.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "splitText",
+          "Field": "SplitText",
+          "In": "Form",
+          "Description": "This parameter is used when deleting `TXT` record when `characterStringsBase64` is not used. Default value is set to `false` when unspecified.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "sshfpAlgorithm",
+          "Field": "SshfpAlgorithm",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sshfpFingerprint",
+          "Field": "SshfpFingerprint",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sshfpFingerprintType",
+          "Field": "SshfpFingerprintType",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "svcParams",
+          "Field": "SvcParams",
+          "In": "Form",
+          "Description": "The service parameters for `SVCB` or `HTTPS` record which is a pipe separated list of key and value. For example, `alpn|h2,h3|port|53443`. To clear existing values, set it to `false`. This parameter is required for deleting `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "svcPriority",
+          "Field": "SvcPriority",
+          "In": "Form",
+          "Description": "The priority value for `SVCB` or `HTTPS` record. This parameter is required for deleting `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "svcTargetName",
+          "Field": "SvcTargetName",
+          "In": "Form",
+          "Description": "The target domain name for `SVCB` or `HTTPS` record. This parameter is required for deleting `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tag",
+          "Field": "Tag",
+          "In": "Form",
+          "Description": "This is the tag parameter in the `CAA` record. This parameter is required when deleting the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "target",
+          "Field": "Target",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `SRV` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "text",
+          "Field": "Text",
+          "In": "Form",
+          "Description": "This parameter is required for deleting `TXT` record when `characterStringsBase64` is not used.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaCertificateAssociationData",
+          "Field": "TlsaCertificateAssociationData",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaCertificateUsage",
+          "Field": "TlsaCertificateUsage",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaMatchingType",
+          "Field": "TlsaMatchingType",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaSelector",
+          "Field": "TlsaSelector",
+          "In": "Form",
+          "Description": "This parameter is required when deleting `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "txtDomain",
+          "Field": "TxtDomain",
+          "In": "Form",
+          "Description": "Set a `TXT` record's domain name for deleting `RP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Form",
+          "Description": "The type of the resource record to delete.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "updateSvcbHints",
+          "Field": "UpdateSvcbHints",
+          "In": "Form",
+          "Description": "Set this option to `true` to update any SVCB/HTTPS records in the zone that has Automatic Hints option enabled and matches its target name with the current record's domain name. This option is used for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "uri",
+          "Field": "Uri",
+          "In": "Form",
+          "Description": "The URI value in the `URI` record. This parameter is required when deleting the `URI` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "uriPriority",
+          "Field": "UriPriority",
+          "In": "Form",
+          "Description": "The priority value in the `URI` record. This parameter is required when deleting the `URI` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "uriWeight",
+          "Field": "UriWeight",
+          "In": "Form",
+          "Description": "The weight value in the `URI` record. This parameter is required when deleting the `URI` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "value",
+          "Field": "Value",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "weight",
+          "Field": "Weight",
+          "In": "Form",
+          "Description": "This parameter is required when deleting the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the authoritative zone into which the `domain` exists. When unspecified, the closest authoritative zone will be used.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteZone",
+      "OperationId": "DeleteZone",
+      "Method": "POST",
+      "Path": "/api/zones/delete",
+      "Description": "Delete Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to be deleted.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zones",
+          "Field": "Zones",
+          "In": "Form",
+          "Description": "A comma separated list of domain names of zones to be deleted. The `zone` parameter will be ignored when this parameter is used.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "DeleteZoneAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DisableZone",
+      "OperationId": "DisableZone",
+      "Method": "POST",
+      "Path": "/api/zones/disable",
+      "Description": "Disable Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to be disabled.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "EnableZone",
+      "OperationId": "EnableZone",
+      "Method": "POST",
+      "Path": "/api/zones/enable",
+      "Description": "Enable Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to be enabled.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ExportZone",
+      "OperationId": "ExportZone",
+      "Method": "GET",
+      "Path": "/api/zones/export",
+      "Description": "Export Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Query",
+          "Description": "The domain name of the zone to export.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/octet-stream",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetDNSSECProperties",
+      "OperationId": "GetDNSSECProperties",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/get",
+      "Description": "Get DNSSEC Properties",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetDNSSECPropertiesAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetDSInfo",
+      "OperationId": "GetDSInfo",
+      "Method": "GET",
+      "Path": "/api/zones/dnssec/viewDS",
+      "Description": "Get DS Info",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Query",
+          "Description": "The name of the signed primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetDSInfoAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetRecords",
+      "OperationId": "GetRecords",
+      "Method": "GET",
+      "Path": "/api/zones/records/get",
+      "Description": "Get Records",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Query",
+          "Description": "The domain name of the zone to get records.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Query",
+          "Description": "The name of the authoritative zone into which the `domain` exists. When unspecified, the closest authoritative zone will be used.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "listZone",
+          "Field": "ListZone",
+          "In": "Query",
+          "Description": "When set to `true` will list all records in the zone else will list records only for the given domain name. Default value is `false` when not specified.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetRecordsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetZoneOptions",
+      "OperationId": "GetZoneOptions",
+      "Method": "POST",
+      "Path": "/api/zones/options/get",
+      "Description": "Get Zone Options",
+      "Options": [
+        {
+          "Name": "includeAvailableCatalogZoneNames",
+          "Field": "IncludeAvailableCatalogZoneNames",
+          "In": "Form",
+          "Description": "Set to `true` to include list of available Catalog zone names on the DNS server.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "includeAvailableTsigKeyNames",
+          "Field": "IncludeAvailableTsigKeyNames",
+          "In": "Form",
+          "Description": "Set to `true` to include list of available TSIG key names on the DNS server.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to get options.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetZoneOptionsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetZonePermissions",
+      "OperationId": "GetZonePermissions",
+      "Method": "POST",
+      "Path": "/api/zones/permissions/get",
+      "Description": "Get Zone Permissions",
+      "Options": [
+        {
+          "Name": "includeUsersAndGroups",
+          "Field": "IncludeUsersAndGroups",
+          "In": "Form",
+          "Description": "Set to true to get a list of users and groups in the response.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "section",
+          "Field": "Section",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to get the permissions for.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "PermissionDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ImportZone",
+      "OperationId": "ImportZone",
+      "Method": "POST",
+      "Path": "/api/zones/import",
+      "Description": "Import Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "overwrite",
+          "Field": "Overwrite",
+          "In": "Form",
+          "Description": "Set to `true` to allow overwriting existing resource record set for the records being imported. Default value when unspecified is `true`.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "overwriteSoaSerial",
+          "Field": "OverwriteSoaSerial",
+          "In": "Form",
+          "Description": "Set it to `true` to overwrite existing SOA record serial with the imported SOA record serial. Warning! Overwrite SOA serial option when used to set a lower SOA serial value than the current SOA serial will cause secondary zones to fail to sync.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "overwriteZone",
+          "Field": "OverwriteZone",
+          "In": "Form",
+          "Description": "Set to `true` to delete all existing records from the zone before importing new records. Default value when unspecified is `false`.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "records",
+          "Field": "Records",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to import.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListCatalogZones",
+      "OperationId": "ListCatalogZones",
+      "Method": "GET",
+      "Path": "/api/zones/catalogs/list",
+      "Description": "List Catalog Zones",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListCatalogZonesAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListZones",
+      "OperationId": "ListZones",
+      "Method": "GET",
+      "Path": "/api/zones/list",
+      "Description": "List Zones",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "filterName",
+          "Field": "FilterName",
+          "In": "Query",
+          "Description": "The string to use to filter zones by name. The filter string can use `*` as wildcard option to select zero or more characters, and `?` option to select exactly one wildcard character. The filter name can be a string in unicode format to filter for IDN names.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "filterType",
+          "Field": "FilterType",
+          "In": "Query",
+          "Description": "The zone type to filter. Valid options are [`Primary`, `Secondary`, `Stub`, `Forwarder`, `SecondaryForwarder`, `Catalog`, `SecondaryCatalog`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "pageNumber",
+          "Field": "PageNumber",
+          "In": "Query",
+          "Description": "When this parameter is specified, the API will return paginated results based on the page number and zones per pages options. When not specified, the API will return a list of all zones.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zonesPerPage",
+          "Field": "ZonesPerPage",
+          "In": "Query",
+          "Description": "The number of zones per page to be returned. This option is only used when `pageNumber` options is specified. The default value is `10` when not specified.",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListZonesAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ],
+      "Pageable": {
+        "StartIndexOption": "PageNumber",
+        "LimitOption": "ZonesPerPage",
+        "ByPage": true,
+        "ItemsField": "Zones",
+        "TotalField": "TotalZones",
+        "ItemType": {
+          "Type": "Reference",
+          "ReferenceName": "ZoneInfo"
+        }
+      }
+    },
+    {
+      "Name": "PublishAllPrivateKeys",
+      "OperationId": "PublishAllPrivateKeys",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/publishAllPrivateKeys",
+      "Description": "Publish All Private Keys",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ResyncZone",
+      "OperationId": "ResyncZone",
+      "Method": "POST",
+      "Path": "/api/zones/resync",
+      "Description": "Resync Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to resync.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "RetireDNSKEY",
+      "OperationId": "RetireDNSKEY",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/retireDnsKey",
+      "Description": "Retire DNSKEY",
+      "Options": [
+        {
+          "Name": "keyTag",
+          "Field": "KeyTag",
+          "In": "Form",
+          "Description": "The key tag of the private key to retire.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "RolloverDNSKEY",
+      "OperationId": "RolloverDNSKEY",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/rolloverDnsKey",
+      "Description": "Rollover DNSKEY",
+      "Options": [
+        {
+          "Name": "keyTag",
+          "Field": "KeyTag",
+          "In": "Form",
+          "Description": "The key tag of the private key to rollover.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetZoneOptions",
+      "OperationId": "SetZoneOptions",
+      "Method": "POST",
+      "Path": "/api/zones/options/set",
+      "Description": "Set Zone Options",
+      "Options": [
+        {
+          "Name": "catalog",
+          "Field": "Catalog",
+          "In": "Form",
+          "Description": "Set a Catalog zone name to register as its member zone. This option is valid only for `Primary`, `Secondary`, `Stub`, and `Forwarder` zones.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "disabled",
+          "Field": "Disabled",
+          "In": "Form",
+          "Description": "Sets if the zone is enabled or disabled.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "notify",
+          "Field": "Notify",
+          "In": "Form",
+          "Description": "Sets if the DNS server should notify other DNS servers for zone updates. Valid options for `Primary` and `Secondary` zones are [`None`, `ZoneNameServers`, `SpecifiedNameServers`, `BothZoneAndSpecifiedNameServers`, `SeparateNameServersForCatalogAndMemberZones`]. Valid options for `Forwarder` and `Catalog` zones are [`None`, `SpecifiedNameServers`]. The `SeparateNameServersForCatalogAndMemberZones` option is valid only for `Catalog` zones. This option is valid only for `Primary`, `Secondary`, `Forwarder`, and `Catalog` zones.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "notifyNameServers",
+          "Field": "NotifyNameServers",
+          "In": "Form",
+          "Description": "A list of comma separated IP addresses which should be notified by the DNS server for zone updates. This list is used only when `notify` option is set to `SpecifiedNameServers` or `BothZoneAndSpecifiedNameServers`. This option is valid only for `Primary`, `Secondary`, `Forwarder`, and `Catalog` zones.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "notifySecondaryCatalogsNameServers",
+          "Field": "NotifySecondaryCatalogsNameServers",
+          "In": "Form",
+          "Description": "A list of comma separated IP addresses which should be notified by the DNS server only for catalog zone updates. This list is used only when `notify` option is set to `SeparateNameServersForCatalogAndMemberZones`. This option is valid only for `Catalog` zones.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "overrideCatalogNotify",
+          "Field": "OverrideCatalogNotify",
+          "In": "Form",
+          "Description": "Set to `true` to override Notify option in the Catalog zone.  This option is valid only for `Primary`, and `Forwarder` zones.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "overrideCatalogQueryAccess",
+          "Field": "OverrideCatalogQueryAccess",
+          "In": "Form",
+          "Description": "Set to `true` to override Query Access option in the Catalog zone. This option is valid only for `Primary`, `Secondary`, `Stub`, and `Forwarder` zones.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "overrideCatalogZoneTransfer",
+          "Field": "OverrideCatalogZoneTransfer",
+          "In": "Form",
+          "Description": "Set to `true` to override Zone Transfer option in the Catalog zone. This option is valid only for `Primary`, `Secondary`, and `Forwarder` zones.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "primaryNameServerAddresses",
+          "Field": "PrimaryNameServerAddresses",
+          "In": "Form",
+          "Description": "List of comma separated IP addresses or domain names of the primary name server. This optional parameter is used only with `Secondary`, `SecondaryForwarder`, `SecondaryCatalog`, and `Stub` zones. If this parameter is not used, the DNS server will try to recursively resolve the primary name server addresses automatically for `Secondary` and `Stub` zones. This option is required for `SecondaryForwarder` and `SecondaryCatalog` zones.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "primaryZoneTransferProtocol",
+          "Field": "PrimaryZoneTransferProtocol",
+          "In": "Form",
+          "Description": "The zone transfer protocol to be used by `Secondary`, `SecondaryForwarder`, and `SecondaryCatalog` zones. Valid values are [`Tcp`, `Tls`, `Quic`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryZoneTransferTsigKeyName",
+          "Field": "PrimaryZoneTransferTsigKeyName",
+          "In": "Form",
+          "Description": "The TSIG key name to be used by `Secondary`, `SecondaryForwarder`, and `SecondaryCatalog` zones for zone transfer.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "queryAccess",
+          "Field": "QueryAccess",
+          "In": "Form",
+          "Description": "Valid options are [`Deny`, `Allow`, `AllowOnlyPrivateNetworks`, `AllowOnlyZoneNameServers`, `UseSpecifiedNetworkACL`, `AllowZoneNameServersAndUseSpecifiedNetworkACL`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "queryAccessNetworkACL",
+          "Field": "QueryAccessNetworkACL",
+          "In": "Form",
+          "Description": "A comma separated Access Control List (ACL) of Network Access Control (NAC) entry. NAC is an IP address or network address to allow. Add `!` at the start of the NAC to deny access. The ACL is processed in the same order its listed. If no networks match, the default policy is to deny all except loopback. Set this parameter to `false` to remove existing values. This option is valid for all zones except `SecondaryCatalog` zone and only when `queryAccess` is set to `UseSpecifiedNetworkACL` or `AllowZoneNameServersAndUseSpecifiedNetworkACL`.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "update",
+          "Field": "Update",
+          "In": "Form",
+          "Description": "Sets if the DNS server should allow dynamic updates (RFC 2136). This option is valid only for `Primary`, `Secondary`, and `Forwarder` zones. Valid options for `Primary` zones are [`Deny`, `Allow`, `AllowOnlyZoneNameServers`, `UseSpecifiedNetworkACL`, `AllowZoneNameServersAndUseSpecifiedNetworkACL`]. Valid options for `Secondary` and `Forwarder` zones are [`Deny`, `Allow`, `UseSpecifiedNetworkACL`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "updateNetworkACL",
+          "Field": "UpdateNetworkACL",
+          "In": "Form",
+          "Description": "A comma separated Access Control List (ACL) of Network Access Control (NAC) entry. NAC is an IP address or network address to allow. Add `!` at the start of the NAC to deny access. The ACL is processed in the same order its listed. If no networks match, the default policy is to deny all. Set this parameter to `false` to remove existing values. This option is valid only for `Primary`, `Secondary`, and `Forwarder` zones and only when `update` is set to `UseSpecifiedNetworkACL` or `AllowZoneNameServersAndUseSpecifiedNetworkACL`.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "updateSecurityPolicies",
+          "Field": "UpdateSecurityPolicies",
+          "In": "Form",
+          "Description": "A pipe `|` separated (used as both row and column separator) table data of security policies with each row containing the TSIG keys name, domain name and record types (comma separated) that are allowed. Use wildcard domain name to specify all sub domain names. Set this option to `false` to clear all security policies and stop TSIG authentication. This option is valid only for `Primary` and `Forwarder` zones.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "validateZone",
+          "Field": "ValidateZone",
+          "In": "Form",
+          "Description": "(optional): Set value as `true` to enable ZONEMD validation. When enabled, the `Secondary` zone will be validated using the ZONEMD record after every zone transfer. The zone will get disabled if the validation fails. The zone must be DNSSEC signed for the validation to work. This option is only valid for `Secondary` zones.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to set options.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zoneTransfer",
+          "Field": "ZoneTransfer",
+          "In": "Form",
+          "Description": "Sets if the zone allows zone transfer. Valid options are [`Deny`, `Allow`, `AllowOnlyZoneNameServers`, `UseSpecifiedNetworkACL`, `AllowZoneNameServersAndUseSpecifiedNetworkACL`]. This option is valid only for Primary and Secondary zones.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zoneTransferNetworkACL",
+          "Field": "ZoneTransferNetworkACL",
+          "In": "Form",
+          "Description": "A comma separated Access Control List (ACL) of Network Access Control (NAC) entry. NAC is an IP address or network address to allow. Add `!` at the start of the NAC to deny access. The ACL is processed in the same order its listed. If no networks match, the default policy is to deny all. Set this parameter to `false` to remove existing values. This option is valid only for `Primary`, `Secondary`, `Forwarder`, and `Catalog` zones and only when `zoneTransfer` is set to `UseSpecifiedNetworkACL` or `AllowZoneNameServersAndUseSpecifiedNetworkACL`.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "zoneTransferTsigKeyNames",
+          "Field": "ZoneTransferTsigKeyNames",
+          "In": "Form",
+          "Description": "A list of comma separated TSIG keys names that are authorized to perform a zone transfer. Set this option to `false` to clear all key names. This option is valid only for `Primary`, `Secondary`, `Forwarder`, and `Catalog` zones.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetZonePermissions",
+      "OperationId": "SetZonePermissions",
+      "Method": "POST",
+      "Path": "/api/zones/permissions/set",
+      "Description": "Set Zone Permissions",
+      "Options": [
+        {
+          "Name": "groupPermissions",
+          "Field": "GroupPermissions",
+          "In": "Form",
+          "Description": "A pipe `|` separated table data with each row containing the group name and boolean values for the view, modify and delete permissions. For example: group1|true|true|true|group2|true|true|false",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "section",
+          "Field": "Section",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "userPermissions",
+          "Field": "UserPermissions",
+          "In": "Form",
+          "Description": "A pipe `|` separated table data with each row containing username and boolean values for the view, modify and delete permissions. For example: user1|true|true|true|user2|true|false|false",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The domain name of the zone to get the permissions for.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "PermissionDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SignZone",
+      "OperationId": "SignZone",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/sign",
+      "Description": "Sign Zone",
+      "Options": [
+        {
+          "Name": "algorithm",
+          "Field": "Algorithm",
+          "In": "Form",
+          "Description": "The algorithm to be used for signing. Valid values are [`RSA`, `ECDSA`, `EDDSA`].",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "curve",
+          "Field": "Curve",
+          "In": "Form",
+          "Description": "The name of the curve to be used when using `ECDSA` or `EDDSA` algorithm. Valid values are [`P256`, `P384`] for `ECDSA` algorithm and [`ED25519`, `ED448`] for `EDDSA` algorithm. This optional parameter is required when using `ECDSA` or `EDDSA` algorithm.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "dnsKeyTtl",
+          "Field": "DnsKeyTtl",
+          "In": "Form",
+          "Description": "The TTL value to be used for DNSKEY records. Default value is `86400` when not specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "hashAlgorithm",
+          "Field": "HashAlgorithm",
+          "In": "Form",
+          "Description": "The hash algorithm to be used when using `RSA` algorithm. Valid values are [`MD5`, `SHA1`, `SHA256`, `SHA512`]. This optional parameter is required when using `RSA` algorithm.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "iterations",
+          "Field": "Iterations",
+          "In": "Form",
+          "Description": "The number of iterations to use for hashing in NSEC3. This optional parameter is only applicable when using `NSEC3` as the `nxProof`. Default value is `0` when not specified.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "kskKeySize",
+          "Field": "KskKeySize",
+          "In": "Form",
+          "Description": "The size of the Key Signing Key (KSK) in bits to be used when using `RSA` algorithm. This optional parameter is required when using `RSA` algorithm.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "nxProof",
+          "Field": "NxProof",
+          "In": "Form",
+          "Description": "The type of proof of non-existence that must be used for signing the zone. Valid values are [`NSEC`, `NSEC3`]. Default value is `NSEC` when not specified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "pemKskPrivateKey",
+          "Field": "PemKskPrivateKey",
+          "In": "Form",
+          "Description": "The user specified private key in PEM format for Key Signing Key (KSK). When this parameter is specified, the private key specified is used instead of automatically generating it.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "pemZskPrivateKey",
+          "Field": "PemZskPrivateKey",
+          "In": "Form",
+          "Description": "The user specified private key in PEM format for Zone Signing Key (ZSK). When this parameter is specified, the private key specified is used instead of automatically generating it.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "saltLength",
+          "Field": "SaltLength",
+          "In": "Form",
+          "Description": "The length of salt in bytes to use for hashing in NSEC3. This optional parameter is only applicable when using `NSEC3` as the `nxProof`. Default value is `0` when not specified.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone to sign.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zskKeySize",
+          "Field": "ZskKeySize",
+          "In": "Form",
+          "Description": "The size of the Zone Signing Key (ZSK) in bits to be used when using `RSA` algorithm. This optional parameter is required when using `RSA` algorithm.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zskRolloverDays",
+          "Field": "ZskRolloverDays",
+          "In": "Form",
+          "Description": "The frequency in days that the DNS server must automatically rollover the Zone Signing Keys (ZSK) in the zone. Valid range is 0-365 days where 0 disables rollover. Default value is `30` when not specified.",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UnsignZone",
+      "OperationId": "UnsignZone",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/unsign",
+      "Description": "Unsign Zone",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone to unsign.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdateDNSKEYTTL",
+      "OperationId": "UpdateDNSKEYTTL",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/updateDnsKeyTtl",
+      "Description": "Update DNSKEY TTL",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ttl",
+          "Field": "Ttl",
+          "In": "Form",
+          "Description": "The TTL value for the DNSKEY resource record set.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdateNSEC3Parameters",
+      "OperationId": "UpdateNSEC3Parameters",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/updateNSEC3Params",
+      "Description": "Update NSEC3 Parameters",
+      "Options": [
+        {
+          "Name": "iterations",
+          "Field": "Iterations",
+          "In": "Form",
+          "Description": "The number of iterations to use for hashing. Default value is `0` when not specified.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "saltLength",
+          "Field": "SaltLength",
+          "In": "Form",
+          "Description": "The length of salt in bytes to use for hashing. Default value is `0` when not specified.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdatePrivateKey",
+      "OperationId": "UpdatePrivateKey",
+      "Method": "POST",
+      "Path": "/api/zones/dnssec/properties/updatePrivateKey",
+      "Description": "Update Private Key",
+      "Options": [
+        {
+          "Name": "keyTag",
+          "Field": "KeyTag",
+          "In": "Form",
+          "Description": "The key tag of the private key to be updated.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "rolloverDays",
+          "Field": "RolloverDays",
+          "In": "Form",
+          "Description": "The frequency in days that the DNS server must automatically rollover the private key in the zone. Valid range is 0-365 days where 0 disables rollover.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the primary zone.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UpdatePrivateKeyAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdateRecord",
+      "OperationId": "UpdateRecord",
+      "Method": "POST",
+      "Path": "/api/zones/records/update",
+      "Description": "Update Record",
+      "Options": [
+        {
+          "Name": "algorithm",
+          "Field": "Algorithm",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "aname",
+          "Field": "Aname",
+          "In": "Form",
+          "Description": "The current `ANAME` domain name. This parameter is required when updating the `ANAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "appName",
+          "Field": "AppName",
+          "In": "Form",
+          "Description": "This parameter is required for updating the `APP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "autoIpv4Hint",
+          "Field": "AutoIpv4Hint",
+          "In": "Form",
+          "Description": "Set this option to `true` to enable Automatic Hints for the `ipv4hint` parameter in the `newSvcParams`. This option is valid only for `SVCB` and `HTTPS` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "autoIpv6Hint",
+          "Field": "AutoIpv6Hint",
+          "In": "Form",
+          "Description": "Set this option to `true` to enable Automatic Hints for the `ipv6hint` parameter in the `newSvcParams`. This option is valid only for `SVCB` and `HTTPS` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "characterStringsBase64",
+          "Field": "CharacterStringsBase64",
+          "In": "Form",
+          "Description": "A comma separated list of character-strings in base64 encoding for current TXT record.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "classPath",
+          "Field": "ClassPath",
+          "In": "Form",
+          "Description": "This parameter is required for updating the `APP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "cname",
+          "Field": "Cname",
+          "In": "Form",
+          "Description": "The CNAME domain name to update in the existing `CNAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "comments",
+          "Field": "Comments",
+          "In": "Form",
+          "Description": "Sets comments for the updated resource record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "createPtrZone",
+          "Field": "CreatePtrZone",
+          "In": "Form",
+          "Description": "Set this option to `true` to create a reverse zone for PTR record. This option is used only for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "digest",
+          "Field": "Digest",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "digestType",
+          "Field": "DigestType",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "disable",
+          "Field": "Disable",
+          "In": "Form",
+          "Description": "Specifies if the record should be disabled. The default value is `false` when this parameter is missing.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "dname",
+          "Field": "Dname",
+          "In": "Form",
+          "Description": "The DNAME domain name. This parameter is required when updating the `DNAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "dnssecValidation",
+          "Field": "DnssecValidation",
+          "In": "Form",
+          "Description": "Set this boolean value to indicate if DNSSEC validation must be done. This optional parameter is to be used with FWD records. Default value is `false`.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Form",
+          "Description": "The domain name of the zone to update the record.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "exchange",
+          "Field": "Exchange",
+          "In": "Form",
+          "Description": "The current exchange domain name. This option is required for updating `MX` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "expire",
+          "Field": "Expire",
+          "In": "Form",
+          "Description": "This is the expire parameter in the SOA record. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "expiryTtl",
+          "Field": "ExpiryTtl",
+          "In": "Form",
+          "Description": "Set to automatically delete the record when the value in seconds elapses since the record’s last modified time.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "flags",
+          "Field": "Flags",
+          "In": "Form",
+          "Description": "This is the flags parameter in the `CAA` record. This parameter is required when updating the `CAA` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "forwarder",
+          "Field": "Forwarder",
+          "In": "Form",
+          "Description": "The current forwarder address. This parameter is required when updating the `FWD` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "forwarderPriority",
+          "Field": "ForwarderPriority",
+          "In": "Form",
+          "Description": "The current forwarder priority value. This optional parameter is to be used with `FWD` record. When unspecified, the default value of `0` will be used.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "glue",
+          "Field": "Glue",
+          "In": "Form",
+          "Description": "The comma separated list of IP addresses set as glue for the NS record. This parameter is used only when updating `NS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ipAddress",
+          "Field": "IpAddress",
+          "In": "Form",
+          "Description": "The current IP address in the `A` or `AAAA` record. This parameter is required when updating `A` or `AAAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "keyTag",
+          "Field": "KeyTag",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "mailbox",
+          "Field": "Mailbox",
+          "In": "Form",
+          "Description": "The current email address value. This option is required for updating `RP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "minimum",
+          "Field": "Minimum",
+          "In": "Form",
+          "Description": "This is the minimum parameter in the SOA record. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "nameServer",
+          "Field": "NameServer",
+          "In": "Form",
+          "Description": "The current name server domain name. This option is required for updating `NS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrFlags",
+          "Field": "NaptrFlags",
+          "In": "Form",
+          "Description": "The current value in the NAPTR record. This parameter is required when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrNewFlags",
+          "Field": "NaptrNewFlags",
+          "In": "Form",
+          "Description": "The new value in the NAPTR record. This parameter when missing will use the old value. This parameter is used when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrNewOrder",
+          "Field": "NaptrNewOrder",
+          "In": "Form",
+          "Description": "The new value in the NAPTR record. This parameter when missing will use the old value. This parameter is used when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrNewPreference",
+          "Field": "NaptrNewPreference",
+          "In": "Form",
+          "Description": "The new value in the NAPTR record. This parameter when missing will use the old value. This parameter is used when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrNewRegexp",
+          "Field": "NaptrNewRegexp",
+          "In": "Form",
+          "Description": "The new value in the NAPTR record. This parameter when missing will use the old value. This parameter is used when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrNewReplacement",
+          "Field": "NaptrNewReplacement",
+          "In": "Form",
+          "Description": "The new value in the NAPTR record. This parameter when missing will use the old value. This parameter is used when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrNewServices",
+          "Field": "NaptrNewServices",
+          "In": "Form",
+          "Description": "The new value in the NAPTR record. This parameter when missing will use the old value. This parameter is used when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrOrder",
+          "Field": "NaptrOrder",
+          "In": "Form",
+          "Description": "The current value in the NAPTR record. This parameter is required when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrPreference",
+          "Field": "NaptrPreference",
+          "In": "Form",
+          "Description": "The current value in the NAPTR record. This parameter is required when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "naptrRegexp",
+          "Field": "NaptrRegexp",
+          "In": "Form",
+          "Description": "The current value in the NAPTR record. This parameter is required when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrReplacement",
+          "Field": "NaptrReplacement",
+          "In": "Form",
+          "Description": "The current value in the NAPTR record. This parameter is required when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "naptrServices",
+          "Field": "NaptrServices",
+          "In": "Form",
+          "Description": "The current value in the NAPTR record. This parameter is required when updating the `NAPTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newAName",
+          "Field": "NewAName",
+          "In": "Form",
+          "Description": "The new `ANAME` domain name. This parameter is required when updating the `ANAME` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newAlgorithm",
+          "Field": "NewAlgorithm",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newCharacterStringsBase64",
+          "Field": "NewCharacterStringsBase64",
+          "In": "Form",
+          "Description": "A comma separated list of character-strings in base64 encoding for new TXT record.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "newDigest",
+          "Field": "NewDigest",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newDigestType",
+          "Field": "NewDigestType",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newDomain",
+          "Field": "NewDomain",
+          "In": "Form",
+          "Description": "The new domain name to be set for the record. To be used to rename sub domain name of the record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newExchange",
+          "Field": "NewExchange",
+          "In": "Form",
+          "Description": "The new exchange domain name. This option is required for updating `MX` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newFlags",
+          "Field": "NewFlags",
+          "In": "Form",
+          "Description": "This is the new value of the flags parameter in the `CAA` record. This parameter is used to update the flags parameter in the `CAA` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newForwarder",
+          "Field": "NewForwarder",
+          "In": "Form",
+          "Description": "The new forwarder address. This parameter is required when updating the `FWD` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newIpAddress",
+          "Field": "NewIpAddress",
+          "In": "Form",
+          "Description": "The new IP address in the `A` or `AAAA` record. This parameter when missing will use the current value in the record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newKeyTag",
+          "Field": "NewKeyTag",
+          "In": "Form",
+          "Description": "This parameter is required when updating `DS` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newMailbox",
+          "Field": "NewMailbox",
+          "In": "Form",
+          "Description": "The new email address value. This option is used for updating `RP` record and is set to the current value when unspecified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newNameServer",
+          "Field": "NewNameServer",
+          "In": "Form",
+          "Description": "The new server domain name. This option is used for updating `NS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newPort",
+          "Field": "NewPort",
+          "In": "Form",
+          "Description": "This is the new value of the port parameter in the SRV record. This parameter when missing will use the old value. This parameter is used to update the port parameter in the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newPreference",
+          "Field": "NewPreference",
+          "In": "Form",
+          "Description": "The new preference value in an MX record. This parameter when missing will use the old value. This parameter is used only when updating `MX` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newPriority",
+          "Field": "NewPriority",
+          "In": "Form",
+          "Description": "This is the new priority in the SRV record. This parameter when missing will use the old value. This parameter is used when updating the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newProtocol",
+          "Field": "NewProtocol",
+          "In": "Form",
+          "Description": "This is the new protocol value in the `FWD` record. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`]. This parameter is optional and default value `Udp` will be used when updating the `FWD` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newPtrName",
+          "Field": "NewPtrName",
+          "In": "Form",
+          "Description": "The new PTR domain name. This option is required for updating `PTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newRData",
+          "Field": "NewRData",
+          "In": "Form",
+          "Description": "This parameter is used for updating unknown i.e. unsupported record types. The new value that must be formatted as a hex string or a colon separated hex string.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newSplitText",
+          "Field": "NewSplitText",
+          "In": "Form",
+          "Description": "The new split text value. This option is used for updating `TXT` record when `newCharacterStringsBase64` is not used and is set to current split text value when unspecified.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "newSshfpAlgorithm",
+          "Field": "NewSshfpAlgorithm",
+          "In": "Form",
+          "Description": "This parameter is required when updating `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newSshfpFingerprint",
+          "Field": "NewSshfpFingerprint",
+          "In": "Form",
+          "Description": "This parameter is required when updating `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newSshfpFingerprintType",
+          "Field": "NewSshfpFingerprintType",
+          "In": "Form",
+          "Description": "This parameter is required when updating `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newSvcParams",
+          "Field": "NewSvcParams",
+          "In": "Form",
+          "Description": "The new service parameters for `SVCB` or `HTTPS` record which is a pipe separated list of key and value. To clear existing values, set it to `false`. This parameter when missing will use the old value.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newSvcPriority",
+          "Field": "NewSvcPriority",
+          "In": "Form",
+          "Description": "The new priority value for `SVCB` or `HTTPS` record. This parameter when missing will use the old value.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newSvcTargetName",
+          "Field": "NewSvcTargetName",
+          "In": "Form",
+          "Description": "The new target domain name for `SVCB` or `HTTPS` record. This parameter when missing will use the old value.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newTag",
+          "Field": "NewTag",
+          "In": "Form",
+          "Description": "This is the new value of the tag parameter in the `CAA` record. This parameter is used to update the tag parameter in the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newTarget",
+          "Field": "NewTarget",
+          "In": "Form",
+          "Description": "The new target value. This parameter when missing will use the old value. This parameter is required when updating the `SRV` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newText",
+          "Field": "NewText",
+          "In": "Form",
+          "Description": "The new text value. This option is required for updating `TXT` record when `newCharacterStringsBase64` is not used.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newTlsaCertificateAssociationData",
+          "Field": "NewTlsaCertificateAssociationData",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newTlsaCertificateUsage",
+          "Field": "NewTlsaCertificateUsage",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newTlsaMatchingType",
+          "Field": "NewTlsaMatchingType",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newTlsaSelector",
+          "Field": "NewTlsaSelector",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newTxtDomain",
+          "Field": "NewTxtDomain",
+          "In": "Form",
+          "Description": "The new TXT record's domain name value. This option is used for updating `RP` record and is set to the current value when unspecified.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newUri",
+          "Field": "NewUri",
+          "In": "Form",
+          "Description": "The new URI value for the `URI` record. This parameter when missing will use the old value.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newUriPriority",
+          "Field": "NewUriPriority",
+          "In": "Form",
+          "Description": "The new priority value for the `URI` record. This parameter when missing will use the old value.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newUriWeight",
+          "Field": "NewUriWeight",
+          "In": "Form",
+          "Description": "The new weight value for the `URI` record. This parameter when missing will use the old value.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newValue",
+          "Field": "NewValue",
+          "In": "Form",
+          "Description": "The new value in `CAA` record. This parameter is required when updating the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newWeight",
+          "Field": "NewWeight",
+          "In": "Form",
+          "Description": "This is the new weight in the SRV record. This parameter when missing will use the old value. This parameter is used when updating the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "port",
+          "Field": "Port",
+          "In": "Form",
+          "Description": "This is the port parameter in the SRV record. This parameter is required when updating the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "preference",
+          "Field": "Preference",
+          "In": "Form",
+          "Description": "The current preference value in an MX record. This parameter when missing will default to `1` value. This parameter is used only when updating `MX` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "primaryNameServer",
+          "Field": "PrimaryNameServer",
+          "In": "Form",
+          "Description": "This is the primary name server parameter in the SOA record. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "priority",
+          "Field": "Priority",
+          "In": "Form",
+          "Description": "This is the current priority in the SRV record. This parameter is required when updating the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "protocol",
+          "Field": "Protocol",
+          "In": "Form",
+          "Description": "This is the current protocol value in the `FWD` record. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`]. This parameter is optional and default value `Udp` will be used when updating the `FWD` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyAddress",
+          "Field": "ProxyAddress",
+          "In": "Form",
+          "Description": "The proxy server address to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyPassword",
+          "Field": "ProxyPassword",
+          "In": "Form",
+          "Description": "The proxy server password to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyPort",
+          "Field": "ProxyPort",
+          "In": "Form",
+          "Description": "The proxy server port to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "proxyType",
+          "Field": "ProxyType",
+          "In": "Form",
+          "Description": "The type of proxy that must be used for conditional forwarding. This optional parameter is to be used with FWD records. Valid values are [`NoProxy`, `DefaultProxy`, `Http`, `Socks5`]. Default value `DefaultProxy` is used when this parameter is missing.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "proxyUsername",
+          "Field": "ProxyUsername",
+          "In": "Form",
+          "Description": "The proxy server username to use when `proxyType` is configured. This optional parameter is to be used with FWD records.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ptr",
+          "Field": "Ptr",
+          "In": "Form",
+          "Description": "Set this option to `true` to specify if the PTR record associated with the `A` or `AAAA` record must also be updated. This option is used only for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "ptrName",
+          "Field": "PtrName",
+          "In": "Form",
+          "Description": "The current PTR domain name. This option is required for updating `PTR` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "rdata",
+          "Field": "Rdata",
+          "In": "Form",
+          "Description": "This parameter is used for updating unknown i.e. unsupported record types. The value must be formatted as a hex string or a colon separated hex string.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "recordData",
+          "Field": "RecordData",
+          "In": "Form",
+          "Description": "This parameter is used for updating the `APP` record as per the DNS app requirements.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "refresh",
+          "Field": "Refresh",
+          "In": "Form",
+          "Description": "This is the refresh parameter in the SOA record. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "responsiblePerson",
+          "Field": "ResponsiblePerson",
+          "In": "Form",
+          "Description": "This is the responsible person parameter in the SOA record. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "retry",
+          "Field": "Retry",
+          "In": "Form",
+          "Description": "This is the retry parameter in the SOA record. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "serial",
+          "Field": "Serial",
+          "In": "Form",
+          "Description": "This is the serial parameter in the SOA record. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "splitText",
+          "Field": "SplitText",
+          "In": "Form",
+          "Description": "The current split text value. This option is used for updating `TXT` record when `characterStringsBase64` is not used and is set to `false` when unspecified.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "sshfpAlgorithm",
+          "Field": "SshfpAlgorithm",
+          "In": "Form",
+          "Description": "This parameter is required when updating `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sshfpFingerprint",
+          "Field": "SshfpFingerprint",
+          "In": "Form",
+          "Description": "This parameter is required when updating `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sshfpFingerprintType",
+          "Field": "SshfpFingerprintType",
+          "In": "Form",
+          "Description": "This parameter is required when updating `SSHFP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "svcParams",
+          "Field": "SvcParams",
+          "In": "Form",
+          "Description": "The service parameters for `SVCB` or `HTTPS` record which is a pipe separated list of key and value. For example, `alpn|h2,h3|port|53443`. To clear existing values, set it to `false`. This parameter is required for updating `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "svcPriority",
+          "Field": "SvcPriority",
+          "In": "Form",
+          "Description": "The priority value for `SVCB` or `HTTPS` record. This parameter is required for updating `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "svcTargetName",
+          "Field": "SvcTargetName",
+          "In": "Form",
+          "Description": "The target domain name for `SVCB` or `HTTPS` record. This parameter is required for updating `SCVB` or `HTTPS` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tag",
+          "Field": "Tag",
+          "In": "Form",
+          "Description": "This is the tag parameter in the `CAA` record. This parameter is required when updating the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "target",
+          "Field": "Target",
+          "In": "Form",
+          "Description": "The current target value. This parameter is required when updating the `SRV` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "text",
+          "Field": "Text",
+          "In": "Form",
+          "Description": "The current text value. This option is required for updating `TXT` record when `characterStringsBase64` is not used.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaCertificateAssociationData",
+          "Field": "TlsaCertificateAssociationData",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaCertificateUsage",
+          "Field": "TlsaCertificateUsage",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaMatchingType",
+          "Field": "TlsaMatchingType",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tlsaSelector",
+          "Field": "TlsaSelector",
+          "In": "Form",
+          "Description": "This parameter is required when updating `TLSA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ttl",
+          "Field": "Ttl",
+          "In": "Form",
+          "Description": "The TTL value of the resource record. Default value of `3600` is used when parameter is missing.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "txtDomain",
+          "Field": "TxtDomain",
+          "In": "Form",
+          "Description": "The current TXT record's domain name value. This option is required for updating `RP` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Form",
+          "Description": "The type of the resource record to update.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "updateSvcbHints",
+          "Field": "UpdateSvcbHints",
+          "In": "Form",
+          "Description": "Set this option to `true` to update any SVCB/HTTPS records in the zone that has Automatic Hints option enabled and matches its target name with the current record's domain name. This option is used for `A` and `AAAA` records.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "uri",
+          "Field": "Uri",
+          "In": "Form",
+          "Description": "The URI value for the `URI` record. This parameter is required for updating the `URI` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "uriPriority",
+          "Field": "UriPriority",
+          "In": "Form",
+          "Description": "The priority value for the `URI` record. This parameter is required for updating the `URI` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "uriWeight",
+          "Field": "UriWeight",
+          "In": "Form",
+          "Description": "The weight value for the `URI` record. This parameter is required for updating the `URI` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "useSerialDateScheme",
+          "Field": "UseSerialDateScheme",
+          "In": "Form",
+          "Description": "Set value to `true` to enable using date scheme for SOA serial. This optional parameter is used only with `Primary`, `Forwarder`, and `Catalog` zones. Default value is `false`. This parameter is required when updating the SOA record.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "value",
+          "Field": "Value",
+          "In": "Form",
+          "Description": "The current value in `CAA` record. This parameter is required when updating the `CAA` record.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "weight",
+          "Field": "Weight",
+          "In": "Form",
+          "Description": "This is the current weight in the SRV record. This parameter is required when updating the `SRV` record.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Description": "The name of the authoritative zone into which the `domain` exists. When unspecified, the closest authoritative zone will be used.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UpdateRecordAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "AddPrivateKeyAnswer",
+      "Fields": [
+        {
+          "Name": "AddedDnssecPrivateKey",
+          "JsonName": "addedDnssecPrivateKey",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "DnssecPrivateKey"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "AddRecordAnswer",
+      "Fields": [
+        {
+          "Name": "AddedRecord",
+          "JsonName": "addedRecord",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "Record"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Zone",
+          "JsonName": "zone",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "ZoneInfo"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "CreateZoneAnswer",
+      "Fields": [
+        {
+          "Name": "Domain",
+          "JsonName": "domain",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "DeleteZoneAnswer",
+      "Fields": [
+        {
+          "Name": "Deleted",
+          "JsonName": "deleted",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "Failed",
+          "JsonName": "failed",
+          "Type": {
+            "Type": "Dictionary",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Name": "DnssecPrivateKey",
+      "SchemaName": "DnssecPrivateKey",
+      "Fields": [
+        {
+          "Name": "Algorithm",
+          "JsonName": "algorithm",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AlgorithmNumber",
+          "JsonName": "algorithmNumber",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsRetiring",
+          "JsonName": "isRetiring",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "KeyTag",
+          "JsonName": "keyTag",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "KeyType",
+          "JsonName": "keyType",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RolloverDays",
+          "JsonName": "rolloverDays",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "State",
+          "JsonName": "state",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "StateActiveBy",
+          "JsonName": "stateActiveBy",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "StateChangedOn",
+          "JsonName": "stateChangedOn",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "StateReadyBy",
+          "JsonName": "stateReadyBy",
+          "Type": {
+            "Type": "DateTime"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetDNSSECPropertiesAnswer",
+      "Fields": [
+        {
+          "Name": "Disabled",
+          "JsonName": "disabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsKeyTtl",
+          "JsonName": "dnsKeyTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecPrivateKeys",
+          "JsonName": "dnssecPrivateKeys",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "DnssecPrivateKey"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecStatus",
+          "JsonName": "dnssecStatus",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Nsec3Iterations",
+          "JsonName": "nsec3Iterations",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Nsec3SaltLength",
+          "JsonName": "nsec3SaltLength",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetDSInfoAnswer",
+      "Fields": [
+        {
+          "Name": "Disabled",
+          "JsonName": "disabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecStatus",
+          "JsonName": "dnssecStatus",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DsRecords",
+          "JsonName": "dsRecords",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetDSInfoAnswerDsRecords"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetDSInfoAnswerDsRecords",
+      "Fields": [
+        {
+          "Name": "Algorithm",
+          "JsonName": "algorithm",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "AlgorithmNumber",
+          "JsonName": "algorithmNumber",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Digests",
+          "JsonName": "digests",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetDSInfoAnswerDsRecordsDigests"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsKeyState",
+          "JsonName": "dnsKeyState",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DnsKeyStateReadyBy",
+          "JsonName": "dnsKeyStateReadyBy",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "IsRetiring",
+          "JsonName": "isRetiring",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "KeyTag",
+          "JsonName": "keyTag",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "PublicKey",
+          "JsonName": "publicKey",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetDSInfoAnswerDsRecordsDigests",
+      "Fields": [
+        {
+          "Name": "Digest",
+          "JsonName": "digest",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DigestType",
+          "JsonName": "digestType",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DigestTypeNumber",
+          "JsonName": "digestTypeNumber",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetRecordsAnswer",
+      "Fields": [
+        {
+          "Name": "Records",
+          "JsonName": "records",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "Record"
+            }
+          }
+        },
+        {
+          "Name": "Zone",
+          "JsonName": "zone",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "ZoneInfo"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetZoneOptionsAnswer",
+      "Fields": [
+        {
+          "Name": "AvailableCatalogZoneNames",
+          "JsonName": "availableCatalogZoneNames",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "AvailableTsigKeyNames",
+          "JsonName": "availableTsigKeyNames",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "Catalog",
+          "JsonName": "catalog",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Disabled",
+          "JsonName": "disabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecStatus",
+          "JsonName": "dnssecStatus",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "IsSecondaryCatalogMember",
+          "JsonName": "isSecondaryCatalogMember",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIdn",
+          "JsonName": "nameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Notify",
+          "JsonName": "notify",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "NotifyFailed",
+          "JsonName": "notifyFailed",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "NotifyFailedFor",
+          "JsonName": "notifyFailedFor",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "NotifyNameServers",
+          "JsonName": "notifyNameServers",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "NotifySecondaryCatalogsNameServers",
+          "JsonName": "notifySecondaryCatalogsNameServers",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "OverrideCatalogNotify",
+          "JsonName": "overrideCatalogNotify",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "OverrideCatalogPrimaryNameServers",
+          "JsonName": "overrideCatalogPrimaryNameServers",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "OverrideCatalogQueryAccess",
+          "JsonName": "overrideCatalogQueryAccess",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "OverrideCatalogZoneTransfer",
+          "JsonName": "overrideCatalogZoneTransfer",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "PrimaryNameServerAddresses",
+          "JsonName": "primaryNameServerAddresses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "PrimaryZoneTransferProtocol",
+          "JsonName": "primaryZoneTransferProtocol",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "PrimaryZoneTransferTsigKeyName",
+          "JsonName": "primaryZoneTransferTsigKeyName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "QueryAccess",
+          "JsonName": "queryAccess",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "QueryAccessNetworkACL",
+          "JsonName": "queryAccessNetworkACL",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Update",
+          "JsonName": "update",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UpdateNetworkACL",
+          "JsonName": "updateNetworkACL",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "UpdateSecurityPolicies",
+          "JsonName": "updateSecurityPolicies",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetZoneOptionsAnswerUpdateSecurityPolicies"
+            }
+          }
+        },
+        {
+          "Name": "ValidateZone",
+          "JsonName": "validateZone",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "ZoneTransfer",
+          "JsonName": "zoneTransfer",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ZoneTransferNetworkACL",
+          "JsonName": "zoneTransferNetworkACL",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "ZoneTransferTsigKeyNames",
+          "JsonName": "zoneTransferTsigKeyNames",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetZoneOptionsAnswerUpdateSecurityPolicies",
+      "Fields": [
+        {
+          "Name": "AllowedTypes",
+          "JsonName": "allowedTypes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Domain",
+          "JsonName": "domain",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TsigKeyName",
+          "JsonName": "tsigKeyName",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListCatalogZonesAnswer",
+      "Fields": [
+        {
+          "Name": "CatalogZoneNames",
+          "JsonName": "catalogZoneNames",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListZonesAnswer",
+      "Fields": [
+        {
+          "Name": "PageNumber",
+          "JsonName": "pageNumber",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "TotalPages",
+          "JsonName": "totalPages",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "TotalZones",
+          "JsonName": "totalZones",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Zones",
+          "JsonName": "zones",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "ZoneInfo"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "UpdatePrivateKeyAnswer",
+      "Fields": [
+        {
+          "Name": "UpdatedDnssecPrivateKey",
+          "JsonName": "updatedDnssecPrivateKey",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "DnssecPrivateKey"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "UpdateRecordAnswer",
+      "Fields": [
+        {
+          "Name": "UpdatedRecord",
+          "JsonName": "updatedRecord",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "Record"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Zone",
+          "JsonName": "zone",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "ZoneInfo"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ZoneInfo",
+      "SchemaName": "ZoneInfo",
+      "Fields": [
+        {
+          "Name": "Catalog",
+          "JsonName": "catalog",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Disabled",
+          "JsonName": "disabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecStatus",
+          "JsonName": "dnssecStatus",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Expiry",
+          "JsonName": "expiry",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "HasDnssecPrivateKeys",
+          "JsonName": "hasDnssecPrivateKeys",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "IsExpired",
+          "JsonName": "isExpired",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "LastModified",
+          "JsonName": "lastModified",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIdn",
+          "JsonName": "nameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "NotifyFailed",
+          "JsonName": "notifyFailed",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "NotifyFailedFor",
+          "JsonName": "notifyFailedFor",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "SoaSerial",
+          "JsonName": "soaSerial",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SyncFailed",
+          "JsonName": "syncFailed",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ValidationFailed",
+          "JsonName": "validationFailed",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -16,7 +17,7 @@ import (
 
 // clusterMember is one node of a cluster as a server sees it, whole.
 type clusterMember struct {
-	ID           int64    `json:"id"                           jsonschema:"the node's id, which cluster_node_delete names it by"`
+	ID           int      `json:"id"                           jsonschema:"the node's id, which cluster_node_delete names it by"`
 	Name         string   `json:"name"`
 	Type         string   `json:"type"                         jsonschema:"Primary, where the cluster's settings are changed, or Secondary"`
 	State        string   `json:"state"                        jsonschema:"Self for the server asked, Connected for a node it reaches, Unreachable for one it does not, Unknown before it has looked"`
@@ -44,13 +45,13 @@ type clusterRow struct {
 }
 
 // clusterRowOf is a server's own account of the cluster it is in.
-func clusterRowOf(server string, state *technitium.Cluster) clusterRow {
-	row := clusterRow{Server: server, InCluster: state.Initialized, Domain: state.Domain, HeartbeatRefresh: state.HeartbeatRefreshIntervalSeconds, HeartbeatRetry: state.HeartbeatRetryIntervalSeconds, ConfigRefresh: state.ConfigRefreshIntervalSeconds, ConfigRetry: state.ConfigRetryIntervalSeconds, ConfigSynced: utc(state.ConfigLastSynced)}
+func clusterRowOf(server string, state *technitium.ClusterState) clusterRow {
+	row := clusterRow{Server: server, InCluster: state.ClusterInitialized, Domain: state.ClusterDomain, HeartbeatRefresh: state.HeartbeatRefreshIntervalSeconds, HeartbeatRetry: state.HeartbeatRetryIntervalSeconds, ConfigRefresh: state.ConfigRefreshIntervalSeconds, ConfigRetry: state.ConfigRetryIntervalSeconds}
 	if self := state.Self(); self != nil {
-		row.Role = self.Type
+		row.Role, row.ConfigSynced = self.Type, utc(self.ConfigLastSynced)
 	}
-	for _, n := range state.Nodes {
-		row.Nodes = append(row.Nodes, clusterMember{ID: n.ID, Name: n.Name, Type: n.Type, State: n.State, URL: n.URL, Addresses: n.IPAddresses, Version: n.Version, UpSince: utc(n.UpSince), LastSeen: utc(n.LastSeen), ConfigSynced: utc(n.ConfigLastSynced)})
+	for _, n := range state.ClusterNodes {
+		row.Nodes = append(row.Nodes, clusterMember{ID: n.Id, Name: n.Name, Type: n.Type, State: n.State, URL: n.Url, Addresses: n.IpAddresses, Version: n.Version, UpSince: utc(n.UpSince), LastSeen: utc(n.LastSeen), ConfigSynced: utc(n.ConfigLastSynced)})
 	}
 
 	return row
@@ -63,13 +64,23 @@ const (
 	restartStep     = time.Second
 )
 
+// clusterState reads how a server stands in a cluster: whether it is in one, and every node as it sees them.
+func clusterState(ctx context.Context, srv *servers.Server) (*technitium.ClusterState, error) {
+	state, err := client.Record(srv.API.GetClusterState(ctx, technitium.GetClusterStateOptions{IncludeServerIpAddresses: new(true)}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &state, nil
+}
+
 // settledCluster asks a server how it stands in a cluster once it answers
 // again: joining or making a cluster has a server restart its console to
 // serve HTTPS, and for that moment nothing is listening.
-func settledCluster(ctx context.Context, srv *servers.Server) (*technitium.Cluster, error) {
+func settledCluster(ctx context.Context, srv *servers.Server) (*technitium.ClusterState, error) {
 	deadline := time.Now().Add(restartPatience)
 	for {
-		state, err := srv.Client.ClusterState(ctx)
+		state, err := clusterState(ctx, srv)
 		if err == nil {
 			return state, nil
 		}
@@ -86,12 +97,12 @@ func settledCluster(ctx context.Context, srv *servers.Server) (*technitium.Clust
 
 // clusterOn is the one server a change to a cluster is made on, with how it
 // stands in one.
-func (r *registry) clusterOn(ctx context.Context, server string) (*servers.Server, *technitium.Cluster, error) {
+func (r *registry) clusterOn(ctx context.Context, server string) (*servers.Server, *technitium.ClusterState, error) {
 	srv, err := r.servers.One(server)
 	if err != nil {
 		return nil, nil, err
 	}
-	state, err := srv.Client.ClusterState(ctx)
+	state, err := clusterState(ctx, srv)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", srv.Name, err)
 	}
@@ -100,8 +111,8 @@ func (r *registry) clusterOn(ctx context.Context, server string) (*servers.Serve
 }
 
 // roleOf is what a server is in its cluster, "" for a server in none.
-func roleOf(state *technitium.Cluster) string {
-	if self := state.Self(); state.Initialized && self != nil {
+func roleOf(state *technitium.ClusterState) string {
+	if self := state.Self(); state.ClusterInitialized && self != nil {
 		return self.Type
 	}
 
@@ -110,7 +121,7 @@ func roleOf(state *technitium.Cluster) string {
 
 // needRole refuses a call made of a server that is not what the call is
 // asked of.
-func needRole(srv *servers.Server, state *technitium.Cluster, role, what string) error {
+func needRole(srv *servers.Server, state *technitium.ClusterState, role, what string) error {
 	switch got := roleOf(state); {
 	case got == "":
 		return fmt.Errorf("%s is in no cluster: cluster_get shows how each server stands", srv.Name)
@@ -162,9 +173,7 @@ func registerClusterTools(r *registry) {
 		if err != nil {
 			return nil, clusterGetOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.Cluster, error) {
-			return srv.Client.ClusterState(ctx)
-		})
+		answers := ask(ctx, picked, clusterState)
 		if _, err := failures(answers); err != nil {
 			return nil, clusterGetOut{}, err
 		}
@@ -210,9 +219,9 @@ func registerClusterTools(r *registry) {
 			return nil, clusterChangeOut{}, err
 		}
 		out := clusterChangeOut{Server: srv.Name}
-		if state.Initialized {
-			if !sameName(state.Domain, domain) {
-				return nil, clusterChangeOut{}, fmt.Errorf("%s is already in the cluster %s, as its %s node: a server is in one cluster at a time", srv.Name, state.Domain, strings.ToLower(roleOf(state)))
+		if state.ClusterInitialized {
+			if !sameName(state.ClusterDomain, domain) {
+				return nil, clusterChangeOut{}, fmt.Errorf("%s is already in the cluster %s, as its %s node: a server is in one cluster at a time", srv.Name, state.ClusterDomain, strings.ToLower(roleOf(state)))
 			}
 			out.Note = "the server is in that cluster already"
 			done := &changes{dry: in.DryRun}
@@ -225,9 +234,9 @@ func registerClusterTools(r *registry) {
 		out.Note = "the server's console restarts to serve HTTPS as the cluster is made, and it is renamed under the cluster's domain: server_info gives its new name"
 		done := &changes{dry: in.DryRun}
 		if done.did("made %s the primary node of a new cluster, %s, reached at %s", srv.Name, domain, strings.Join(addresses, ", ")) {
-			if _, err := srv.Client.InitCluster(ctx, domain, addresses); err != nil {
+			if _, err := srv.API.InitializeCluster(ctx, technitium.InitializeClusterOptions{ClusterDomain: domain, PrimaryNodeIpAddresses: addresses}); err != nil {
 				// the console restarting can cut the very connection the answer was coming on
-				if now, settleErr := settledCluster(ctx, srv); settleErr != nil || !now.Initialized {
+				if now, settleErr := settledCluster(ctx, srv); settleErr != nil || !now.ClusterInitialized {
 					return nil, clusterChangeOut{}, fmt.Errorf("making the cluster: %w", err)
 				}
 			}
@@ -262,16 +271,20 @@ func registerClusterTools(r *registry) {
 		if err != nil {
 			return nil, clusterChangeOut{}, err
 		}
-		if state.Initialized {
-			return nil, clusterChangeOut{}, fmt.Errorf("%s is already in the cluster %s, as its %s node: cluster_leave takes a secondary out of one first", srv.Name, state.Domain, strings.ToLower(roleOf(state)))
+		if state.ClusterInitialized {
+			return nil, clusterChangeOut{}, fmt.Errorf("%s is already in the cluster %s, as its %s node: cluster_leave takes a secondary out of one first", srv.Name, state.ClusterDomain, strings.ToLower(roleOf(state)))
 		}
 
 		out := clusterChangeOut{Server: srv.Name, Note: "the server's settings, apps, accounts and lists are now the primary's, and the token configured for it here works only if the primary has it too"}
 		done := &changes{dry: in.DryRun}
 		if done.did("had %s join the cluster whose primary is at %s, writing the primary's settings, apps, accounts and lists over its own", srv.Name, in.PrimaryURL) {
-			if _, err := srv.Client.JoinCluster(ctx, technitium.ClusterJoin{Addresses: addresses, PrimaryURL: in.PrimaryURL, PrimaryAddress: strings.TrimSpace(in.PrimaryAddress), IgnoreCertificateErrors: in.IgnoreCertificateErrors, Username: in.PrimaryUsername, Password: in.PrimaryPassword, TOTP: strings.TrimSpace(in.PrimaryTOTP)}); err != nil {
+			join, err := technitium.ClusterJoin{Addresses: addresses, PrimaryURL: in.PrimaryURL, PrimaryAddress: strings.TrimSpace(in.PrimaryAddress), IgnoreCertificateErrors: in.IgnoreCertificateErrors, Username: in.PrimaryUsername, Password: in.PrimaryPassword, TOTP: strings.TrimSpace(in.PrimaryTOTP)}.Options()
+			if err != nil {
+				return nil, clusterChangeOut{}, err
+			}
+			if _, err := srv.API.InitializeAndJoinCluster(ctx, join); err != nil {
 				// the console restarting can cut the very connection the answer was coming on
-				if now, settleErr := settledCluster(ctx, srv); settleErr != nil || !now.Initialized {
+				if now, settleErr := settledCluster(ctx, srv); settleErr != nil || !now.ClusterInitialized {
 					return nil, clusterChangeOut{}, fmt.Errorf("joining the cluster: %w", err)
 				}
 			}
@@ -307,9 +320,9 @@ func registerClusterTools(r *registry) {
 		Name:        "cluster_edit",
 		Description: "Change how a cluster runs, on the node each change is asked of. On the primary: how often the nodes look at each other and how often a secondary fetches the configuration, which holds for every node. On any node: the addresses the others reach it at. On a secondary: where the primary is now, and a fetch of the whole configuration at once, for a node that has fallen behind. Only what is given is changed. A secondary told of new times has been seen to stop answering the cluster's own calls until its server is restarted, while it goes on answering everything else: after changing the times, see with cluster_get that every node still gives its place in the cluster.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in clusterEditIn) (*mcp.CallToolResult, clusterChangeOut, error) {
-		options := technitium.ClusterOptions{HeartbeatRefreshIntervalSeconds: in.HeartbeatRefresh, HeartbeatRetryIntervalSeconds: in.HeartbeatRetry, ConfigRefreshIntervalSeconds: in.ConfigRefresh, ConfigRetryIntervalSeconds: in.ConfigRetry}
+		options := technitium.SetClusterOptionsOptions{HeartbeatRefreshIntervalSeconds: ifSet(in.HeartbeatRefresh), HeartbeatRetryIntervalSeconds: ifSet(in.HeartbeatRetry), ConfigRefreshIntervalSeconds: ifSet(in.ConfigRefresh), ConfigRetryIntervalSeconds: ifSet(in.ConfigRetry)}
 		addresses, primaryAddresses := given(&in.Addresses), given(&in.PrimaryAddresses)
-		if options == (technitium.ClusterOptions{}) && len(addresses) == 0 && in.PrimaryURL == "" && !in.Resync {
+		if options == (technitium.SetClusterOptionsOptions{}) && len(addresses) == 0 && in.PrimaryURL == "" && !in.Resync {
 			return nil, clusterChangeOut{}, errors.New("nothing was given to change: an interval, addresses, primary_url or resync")
 		}
 		for name, seconds := range map[string][3]int{"heartbeat_refresh_seconds": {in.HeartbeatRefresh, 10, 300}, "heartbeat_retry_seconds": {in.HeartbeatRetry, 10, 300}, "config_refresh_seconds": {in.ConfigRefresh, 30, 3600}, "config_retry_seconds": {in.ConfigRetry, 30, 3600}} {
@@ -321,7 +334,7 @@ func registerClusterTools(r *registry) {
 		if err != nil {
 			return nil, clusterChangeOut{}, err
 		}
-		if options != (technitium.ClusterOptions{}) {
+		if options != (technitium.SetClusterOptionsOptions{}) {
 			if err := needRole(srv, state, technitium.NodePrimary, "setting the cluster's intervals"); err != nil {
 				return nil, clusterChangeOut{}, err
 			}
@@ -331,7 +344,7 @@ func registerClusterTools(r *registry) {
 				return nil, clusterChangeOut{}, err
 			}
 		}
-		if !state.Initialized {
+		if !state.ClusterInitialized {
 			return nil, clusterChangeOut{}, fmt.Errorf("%s is in no cluster: cluster_get shows how each server stands", srv.Name)
 		}
 		if in.PrimaryURL != "" && !strings.HasPrefix(in.PrimaryURL, "https://") {
@@ -340,7 +353,7 @@ func registerClusterTools(r *registry) {
 
 		out := clusterChangeOut{Server: srv.Name}
 		done := &changes{dry: in.DryRun}
-		if options != (technitium.ClusterOptions{}) {
+		if options != (technitium.SetClusterOptionsOptions{}) {
 			var set []string
 			for _, o := range []struct {
 				name    string
@@ -352,27 +365,27 @@ func registerClusterTools(r *registry) {
 				}
 			}
 			if len(set) > 0 && done.did("set the cluster's %s", strings.Join(set, ", ")) {
-				if _, err := srv.Client.SetClusterOptions(ctx, options); err != nil {
+				if _, err := srv.API.SetClusterOptions(ctx, options); err != nil {
 					return nil, clusterChangeOut{}, fmt.Errorf("setting the cluster's intervals: %w", err)
 				}
 			}
 		}
-		if self := state.Self(); len(addresses) > 0 && (self == nil || !slices.Equal(self.IPAddresses, addresses)) {
+		if self := state.Self(); len(addresses) > 0 && (self == nil || !slices.Equal(self.IpAddresses, addresses)) {
 			if done.did("set the addresses the other nodes reach %s at to %s", srv.Name, strings.Join(addresses, ", ")) {
-				if _, err := srv.Client.UpdateNodeAddresses(ctx, addresses); err != nil {
+				if _, err := srv.API.UpdateNodeIPAddresses(ctx, technitium.UpdateNodeIPAddressesOptions{IpAddresses: addresses}); err != nil {
 					return nil, clusterChangeOut{}, fmt.Errorf("setting the node's addresses: %w", err)
 				}
 			}
 		}
 		if in.PrimaryURL != "" {
 			if done.did("told %s the primary is at %s", srv.Name, in.PrimaryURL) {
-				if _, err := srv.Client.UpdatePrimaryNode(ctx, in.PrimaryURL, primaryAddresses); err != nil {
+				if _, err := srv.API.UpdatePrimaryNode(ctx, technitium.UpdatePrimaryNodeOptions{PrimaryNodeUrl: in.PrimaryURL, PrimaryNodeIpAddresses: primaryAddresses}); err != nil {
 					return nil, clusterChangeOut{}, fmt.Errorf("naming the primary: %w", err)
 				}
 			}
 		}
 		if in.Resync && done.did("had %s fetch the whole configuration from the primary again", srv.Name) {
-			if err := srv.Client.ResyncCluster(ctx); err != nil {
+			if _, err := srv.API.ResyncCluster(ctx); err != nil {
 				return nil, clusterChangeOut{}, fmt.Errorf("fetching the configuration: %w", err)
 			}
 			out.Note = "the node fetches after it answers: cluster_get shows when it last did, under config_last_synced"
@@ -402,11 +415,13 @@ func registerClusterTools(r *registry) {
 			return nil, clusterChangeOut{}, err
 		}
 		want := strings.TrimSpace(in.Node)
-		i := slices.IndexFunc(state.Nodes, func(n technitium.Node) bool { return sameName(n.Name, want) || strconv.FormatInt(n.ID, 10) == want })
+		i := slices.IndexFunc(state.ClusterNodes, func(n technitium.ClusterStateClusterNodes) bool {
+			return sameName(n.Name, want) || strconv.Itoa(n.Id) == want
+		})
 		if want == "" || i < 0 {
 			return nil, clusterChangeOut{}, fmt.Errorf("the cluster has no node %q: cluster_get lists its nodes by name and id", in.Node)
 		}
-		node := state.Nodes[i]
+		node := state.ClusterNodes[i]
 		if node.Type != technitium.NodeSecondary {
 			return nil, clusterChangeOut{}, fmt.Errorf("%s is the cluster's primary: a primary is replaced by promoting a secondary (cluster_promote), or the whole cluster is deleted (cluster_delete)", node.Name)
 		}
@@ -415,13 +430,13 @@ func registerClusterTools(r *registry) {
 		done := &changes{dry: in.DryRun}
 		if in.Force {
 			out.Note = "the node was not told: if it is still running it thinks it is in the cluster until cluster_leave with force is asked of it"
-			if done.did("dropped the node %s from the cluster %s without asking it", node.Name, state.Domain) {
-				if _, err := srv.Client.DeleteSecondaryNode(ctx, node.ID); err != nil {
+			if done.did("dropped the node %s from the cluster %s without asking it", node.Name, state.ClusterDomain) {
+				if _, err := srv.API.DeleteSecondaryNode(ctx, technitium.DeleteSecondaryNodeOptions{SecondaryNodeId: new(node.Id)}); err != nil {
 					return nil, clusterChangeOut{}, fmt.Errorf("dropping %s: %w", node.Name, err)
 				}
 			}
-		} else if done.did("asked the node %s to leave the cluster %s", node.Name, state.Domain) {
-			if _, err := srv.Client.RemoveSecondaryNode(ctx, node.ID); err != nil {
+		} else if done.did("asked the node %s to leave the cluster %s", node.Name, state.ClusterDomain) {
+			if _, err := srv.API.RemoveSecondaryNode(ctx, technitium.RemoveSecondaryNodeOptions{SecondaryNodeId: new(node.Id)}); err != nil {
 				return nil, clusterChangeOut{}, fmt.Errorf("asking %s to leave: %w", node.Name, err)
 			}
 		}
@@ -455,8 +470,8 @@ func registerClusterTools(r *registry) {
 		if in.Force {
 			how = "without telling the primary"
 		}
-		if done.did("removed %s from the cluster %s, %s", srv.Name, state.Domain, how) {
-			if _, err := srv.Client.LeaveCluster(ctx, in.Force); err != nil {
+		if done.did("removed %s from the cluster %s, %s", srv.Name, state.ClusterDomain, how) {
+			if _, err := srv.API.LeaveCluster(ctx, technitium.LeaveClusterOptions{ForceLeave: ifSet(in.Force)}); err != nil {
 				return nil, clusterChangeOut{}, fmt.Errorf("leaving the cluster: %w", err)
 			}
 		}
@@ -494,8 +509,8 @@ func registerClusterTools(r *registry) {
 		if in.Force {
 			how = "which was dropped without being asked"
 		}
-		if done.did("made %s the primary of the cluster %s in place of %s, %s", srv.Name, state.Domain, old, how) {
-			if _, err := srv.Client.PromoteToPrimary(ctx, in.Force); err != nil {
+		if done.did("made %s the primary of the cluster %s in place of %s, %s", srv.Name, state.ClusterDomain, old, how) {
+			if _, err := srv.API.PromoteToPrimary(ctx, technitium.PromoteToPrimaryOptions{ForceDeletePrimary: ifSet(in.Force)}); err != nil {
 				// the server's own words for a node that has only just joined: it has no copy of the cluster's zone yet, or cannot yet read the primary's certificate record out of it
 				if strings.Contains(err.Error(), "Cluster Secondary zone does not exist") || strings.Contains(err.Error(), "could not resolve DANE TLSA record") {
 					return nil, clusterChangeOut{}, fmt.Errorf("promoting %s: it holds no copy of the cluster's own zone yet, which a node that has just joined takes a few seconds to transfer: ask again in a moment, and zone_list shows when it has it (%w)", srv.Name, err)
@@ -527,9 +542,9 @@ func registerClusterTools(r *registry) {
 		if err := needRole(srv, state, technitium.NodePrimary, "deleting the cluster"); err != nil {
 			return nil, clusterChangeOut{}, err
 		}
-		secondaries := len(state.Nodes) - 1
+		secondaries := len(state.ClusterNodes) - 1
 		if secondaries > 0 && !in.Force {
-			return nil, clusterChangeOut{}, fmt.Errorf("the cluster %s still has %d secondary nodes: take each out with cluster_node_delete first, or give force to leave them without a primary", state.Domain, secondaries)
+			return nil, clusterChangeOut{}, fmt.Errorf("the cluster %s still has %d secondary nodes: take each out with cluster_node_delete first, or give force to leave them without a primary", state.ClusterDomain, secondaries)
 		}
 
 		out := clusterChangeOut{Server: srv.Name}
@@ -539,8 +554,8 @@ func registerClusterTools(r *registry) {
 			left = fmt.Sprintf(", leaving its %d secondary nodes without a primary", secondaries)
 			out.Note = "each node left behind still thinks it is in the cluster: cluster_leave with force takes one out, or cluster_promote with force makes one the primary"
 		}
-		if done.did("deleted the cluster %s on its primary %s%s", state.Domain, srv.Name, left) {
-			if _, err := srv.Client.DeleteCluster(ctx, in.Force); err != nil {
+		if done.did("deleted the cluster %s on its primary %s%s", state.ClusterDomain, srv.Name, left) {
+			if _, err := srv.API.DeleteCluster(ctx, technitium.DeleteClusterOptions{ForceDelete: ifSet(in.Force)}); err != nil {
 				return nil, clusterChangeOut{}, fmt.Errorf("deleting the cluster: %w", err)
 			}
 		}

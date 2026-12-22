@@ -51,24 +51,24 @@ type settingsRow struct {
 // settingsRowOf reads one server's settings and apps.
 func settingsRowOf(ctx context.Context, srv *servers.Server) (settingsRow, error) {
 	row := settingsRow{Server: srv.Name}
-	s, err := srv.Client.Settings(ctx)
+	s, err := settingsOf(ctx, srv)
 	if err != nil {
 		return row, err
 	}
 
-	row.Listens, row.Recursion, row.RecursionNetworks, row.Forwarders = s.LocalEndPoints, s.Recursion, s.RecursionNetworkACL, s.Forwarders
-	row.DNSSECValidation, row.QNameMinimization, row.TransferNetworks, row.NotifyNetworks = s.DNSSECValidation, s.QNameMinimization, s.ZoneTransferAllowedNetworks, s.NotifyAllowedNetworks
-	row.DefaultTTL, row.CacheNegativeTTL, row.ServeStale, row.UpdateCheck, row.AppsAutoUpdate = s.DefaultRecordTTL, s.CacheNegativeRecordTTL, s.ServeStale, s.CheckForUpdate, s.AppsAutoUpdate
+	row.Listens, row.Recursion, row.RecursionNetworks, row.Forwarders = s.DnsServerLocalEndPoints, s.Recursion, s.RecursionNetworkACL, s.Forwarders
+	row.DNSSECValidation, row.QNameMinimization, row.TransferNetworks, row.NotifyNetworks = s.DnssecValidation, s.QnameMinimization, s.ZoneTransferAllowedNetworks, s.NotifyAllowedNetworks
+	row.DefaultTTL, row.CacheNegativeTTL, row.ServeStale, row.UpdateCheck, row.AppsAutoUpdate = s.DefaultRecordTtl, s.CacheNegativeRecordTtl, s.ServeStale, s.DnsServerEnableCheckForUpdate, s.DnsAppsEnableAutomaticUpdate
 	if len(s.Forwarders) > 0 {
 		row.ForwarderProtocol = s.ForwarderProtocol
 	}
 	if s.Proxy != nil {
 		row.Proxy = s.Proxy.Type + " " + s.Proxy.Address + ":" + strconv.Itoa(s.Proxy.Port)
 	}
-	for _, key := range s.TSIGKeys {
-		row.TSIGKeys = append(row.TSIGKeys, key.Name+" ("+key.Algorithm+")")
+	for _, key := range s.TsigKeys {
+		row.TSIGKeys = append(row.TSIGKeys, key.KeyName+" ("+key.AlgorithmName+")")
 	}
-	for name, on := range map[string]bool{"DNS-over-UDP-PROXY": s.EnableDNSOverUDPProxy, "DNS-over-TCP-PROXY": s.EnableDNSOverTCPProxy, "DNS-over-HTTP": s.EnableDNSOverHTTP, "DNS-over-TLS": s.EnableDNSOverTLS, "DNS-over-HTTPS": s.EnableDNSOverHTTPS, "DNS-over-HTTP/3": s.EnableDNSOverHTTP3, "DNS-over-QUIC": s.EnableDNSOverQUIC} {
+	for name, on := range map[string]bool{"DNS-over-UDP-PROXY": s.EnableDnsOverUdpProxy, "DNS-over-TCP-PROXY": s.EnableDnsOverTcpProxy, "DNS-over-HTTP": s.EnableDnsOverHttp, "DNS-over-TLS": s.EnableDnsOverTls, "DNS-over-HTTPS": s.EnableDnsOverHttps, "DNS-over-HTTP/3": s.EnableDnsOverHttp3, "DNS-over-QUIC": s.EnableDnsOverQuic} {
 		if on {
 			row.Also = append(row.Also, name)
 		}
@@ -78,19 +78,19 @@ func settingsRowOf(ctx context.Context, srv *servers.Server) (settingsRow, error
 	row.Blocking = "off"
 	if s.EnableBlocking {
 		row.Blocking = s.BlockingType
-		row.BlockLists = s.BlockListURLs
-		if len(s.BlockListURLs) > 0 {
+		row.BlockLists = s.BlockListUrls
+		if len(s.BlockListUrls) > 0 {
 			row.BlockListsEvery, row.BlockListsNext = fmt.Sprintf("%dh", s.BlockListUpdateIntervalHours), utc(s.BlockListNextUpdatedOn)
 		}
 	}
 
-	row.Console = fmt.Sprintf("http on %d", s.WebServiceHTTPPort)
-	if s.WebServiceEnableTLS {
-		row.Console += fmt.Sprintf(", https on %d", s.WebServiceTLSPort)
-		if s.WebServiceUseSelfSignedCert {
+	row.Console = fmt.Sprintf("http on %d", s.WebServiceHttpPort)
+	if s.WebServiceEnableTls {
+		row.Console += fmt.Sprintf(", https on %d", s.WebServiceTlsPort)
+		if s.WebServiceUseSelfSignedTlsCertificate {
 			row.Console += " with a certificate it signed for itself"
 		}
-		if s.WebServiceHTTPToTLSRedirect {
+		if s.WebServiceHttpToTlsRedirect {
 			row.Console += ", http sent on to https"
 		}
 	}
@@ -103,7 +103,7 @@ func settingsRowOf(ctx context.Context, srv *servers.Server) (settingsRow, error
 	}
 
 	// the apps are the Apps section's to show, which a token may not read
-	apps, appsErr := srv.Client.Apps(ctx)
+	apps, appsErr := appsOf(ctx, srv)
 	if appsErr != nil {
 		row.Note = "the installed apps could not be read: " + appsErr.Error()
 	}

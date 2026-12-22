@@ -51,8 +51,8 @@ func (a *audited) readBlocking(ctx context.Context, picked []*servers.Server) {
 			}
 		}
 		out := blockingRead{held: held, listNames: -1}
-		if stats, err := srv.Client.Stats(ctx, technitium.StatsWindow{}); err == nil {
-			out.listNames = stats.Totals.BlockListZones
+		if stats, err := statsOf(ctx, srv, technitium.StatsWindow{}); err == nil {
+			out.listNames = stats.Stats.BlockListZones
 		}
 
 		return out, nil
@@ -89,7 +89,7 @@ func auditBlocking(a *audited) []finding {
 		var found []finding
 		h, s := &b.held, b.held.settings
 		var fetched []string
-		for _, list := range s.BlockListURLs {
+		for _, list := range s.BlockListUrls {
 			if !strings.HasPrefix(list, "!") {
 				fetched = append(fetched, list)
 			}
@@ -104,11 +104,11 @@ func auditBlocking(a *audited) []finding {
 			}
 		default:
 			// lists not fetched since they were set are due at the server's "never" and their interval, which is no time
-			switch due, ok := technitium.ParseTime(s.BlockListNextUpdatedOn); {
-			case len(s.BlockListURLs) == 0:
-			case !ok:
+			switch due := s.BlockListNextUpdatedOn; {
+			case len(s.BlockListUrls) == 0:
+			case !known(due):
 				found = append(found, finding{Problem: "lists_not_fetched", Detail: "the block lists have not been fetched since they were set, or since a fetch was last asked for: until they are, they block nothing new", Fix: "a fetch takes a moment, so look again; lists that stay so cannot be reached, and the server's log says why"})
-			case time.Since(due) > listsLate:
+			case time.Since(due.Time) > listsLate:
 				found = append(found, finding{Problem: "lists_not_fetched", Detail: fmt.Sprintf("the block lists were due to be fetched at %s and have not been: what they block is as old as the last time they were", utc(s.BlockListNextUpdatedOn)), Fix: "see that the server can reach the lists' addresses, and its log for why the fetch fails"})
 			default:
 			}
@@ -159,8 +159,8 @@ func auditBlocking(a *audited) []finding {
 		if state, _ := h.state(); state != firstState {
 			found = append(found, finding{Problem: "blocking_differs", Servers: []string{read[0], server}, Detail: fmt.Sprintf("%s has blocking %s and %s has it %s: a name one refuses the other resolves", read[0], firstState, server, state), Fix: "set the two alike; a cluster's nodes take this from its primary"})
 		}
-		if !slices.Equal(h.settings.BlockListURLs, first.settings.BlockListURLs) {
-			found = append(found, finding{Problem: "blocking_differs", Servers: []string{read[0], server}, Detail: fmt.Sprintf("%s fetches %d block lists and %s %d, and they are not the same lists: %s against %s", read[0], len(first.settings.BlockListURLs), server, len(h.settings.BlockListURLs), cmpOrNone(some(first.settings.BlockListURLs)), cmpOrNone(some(h.settings.BlockListURLs))), Fix: "give the two the same lists; a cluster's nodes take them from its primary"})
+		if !slices.Equal(h.settings.BlockListUrls, first.settings.BlockListUrls) {
+			found = append(found, finding{Problem: "blocking_differs", Servers: []string{read[0], server}, Detail: fmt.Sprintf("%s fetches %d block lists and %s %d, and they are not the same lists: %s against %s", read[0], len(first.settings.BlockListUrls), server, len(h.settings.BlockListUrls), cmpOrNone(some(first.settings.BlockListUrls)), cmpOrNone(some(h.settings.BlockListUrls))), Fix: "give the two the same lists; a cluster's nodes take them from its primary"})
 		}
 		for _, list := range []string{listBlocked, listAllowed} {
 			var only []string

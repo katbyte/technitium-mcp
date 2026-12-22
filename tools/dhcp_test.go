@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // The reservations the LAN scope starts with in dhcpPair, by the machine

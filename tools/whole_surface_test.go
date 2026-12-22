@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // Every record type is set from one line, what a type has beside its value
@@ -66,7 +66,7 @@ func TestRecordSetEveryTypeAndItsOptions(t *testing.T) {
 		"HTTPS": {"1 . alpn=h2,h3", "svcParams", "alpn|h2,h3"},
 		"TLSA":  {"DANE-EE SPKI SHA2-256 AB12", "tlsaCertificateAssociationData", "AB12"},
 		"SSHFP": {"Ed25519 SHA256 AB12", "sshfpFingerprint", "AB12"},
-		"NAPTR": {`100 10 "S" "SIP+D2U" "" _sip._udp.example.com`, "naptrRegexp", ""},
+		"NAPTR": {`100 10 "S" "SIP+D2U" "" _sip._udp.example.com`, "naptrServices", "SIP+D2U"},
 		"URI":   {"10 1 https://example.com/", "uri", "https://example.com/"},
 		"RP":    {"admin@example.com info.example.com", "txtDomain", "info.example.com"},
 		"DS":    {"12345 ECDSAP256SHA256 SHA256 AB12", "digest", "AB12"},
@@ -195,7 +195,7 @@ func TestTheRestOfWhatToolsPassOn(t *testing.T) {
 	t.Parallel()
 
 	p := opsPair(t)
-	p.both("dnsClient/resolve", answerOf("", "10.0.0.4"))
+	p.both("dnsClient/resolve", resolvedJSON("", "10.0.0.4"))
 	p.both("dashboard/stats/get", dockStats)
 	p.both("dashboard/stats/getTop", `{"topClients":[{"name":"10.0.0.5","hits":463,"rateLimited":true}]}`)
 	p.both("blocked/list", `{"domain":"example.net","zones":["ads"],"records":[]}`)
@@ -265,7 +265,7 @@ func TestDNSImport(t *testing.T) {
 	// copied in: the question is put again as a change, and the records read back
 	at(p.dock, "www.example.com", addr("www.example.com", "192.0.2.10"), addr("www.example.com", "192.0.2.11"))
 	out := suite.Call(t, "dns_import", map[string]any{"server": "dock", "name": "www.example.com", "from": "192.0.2.53"})
-	if asked := p.dock.Last("dnsClient/resolve"); asked.Method != http.MethodPost || asked.Params.Get("import") != "true" || asked.Params.Get("server") != "192.0.2.53" || asked.Params.Get("type") != "A" || len(acctest.Rows(t, out["after"], "after")) != 2 {
+	if asked := p.dock.Last("dnsClient/resolve"); asked.Params.Get("import") != "true" || asked.Params.Get("server") != "192.0.2.53" || asked.Params.Get("type") != "A" || len(acctest.Rows(t, out["after"], "after")) != 2 {
 		t.Errorf("copied in = %v", out)
 	}
 	// with no name server named the server resolves from the root, and a name it holds no zone for gets one
@@ -291,7 +291,7 @@ func TestDNSImport(t *testing.T) {
 	if msg := suite.CallErr(t, "dns_import", map[string]any{"server": "rpi", "name": "www.example.com"}); !strings.Contains(msg, "rpi holds example.com as a Secondary zone") {
 		t.Errorf("into a copy = %q", msg)
 	}
-	p.dock.Answer("dnsClient/resolve", answerOf("", ""))
+	p.dock.Answer("dnsClient/resolve", resolvedJSON("", ""))
 	if nothing := suite.Call(t, "dns_import", map[string]any{"server": "dock", "name": "gone.example.com"}); acctest.BoolOf(nothing["changed"]) || !strings.Contains(acctest.Str(nothing["note"]), "the answer was NxDomain with no A record for gone.example.com") {
 		t.Errorf("an answer with nothing in it = %v", nothing)
 	}

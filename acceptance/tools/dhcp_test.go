@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
@@ -68,11 +69,16 @@ const (
 // leases, and the records made by hand that the DHCP audit is there to find.
 func makeDHCP(ctx context.Context, first *technitium.Client) error {
 	dnsServers := []string{world.Address(world.First), strangerDNS}
-	if err := first.SetScope(ctx, &technitium.NewScope{Name: dhcpScope, StartingAddress: pool.First.String(), EndingAddress: pool.Last.String(), SubnetMask: pool.Mask, DomainName: dhcpZone, DNSUpdates: new(true), RouterAddress: pool.Subnet.Addr().Next().String(), DNSServers: dnsServers, LeaseTimeDays: 1, Exclusions: [][2]string{{pool.At(atExcluded), pool.At(atLast)}}}); err != nil {
+	change := technitium.ScopeChange{Name: dhcpScope, StartingAddress: pool.First.String(), EndingAddress: pool.Last.String(), SubnetMask: pool.Mask, DomainName: dhcpZone, DNSUpdates: new(true), RouterAddress: pool.Subnet.Addr().Next().String(), DNSServers: dnsServers, LeaseTime: 24 * time.Hour, Exclusions: [][2]string{{pool.At(atExcluded), pool.At(atLast)}}}
+	scope, err := change.Options()
+	if err != nil {
+		return err
+	}
+	if _, err := first.SetDHCPScope(ctx, scope); err != nil {
 		return fmt.Errorf("%s: making the scope: %w", world.First, err)
 	}
 	byHand := func(name, address, comment string) error {
-		if _, err := first.AddRecord(ctx, technitium.NewRecord{Zone: dhcpZone, Name: name + "." + dhcpZone, Type: "A", Comments: comment, Data: technitium.RData{"ipAddress": address}}); err != nil {
+		if err := testenv.AddRecord(ctx, first, technitium.NewRecord{Zone: dhcpZone, Name: name + "." + dhcpZone, Type: "A", Comments: comment, Data: technitium.RData{"ipAddress": address}}); err != nil {
 			return fmt.Errorf("%s: adding %s: %w", world.First, name, err)
 		}
 
@@ -83,7 +89,7 @@ func makeDHCP(ctx context.Context, first *technitium.Client) error {
 	if err := byHand("phone", "10.9.9.9", "by hand"); err != nil {
 		return err
 	}
-	for _, r := range []technitium.Reservation{
+	for _, r := range []technitium.GetDHCPScopeAnswerReservedLeases{
 		{HostName: "printer", HardwareAddress: macPrinter, Address: pool.At(atPrinter), Comments: "the printer"},
 		{HostName: "nas", HardwareAddress: macNAS, Address: pool.At(atNAS)},
 		{HardwareAddress: macBare, Address: pool.At(atBare)},
@@ -91,7 +97,7 @@ func makeDHCP(ctx context.Context, first *technitium.Client) error {
 		{HardwareAddress: macTwin, Address: pool.At(atPrinter)},
 		{HardwareAddress: macOutside, Address: "10.1.1.1"},
 	} {
-		if err := first.AddReservation(ctx, dhcpScope, r); err != nil {
+		if err := testenv.Reserve(ctx, first, dhcpScope, r); err != nil {
 			return fmt.Errorf("%s: reserving %s: %w", world.First, r.Address, err)
 		}
 	}
@@ -121,18 +127,18 @@ func makeDHCP(ctx context.Context, first *technitium.Client) error {
 
 // leaseOf is the lease a machine holds on the first server, read through the
 // client: what the tools' answers are held against.
-func leaseOf(ctx context.Context, first *technitium.Client, mac string) (technitium.Lease, error) {
-	leases, err := first.Leases(ctx)
+func leaseOf(ctx context.Context, first *technitium.Client, mac string) (technitium.ListDHCPLeasesAnswerLeases, error) {
+	listed, err := client.Record(first.ListDHCPLeases(ctx))
 	if err != nil {
-		return technitium.Lease{}, err
+		return technitium.ListDHCPLeasesAnswerLeases{}, err
 	}
-	for _, l := range leases {
+	for _, l := range listed.Leases {
 		if l.HardwareAddress == mac {
 			return l, nil
 		}
 	}
 
-	return technitium.Lease{}, fmt.Errorf("%s holds no lease on %s", mac, world.First)
+	return technitium.ListDHCPLeasesAnswerLeases{}, fmt.Errorf("%s holds no lease on %s", mac, world.First)
 }
 
 // leased are the rows dhcp_leases gives for the arguments, on the first
@@ -264,9 +270,9 @@ func TestDHCP(t *testing.T) {
 		t.Errorf("audit_dhcp found %d things (%v), want %d: %v", len(wrong), counts, want, wrong)
 	}
 
-	reserved := func(mac string) *technitium.Reservation {
+	reserved := func(mac string) *technitium.GetDHCPScopeAnswerReservedLeases {
 		t.Helper()
-		scope, scopeErr := first.Scope(ctx, dhcpScope)
+		scope, scopeErr := client.Record(first.GetDHCPScope(ctx, technitium.GetDHCPScopeOptions{Name: dhcpScope}))
 		if scopeErr != nil {
 			t.Fatal(scopeErr)
 		}
@@ -281,14 +287,14 @@ func TestDHCP(t *testing.T) {
 	// recorded are the addresses the first server's zone holds at a name, read through the client
 	recorded := func(name string) []string {
 		t.Helper()
-		at, readErr := first.RecordsAt(ctx, name+"."+dhcpZone, dhcpZone)
+		at, readErr := testenv.RecordsAt(ctx, first, name+"."+dhcpZone, dhcpZone, false)
 		if readErr != nil {
 			t.Fatal(readErr)
 		}
 		var out []string
-		for i := range at.Records {
-			if at.Records[i].Type == "A" {
-				out = append(out, at.Records[i].Name+" A "+at.Records[i].Value())
+		for i := range at {
+			if at[i].Type == "A" {
+				out = append(out, at[i].Name+" A "+at[i].Value())
 			}
 		}
 
@@ -296,8 +302,8 @@ func TestDHCP(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		for _, mac := range []string{macCam, macByHand, macTemp} {
-			_ = first.RemoveLease(ctx, dhcpScope, mac)
-			_ = first.RemoveReservation(ctx, dhcpScope, mac)
+			_, _ = first.RemoveDHCPLease(ctx, technitium.RemoveDHCPLeaseOptions{Name: dhcpScope, HardwareAddress: mac})
+			_, _ = first.RemoveReservedLease(ctx, technitium.RemoveReservedLeaseOptions{Name: dhcpScope, HardwareAddress: mac})
 		}
 	})
 
@@ -449,18 +455,18 @@ func TestDHCP(t *testing.T) {
 	// a scope made: a dry run makes none; made, it is left switched off; and made again it is found so
 	t.Cleanup(func() {
 		for _, srv := range world.Set.Every() {
-			_ = srv.Client.DeleteScope(ctx, guestScope)
+			_, _ = srv.API.DeleteDHCPScope(ctx, technitium.DeleteDHCPScopeOptions{Name: guestScope})
 		}
 	})
 	scopeOn := func(c *technitium.Client) (there, enabled bool) {
 		t.Helper()
-		scopes, err := c.Scopes(ctx)
+		listed, err := client.Record(c.ListDHCPScopes(ctx))
 		if err != nil {
 			t.Fatal(err)
 		}
-		i := slices.IndexFunc(scopes, func(s technitium.Scope) bool { return s.Name == guestScope })
+		i := slices.IndexFunc(listed.Scopes, func(s technitium.ListDHCPScopesAnswerScopes) bool { return s.Name == guestScope })
 
-		return i >= 0, i >= 0 && scopes[i].Enabled
+		return i >= 0, i >= 0 && listed.Scopes[i].Enabled
 	}
 	guest := map[string]any{"scope": guestScope, "first": "10.77.0.10", "last": "10.77.0.50", "mask": "24", "lease_time": "12h", "domain": "guest." + dhcpZone, "router": "10.77.0.1", "dns_servers": []string{world.Address(world.First)}, "exclusions": []string{"10.77.0.40-10.77.0.50"}}
 	dry = suite.Call(t, "dhcp_scope_set", on(map[string]any{"scope": guestScope, "first": "10.77.0.10", "last": "10.77.0.50", "mask": "24", "dry_run": true}))

@@ -176,8 +176,8 @@ func registerRecordTools(r *registry) {
 
 		zones := newPattern(in.Zone)
 		// a catalog zone is searched only when zone asks for zones by name
-		inv, err := readInventory(ctx, picked, func(z *technitium.Zone) bool {
-			return zones.matches(z.Name) && (served(z) || (in.Zone != "" && !z.Internal))
+		inv, err := readInventory(ctx, picked, func(z *technitium.ZoneInfo) bool {
+			return zones.matches(z.Name) && (served(z) || in.Zone != "")
 		})
 		if err != nil {
 			return nil, recordFindOut{}, err

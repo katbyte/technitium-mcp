@@ -3,10 +3,12 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/katbyte/go-kt/version"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/tools"
 	"github.com/spf13/cobra"
 )
@@ -171,14 +173,17 @@ func infoCmd() *cobra.Command {
 
 			failed := 0
 			for _, srv := range set.Every() {
-				session, err := srv.Client.Session(cmd.Context())
+				session, err := client.Record(srv.API.GetSessionInfo(cmd.Context()))
+				if err == nil && session.Info == nil {
+					err = errors.New("user/session/get: the server said ok and said nothing of itself")
+				}
 				if err != nil {
 					failed++
-					_, _ = fmt.Fprintf(out, "%s at %s: %v\n", srv.Name, srv.Client.BaseURL(), err)
+					_, _ = fmt.Fprintf(out, "%s at %s: %v\n", srv.Name, srv.URL, err)
 
 					continue
 				}
-				_, _ = fmt.Fprintf(out, "%s at %s: Technitium %s, %s, as %s\n", srv.Name, srv.Client.BaseURL(), session.Info.Version, session.Info.Domain, session.Username)
+				_, _ = fmt.Fprintf(out, "%s at %s: Technitium %s, %s, as %s\n", srv.Name, srv.URL, session.Info.Version, session.Info.DnsServerDomain, session.Username)
 			}
 			if failed > 0 {
 				return fmt.Errorf("%d of the %d configured servers could not be asked", failed, set.Len())

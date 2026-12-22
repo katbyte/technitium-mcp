@@ -1,0 +1,711 @@
+{
+  "Name": "DNSClient",
+  "Tag": "DNSClient",
+  "Operations": [
+    {
+      "Name": "HealthCheck",
+      "OperationId": "HealthCheck",
+      "Method": "GET",
+      "Path": "/api/dnsClient/healthCheck",
+      "Description": "Health Check",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Query",
+          "Description": "The domain name to query. When unspecified, `localhost` is used as the domain name.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Query",
+          "Description": "The type of the query. When unspecified, record type `A` is used.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "HealthCheckAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ResolveQuery",
+      "OperationId": "ResolveQuery",
+      "Method": "GET",
+      "Path": "/api/dnsClient/resolve",
+      "Description": "Resolve Query",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "server",
+          "Field": "Server",
+          "In": "Query",
+          "Description": "The name server to query using the DNS client. Use `recursive-resolver` to perform recursive resolution. Use `system-dns` to query the DNS servers configured on the system.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Query",
+          "Description": "The domain name to query.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Query",
+          "Description": "The type of the query.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "protocol",
+          "Field": "Protocol",
+          "In": "Query",
+          "Description": "The DNS transport protocol to be used to query. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`]. The default value of `Udp` is used when the parameter is missing.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "dnssec",
+          "Field": "Dnssec",
+          "In": "Query",
+          "Description": "Set to `true` to enable DNSSEC validation.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "eDnsClientSubnet",
+          "Field": "EDnsClientSubnet",
+          "In": "Query",
+          "Description": "The network address to be used with EDNS Client Subnet option in the request.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "import",
+          "Field": "Import",
+          "In": "Query",
+          "Description": "This parameter when set to `true` indicates that the response of the DNS query should be imported in the an authoritative zone on this DNS server. Default value is `false` when this parameter is missing. If a zone does not exists, a primary zone for the `domain` name is created and the records from the response are set into the zone. Import can be done only for primary and forwarder type of zones. When `type` is set to AXFR, then the import feature will work as if a zone transfer was requested and the complete zone will be updated as per the zone transfer response. Note that any existing record type for the given `type` will be overwritten when syncing the records. It is recommended to use `recursive-resolver` or the actual name server address for the `server` parameter when importing records. You must have Zones Modify permission to create a zone or Zone Modify permission to import records into an existing zone.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ResolveQueryAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "DnsDatagram",
+      "SchemaName": "DnsDatagram",
+      "Fields": [
+        {
+          "Name": "ANCOUNT",
+          "JsonName": "ANCOUNT",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ARCOUNT",
+          "JsonName": "ARCOUNT",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Additional",
+          "JsonName": "Additional",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "DnsResourceRecord"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Answer",
+          "JsonName": "Answer",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "DnsResourceRecord"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "AuthenticData",
+          "JsonName": "AuthenticData",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "AuthoritativeAnswer",
+          "JsonName": "AuthoritativeAnswer",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Authority",
+          "JsonName": "Authority",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "DnsResourceRecord"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "CheckingDisabled",
+          "JsonName": "CheckingDisabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsClientExtendedErrors",
+          "JsonName": "DnsClientExtendedErrors",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "EDnsExtendedDnsErrorOptionData"
+            }
+          }
+        },
+        {
+          "Name": "EDNS",
+          "JsonName": "EDNS",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "DnsDatagramEdns"
+          }
+        },
+        {
+          "Name": "Identifier",
+          "JsonName": "Identifier",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsResponse",
+          "JsonName": "IsResponse",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Metadata",
+          "JsonName": "Metadata",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "DnsDatagramMetadata"
+          }
+        },
+        {
+          "Name": "NSCOUNT",
+          "JsonName": "NSCOUNT",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "OPCODE",
+          "JsonName": "OPCODE",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "QDCOUNT",
+          "JsonName": "QDCOUNT",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Question",
+          "JsonName": "Question",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "DnsQuestionRecord"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "RCODE",
+          "JsonName": "RCODE",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RecursionAvailable",
+          "JsonName": "RecursionAvailable",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RecursionDesired",
+          "JsonName": "RecursionDesired",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Truncation",
+          "JsonName": "Truncation",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Z",
+          "JsonName": "Z",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "DnsDatagramEdns",
+      "SchemaName": "DnsDatagramEdns",
+      "Fields": [
+        {
+          "Name": "ExtendedRCODE",
+          "JsonName": "ExtendedRCODE",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Flags",
+          "JsonName": "Flags",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Options",
+          "JsonName": "Options",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "EDnsOption"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "UdpPayloadSize",
+          "JsonName": "UdpPayloadSize",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Version",
+          "JsonName": "Version",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "DnsDatagramMetadata",
+      "SchemaName": "DnsDatagramMetadata",
+      "Fields": [
+        {
+          "Name": "DatagramSize",
+          "JsonName": "DatagramSize",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameServer",
+          "JsonName": "NameServer",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Protocol",
+          "JsonName": "Protocol",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RoundTripTime",
+          "JsonName": "RoundTripTime",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "DnsQuestionRecord",
+      "SchemaName": "DnsQuestionRecord",
+      "Fields": [
+        {
+          "Name": "Class",
+          "JsonName": "Class",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "Name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIDN",
+          "JsonName": "NameIDN",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "Type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "DnsResourceRecord",
+      "SchemaName": "DnsResourceRecord",
+      "Fields": [
+        {
+          "Name": "Class",
+          "JsonName": "Class",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecStatus",
+          "JsonName": "DnssecStatus",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "Name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIDN",
+          "JsonName": "NameIDN",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "RDATA",
+          "JsonName": "RDATA",
+          "Type": {
+            "Type": "Any"
+          }
+        },
+        {
+          "Name": "RDLENGTH",
+          "JsonName": "RDLENGTH",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TTL",
+          "JsonName": "TTL",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "Type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "EDnsExtendedDnsErrorOptionData",
+      "SchemaName": "EDnsExtendedDnsErrorOptionData",
+      "Fields": [
+        {
+          "Name": "ExtraText",
+          "JsonName": "ExtraText",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "InfoCode",
+          "JsonName": "InfoCode",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "EDnsOption",
+      "SchemaName": "EDnsOption",
+      "Fields": [
+        {
+          "Name": "Code",
+          "JsonName": "Code",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Data",
+          "JsonName": "Data",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "EDnsOptionData"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Length",
+          "JsonName": "Length",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "EDnsOptionData",
+      "Fields": [
+        {
+          "Name": "Address",
+          "JsonName": "Address",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Data",
+          "JsonName": "Data",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Expire",
+          "JsonName": "Expire",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Nullable": true
+        },
+        {
+          "Name": "ExtraText",
+          "JsonName": "ExtraText",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Family",
+          "JsonName": "Family",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "InfoCode",
+          "JsonName": "InfoCode",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ScopePrefixLength",
+          "JsonName": "ScopePrefixLength",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "SourcePrefixLength",
+          "JsonName": "SourcePrefixLength",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "HealthCheckAnswer",
+      "Fields": [
+        {
+          "Name": "Server",
+          "JsonName": "server",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Status",
+          "JsonName": "status",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ResolveQueryAnswer",
+      "Fields": [
+        {
+          "Name": "RawResponses",
+          "JsonName": "rawResponses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "DnsDatagram"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Result",
+          "JsonName": "result",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "DnsDatagram"
+          },
+          "Required": true
+        },
+        {
+          "Name": "WarningMessage",
+          "JsonName": "warningMessage",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    }
+  ]
+}

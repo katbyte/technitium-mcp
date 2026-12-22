@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -86,19 +87,19 @@ func registerBlockingWriteTools(r *registry) {
 		switch to {
 		case blockingPaused:
 			if done.did("paused blocking on %s for %d minutes: nothing is blocked till then", srv.Name, in.Minutes) {
-				if _, err := srv.Client.PauseBlocking(ctx, in.Minutes); err != nil {
+				if _, err := srv.API.TemporarilyDisableBlockLists(ctx, technitium.TemporarilyDisableBlockListsOptions{Minutes: new(in.Minutes)}); err != nil {
 					return nil, blockSwitchOut{}, fmt.Errorf("pausing blocking: %w. Nothing was changed", err)
 				}
 			}
 		default:
 			// switched off in a pause, the server leaves the pause running, and blocking comes back on when it ends: the pause is ended first
 			if to == blockingOff && out.Before.Blocking == blockingPaused && done.did("ended the pause on %s, which would have switched blocking back on at %s", srv.Name, out.Before.PausedUntil) {
-				if _, err := srv.Client.SetBlocking(ctx, true); err != nil {
+				if _, err := srv.API.SetDNSSettings(ctx, technitium.SetDNSSettingsOptions{EnableBlocking: new(true)}); err != nil {
 					return nil, blockSwitchOut{}, fmt.Errorf("ending the pause: %w. Nothing was changed", err)
 				}
 			}
 			if done.did("switched blocking %s on %s", to, srv.Name) {
-				if _, err := srv.Client.SetBlocking(ctx, to == blockingOn); err != nil {
+				if _, err := srv.API.SetDNSSettings(ctx, technitium.SetDNSSettingsOptions{EnableBlocking: new(to == blockingOn)}); err != nil {
 					return nil, blockSwitchOut{}, fmt.Errorf("switching blocking %s: %w", to, err)
 				}
 			}
@@ -169,7 +170,7 @@ func registerBlockingWriteTools(r *registry) {
 		if err != nil {
 			return nil, blockListsSetOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
-		have := slices.Clone(held.settings.BlockListURLs)
+		have := slices.Clone(held.settings.BlockListUrls)
 		out := blockListsSetOut{Server: srv.Name, Changes: []string{}, Before: append([]string{}, have...)}
 
 		want := slices.Clone(have)
@@ -205,7 +206,7 @@ func registerBlockingWriteTools(r *registry) {
 			}
 		}
 		if len(done.said) > 0 && !in.DryRun {
-			if _, err := srv.Client.SetBlockLists(ctx, want); err != nil {
+			if _, err := srv.API.SetDNSSettings(ctx, technitium.BlockListsOptions(want)); err != nil {
 				return nil, blockListsSetOut{}, fmt.Errorf("setting the lists: %w. Nothing was changed", err)
 			}
 		}
@@ -213,7 +214,7 @@ func registerBlockingWriteTools(r *registry) {
 			out.Note = note(out.Note, "there are no lists to fetch")
 		}
 		if in.Fetch && len(want) > 0 && done.did("asked %s to fetch its lists now", srv.Name) {
-			if err := srv.Client.UpdateBlockLists(ctx); err != nil {
+			if _, err := srv.API.ForceUpdateBlockLists(ctx); err != nil {
 				return nil, blockListsSetOut{}, fmt.Errorf("asking for the lists to be fetched: %w. The set of lists was changed as asked", err)
 			}
 		}
@@ -224,12 +225,12 @@ func registerBlockingWriteTools(r *registry) {
 			return nil, out, nil
 		}
 
-		now, shown, secondary, err := listsAfter(ctx, srv, func(h *blockingHeld) bool { return slices.Equal(h.settings.BlockListURLs, want) })
+		now, shown, secondary, err := listsAfter(ctx, srv, func(h *blockingHeld) bool { return slices.Equal(h.settings.BlockListUrls, want) })
 		switch {
 		case err != nil:
 			return nil, blockListsSetOut{}, fmt.Errorf("the change was made, and the lists could not be read back: %w", err)
 		case !shown && !secondary:
-			return nil, blockListsSetOut{}, fmt.Errorf("the server took the change and %s fetches %s, not %s", srv.Name, orNone(now.settings.BlockListURLs), orNone(want))
+			return nil, blockListsSetOut{}, fmt.Errorf("the server took the change and %s fetches %s, not %s", srv.Name, orNone(now.settings.BlockListUrls), orNone(want))
 		case secondary:
 			out.Note = note(out.Note, viaPrimary(srv.Name, shown))
 		default:

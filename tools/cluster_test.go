@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // The cluster as each of its two nodes gives it, and a server in none.
 const (
 	asPrimary   = `{"clusterInitialized":true,"dnsServerDomain":"dock.cluster.example","version":"15.6","clusterDomain":"cluster.example","heartbeatRefreshIntervalSeconds":30,"heartbeatRetryIntervalSeconds":10,"configRefreshIntervalSeconds":900,"configRetryIntervalSeconds":60,"clusterNodes":[{"id":2,"name":"dock.cluster.example","url":"https://dock.cluster.example:53443/","ipAddresses":["10.0.0.2"],"type":"Primary","state":"Self","version":"15.6"},{"id":3,"name":"rpi.cluster.example","url":"https://rpi.cluster.example:53443/","ipAddresses":["10.0.0.3"],"type":"Secondary","state":"Connected","version":"15.6","lastSeen":"2026-10-09T10:00:00Z"}]}`
-	asSecondary = `{"clusterInitialized":true,"dnsServerDomain":"rpi.cluster.example","version":"15.6","clusterDomain":"cluster.example","heartbeatRefreshIntervalSeconds":30,"heartbeatRetryIntervalSeconds":10,"configRefreshIntervalSeconds":900,"configRetryIntervalSeconds":60,"configLastSynced":"2026-10-09T10:00:00Z","clusterNodes":[{"id":2,"name":"dock.cluster.example","url":"https://dock.cluster.example:53443/","ipAddresses":["10.0.0.2"],"type":"Primary","state":"Connected","version":"15.6"},{"id":3,"name":"rpi.cluster.example","url":"https://rpi.cluster.example:53443/","ipAddresses":["10.0.0.3"],"type":"Secondary","state":"Self","version":"15.6"}]}`
+	asSecondary = `{"clusterInitialized":true,"dnsServerDomain":"rpi.cluster.example","version":"15.6","clusterDomain":"cluster.example","heartbeatRefreshIntervalSeconds":30,"heartbeatRetryIntervalSeconds":10,"configRefreshIntervalSeconds":900,"configRetryIntervalSeconds":60,"clusterNodes":[{"id":2,"name":"dock.cluster.example","url":"https://dock.cluster.example:53443/","ipAddresses":["10.0.0.2"],"type":"Primary","state":"Connected","version":"15.6"},{"id":3,"name":"rpi.cluster.example","url":"https://rpi.cluster.example:53443/","ipAddresses":["10.0.0.3"],"type":"Secondary","state":"Self","version":"15.6","configLastSynced":"2026-10-09T10:00:00Z"}]}`
 	inNoCluster = `{"clusterInitialized":false,"dnsServerDomain":"dock","version":"15.6"}`
 )
 

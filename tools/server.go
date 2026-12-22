@@ -7,21 +7,28 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/version"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// utc is a time as the server wrote it, as every tool gives one: UTC, to the
-// second, with the Z that says so. "" is a time the server did not give or
-// its "never".
-func utc(serverTime string) string {
-	t, ok := technitium.ParseTime(serverTime)
-	if !ok {
+// nodeSelf is the state a cluster node is in as it describes itself.
+const nodeSelf = "Self"
+
+// utc is a time the server gave, as every tool gives one: UTC, to the second, with the Z that says so. "" is a time the server did not give or its
+// "never".
+func utc(t technitium.Time) string {
+	if !known(t) {
 		return ""
 	}
 
 	return t.UTC().Format(time.RFC3339)
+}
+
+// known reports whether the server gave a time: it writes the year 1 for never, at times with an interval added to it.
+func known(t technitium.Time) bool {
+	return t.Year() > 1
 }
 
 // note adds a sentence to a note that may already hold one; adding nothing leaves it as it was.
@@ -71,33 +78,35 @@ type clusterNode struct {
 // serverRowOf reads one server for server_info. A server that answers and
 // refuses the token is an error that says both.
 func serverRowOf(ctx context.Context, srv *servers.Server) (serverRow, error) {
-	row := serverRow{Server: srv.Name, URL: srv.Client.BaseURL()}
+	row := serverRow{Server: srv.Name, URL: srv.URL}
 
-	status, err := srv.Client.Status(ctx)
+	status, err := client.Record(srv.API.Status(ctx))
 	if err != nil {
 		return row, err
 	}
 	row.Domain, row.DefaultCredentials = status.Server, status.HasDefaultCredentials
 
-	session, err := srv.Client.Session(ctx)
+	session, err := client.Record(srv.API.GetSessionInfo(ctx))
 	if err != nil {
 		return row, fmt.Errorf("the server answers, calling itself %s, and its session could not be read: %w", status.Server, err)
 	}
 	info := session.Info
-	row.Version, row.Account, row.TokenName, row.DNSSECValidation = info.Version, session.Username, session.TokenName, info.DNSSECValidation
-	if info.Domain != "" {
-		row.Domain = info.Domain
+	if info == nil {
+		info = &technitium.GetSessionInfoAnswerInfo{}
+	}
+	row.Version, row.Account, row.TokenName, row.DNSSECValidation = info.Version, session.Username, session.TokenName, info.DnssecValidation
+	if info.DnsServerDomain != "" {
+		row.Domain = info.DnsServerDomain
 	}
 	if info.ClusterInitialized {
 		row.Cluster = info.ClusterDomain
 		// the nodes are the Administration section's to show, which a token
 		// may not read: the server is still described without them
-		if state, err := srv.Client.ClusterState(ctx); err != nil {
+		if state, err := client.Record(srv.API.GetClusterState(ctx)); err != nil {
 			row.Note = "the cluster's nodes could not be read: " + err.Error()
 		} else {
-			for i := range state.Nodes {
-				node := &state.Nodes[i]
-				if node.State == technitium.NodeSelf {
+			for _, node := range state.ClusterNodes {
+				if node.State == nodeSelf {
 					row.ClusterRole = node.Type
 
 					continue
@@ -106,8 +115,8 @@ func serverRowOf(ctx context.Context, srv *servers.Server) (serverRow, error) {
 			}
 		}
 	}
-	if started, ok := info.Started(); ok {
-		row.Started, row.Uptime = started.UTC().Format(time.RFC3339), time.Since(started).Round(time.Second).String()
+	if started := info.Uptimestamp; known(started) {
+		row.Started, row.Uptime = utc(started), time.Since(started.Time).Round(time.Second).String()
 	}
 	for section, may := range info.Permissions {
 		if !may.CanView {
@@ -126,13 +135,13 @@ func serverRowOf(ctx context.Context, srv *servers.Server) (serverRow, error) {
 
 	// whether an update is out is asked of the maker's site by the server,
 	// and a server that cannot reach it is still described
-	update, err := srv.Client.CheckForUpdate(ctx)
+	update, err := client.Record(srv.API.CheckForUpdate(ctx))
 	switch {
 	case err != nil:
 		row.Note = note(row.Note, "whether an update is out could not be asked: "+err.Error())
-	case update.Available:
+	case update.UpdateAvailable:
 		row.UpdateAvailable, row.UpdateVersion = true, update.UpdateVersion
-	case !update.CheckEnabled:
+	case !update.DnsServerEnableCheckForUpdate:
 		row.Note = note(row.Note, "the server is set not to look for updates, so update_available says nothing")
 	default:
 	}
@@ -166,7 +175,7 @@ func registerServerTools(r *registry) {
 		for _, a := range ask(ctx, picked, serverRowOf) {
 			row := a.Value
 			if a.Err != nil {
-				row = serverRow{Server: a.Server.Name, URL: a.Server.Client.BaseURL(), Error: a.Err.Error()}
+				row = serverRow{Server: a.Server.Name, URL: a.Server.URL, Error: a.Err.Error()}
 			} else {
 				reached++
 			}

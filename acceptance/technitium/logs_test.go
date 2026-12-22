@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/pandorest/client"
+	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
@@ -30,7 +32,7 @@ func TestQueryLog(t *testing.T) {
 	// every server has the app, which says which of its parts keeps the log and how much it keeps
 	for _, name := range world.Names() {
 		c := server(t, name)
-		apps, err := c.Apps(t.Context())
+		apps, err := appsOf(t.Context(), c)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -41,7 +43,7 @@ func TestQueryLog(t *testing.T) {
 		if class, ok := apps[i].QueryLog(); !ok || class == "" {
 			t.Errorf("%s: the log app's log = %q, %v", name, class, ok)
 		}
-		if config, err := c.AppConfig(t.Context(), logApp); err != nil || !strings.Contains(config, `"enableLogging": true`) || !strings.Contains(config, `"maxLogDays"`) || !strings.Contains(config, `"maxLogRecords"`) {
+		if config, err := appConfig(t.Context(), c, logApp); err != nil || !strings.Contains(config, `"enableLogging": true`) || !strings.Contains(config, `"maxLogDays"`) || !strings.Contains(config, `"maxLogRecords"`) {
 			t.Errorf("%s: AppConfig = %q, %v: the app's configuration no longer says what log_search reads it for", name, config, err)
 		}
 	}
@@ -53,21 +55,21 @@ func TestQueryLog(t *testing.T) {
 	ctx := context.WithoutCancel(t.Context())
 	zone(t, c, z)
 	for _, rec := range []technitium.NewRecord{{Zone: z, Name: "a." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.4.4.5"}}, {Zone: z, Name: "c." + z, Type: "CNAME", Data: technitium.RData{"cname": "a." + z}}} {
-		if _, err := c.AddRecord(ctx, rec); err != nil {
+		if err := testenv.AddRecord(ctx, c, rec); err != nil {
 			t.Fatal(err)
 		}
 	}
-	apps, err := c.Apps(ctx)
+	apps, err := appsOf(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
 	class, _ := apps[slices.IndexFunc(apps, func(app technitium.App) bool { return app.Name == logApp })].QueryLog()
-	search := func(q technitium.LogQuery) *technitium.LogPage {
+	search := func(q technitium.LogQuery) *technitium.QueryLogsAnswer {
 		t.Helper()
 		q.App, q.ClassPath = logApp, class
-		page, err := c.QueryLog(ctx, q)
-		if err != nil {
-			t.Fatal(err)
+		page, readErr := queryLog(ctx, c, q)
+		if readErr != nil {
+			t.Fatal(readErr)
 		}
 
 		return page
@@ -75,12 +77,12 @@ func TestQueryLog(t *testing.T) {
 
 	before := time.Now().Add(-time.Minute)
 	for _, ask := range [][2]string{{"a." + z, "A"}, {"a." + z, "AAAA"}, {"c." + z, "A"}, {"nothing." + z, "A"}} {
-		if _, err := c.Resolve(ctx, technitium.ResolveQuery{Via: "127.0.0.1", Name: ask[0], Type: ask[1]}); err != nil {
+		if _, err := c.ResolveQuery(ctx, technitium.ResolveQuery{Via: "127.0.0.1", Name: ask[0], Type: ask[1]}.Options()); err != nil {
 			t.Fatal(err)
 		}
 	}
 	// the app writes what it is given a moment after
-	var all *technitium.LogPage
+	var all *technitium.QueryLogsAnswer
 	if !acctest.EventuallyWithin(time.Minute, func() bool {
 		all = search(technitium.LogQuery{Name: "*." + z, OldestFirst: true, PerPage: 50})
 
@@ -92,25 +94,25 @@ func TestQueryLog(t *testing.T) {
 		t.Fatalf("the log of %s = %+v, want the four queries", z, all)
 	}
 	// in the order asked, the oldest first
-	if e := all.Entries[0]; e.Name != "a."+z || e.Type != "A" || e.Class != "IN" || e.Client != "127.0.0.1" || e.Protocol != "Udp" || e.ResponseType != "Authoritative" || e.RCode != "NoError" || e.Answer != "A 10.4.4.5" || e.ResponseRTT != nil {
+	if e := all.Entries[0]; e.Qname != "a."+z || e.Qtype != "A" || e.Qclass != "IN" || e.ClientIpAddress != "127.0.0.1" || e.Protocol != "Udp" || e.ResponseType != "Authoritative" || e.Rcode != "NoError" || e.Answer != "A 10.4.4.5" || e.ResponseRtt != 0 {
 		t.Errorf("the first entry = %+v", e)
 	}
 	// the servers' clock is not this machine's to the second
-	if at, ok := technitium.ParseTime(all.Entries[0].Timestamp); !ok || time.Since(at) > time.Hour || time.Since(at) < -time.Hour {
-		t.Errorf("an entry's time = %q, want just now in a form ParseTime reads", all.Entries[0].Timestamp)
+	if at := all.Entries[0].Timestamp; at.IsZero() || time.Since(at.Time) > time.Hour || time.Since(at.Time) < -time.Hour {
+		t.Errorf("an entry's time = %v, want just now", at)
 	}
-	if e := all.Entries[1]; e.Type != "AAAA" || e.RCode != "NoError" || e.Answer != "" {
+	if e := all.Entries[1]; e.Qtype != "AAAA" || e.Rcode != "NoError" || e.Answer != "" {
 		t.Errorf("a name with no record of the type asked for = %+v", e)
 	}
-	if e := all.Entries[2]; e.Name != "c."+z || e.Answer != "CNAME a."+z+"., A 10.4.4.5" {
+	if e := all.Entries[2]; e.Qname != "c."+z || e.Answer != "CNAME a."+z+"., A 10.4.4.5" {
 		t.Errorf("a chain = %+v", e)
 	}
-	if e := all.Entries[3]; e.Name != "nothing."+z || e.RCode != "NxDomain" || e.Answer != "" {
+	if e := all.Entries[3]; e.Qname != "nothing."+z || e.Rcode != "NxDomain" || e.Answer != "" {
 		t.Errorf("a name that does not exist = %+v", e)
 	}
 
 	// each filter, and the newest first without OldestFirst
-	if newest := search(technitium.LogQuery{Name: "*." + z}); len(newest.Entries) != 4 || newest.Entries[0].Name != "nothing."+z {
+	if newest := search(technitium.LogQuery{Name: "*." + z}); len(newest.Entries) != 4 || newest.Entries[0].Qname != "nothing."+z {
 		t.Errorf("the newest first = %+v", newest.Entries)
 	}
 	for what, want := range map[string]struct {
@@ -139,21 +141,67 @@ func TestQueryLog(t *testing.T) {
 	}
 
 	// a page at a time
-	if page := search(technitium.LogQuery{Name: "*." + z, OldestFirst: true, PerPage: 3, Page: 2}); page.PageNumber != 2 || page.TotalPages != 2 || page.TotalEntries != 4 || len(page.Entries) != 1 || page.Entries[0].Name != "nothing."+z {
+	if page := search(technitium.LogQuery{Name: "*." + z, OldestFirst: true, PerPage: 3, Page: 2}); page.PageNumber != 2 || page.TotalPages != 2 || page.TotalEntries != 4 || len(page.Entries) != 1 || page.Entries[0].Qname != "nothing."+z {
 		t.Errorf("the second page of three = %+v", page)
+	}
+	// every page in turn, and a walk that stops after the first two entries asks for no more
+	q := technitium.LogQuery{App: logApp, ClassPath: class, Name: "*." + z, OldestFirst: true, PerPage: 3}
+	options, err := q.Options()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if every, err := c.QueryLogsComplete(ctx, options); err != nil || len(every.Items) != 4 || every.Items[3].Qname != "nothing."+z {
+		t.Errorf("QueryLogsComplete in pages of three = %+v, %v", every.Items, err)
+	}
+	var walked []string
+	for entry, err := range c.QueryLogsEach(ctx, options) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if walked = append(walked, entry.Qname); len(walked) == 2 {
+			break
+		}
+	}
+	if len(walked) != 2 || walked[0] != "a."+z {
+		t.Errorf("QueryLogsEach stopped after two = %v", walked)
 	}
 
 	// what the server refuses
-	if _, err := c.QueryLog(ctx, technitium.LogQuery{App: "sdk-no-such-app", ClassPath: class}); err == nil || !strings.Contains(err.Error(), "DNS application was not found") {
+	if _, err := queryLog(ctx, c, technitium.LogQuery{App: "sdk-no-such-app", ClassPath: class}); err == nil || !strings.Contains(err.Error(), "DNS application was not found") {
 		t.Errorf("the log of an app that is not installed = %v", err)
 	}
-	if _, err := c.QueryLog(ctx, technitium.LogQuery{App: logApp, ClassPath: class, RCode: "Nonsense"}); err == nil || !strings.Contains(err.Error(), "Requested value") {
+	if _, err := queryLog(ctx, c, technitium.LogQuery{App: logApp, ClassPath: class, RCode: "Nonsense"}); err == nil || !strings.Contains(err.Error(), "Requested value") {
 		t.Errorf("a response code there is none of = %v", err)
 	}
-	if _, err := c.QueryLog(ctx, technitium.LogQuery{App: logApp, ClassPath: class, Client: "10.0.0.0/24"}); err == nil {
+	if _, err := queryLog(ctx, c, technitium.LogQuery{App: logApp, ClassPath: class, Client: "10.0.0.0/24"}); err == nil {
 		t.Error("a network for a client was searched by: the log takes one address, and log_search says so")
 	}
-	if _, err := c.AppConfig(ctx, "sdk-no-such-app"); err == nil {
+	if _, err := appConfig(ctx, c, "sdk-no-such-app"); err == nil {
 		t.Error("the configuration of an app that is not installed was given")
 	}
+}
+
+// appsOf are the apps a server has installed.
+func appsOf(ctx context.Context, c *technitium.Client) ([]technitium.App, error) {
+	listed, err := client.Record(c.ListApps(ctx))
+
+	return listed.Apps, err
+}
+
+// appConfig is an app's configuration, as text.
+func appConfig(ctx context.Context, c *technitium.Client, name string) (string, error) {
+	got, err := client.Record(c.GetAppConfig(ctx, technitium.GetAppConfigOptions{Name: name}))
+
+	return got.Config, err
+}
+
+// queryLog is a page of what an app's log of queries holds.
+func queryLog(ctx context.Context, c *technitium.Client, q technitium.LogQuery) (*technitium.QueryLogsAnswer, error) {
+	options, err := q.Options()
+	if err != nil {
+		return nil, err
+	}
+	page, err := client.Record(c.QueryLogs(ctx, options))
+
+	return &page, err
 }

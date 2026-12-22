@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // The keys of a signed zone, and its DS, as a server gives them.

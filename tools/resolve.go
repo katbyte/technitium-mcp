@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -45,6 +46,46 @@ func (r *resolveRow) same(o *resolveRow) bool {
 	return r.Error == "" && o.Error == "" && r.Result == o.Result && slices.Equal(r.Answers, o.Answers) && (r.Blocked == "") == (o.Blocked == "")
 }
 
+// resolve has a server put a question to a name server, itself unless another is named, and gives the answer: what a client of the server would
+// be told. A name that does not exist is an answer, with its result, and no error.
+func resolve(ctx context.Context, srv *servers.Server, q technitium.ResolveQuery) (*technitium.DnsDatagram, error) {
+	if q.Name == "" {
+		return nil, errors.New("dnsClient/resolve: which name")
+	}
+
+	return answerOf(client.Record(srv.API.ResolveQuery(ctx, q.Options())))
+}
+
+// importResolved asks a question as resolve does and writes the records of the answer into a zone of the server's own, which changes the server
+// where resolve only asks.
+func importResolved(ctx context.Context, srv *servers.Server, q technitium.ResolveQuery) (*technitium.DnsDatagram, error) {
+	if q.Name == "" {
+		return nil, errors.New("dnsClient/resolve: which name")
+	}
+
+	return answerOf(client.Record(srv.API.ResolveQuery(ctx, q.ImportOptions())))
+}
+
+// answerOf is the answer a question was given.
+func answerOf(asked technitium.ResolveQueryAnswer, err error) (*technitium.DnsDatagram, error) {
+	if err != nil {
+		return nil, err
+	}
+	if asked.Result == nil {
+		return nil, errors.New("dnsClient/resolve: the server said ok and gave no answer")
+	}
+
+	return asked.Result, nil
+}
+
+// healthCheck asks a server to resolve a name for itself, which says whether it is running and can resolve at all; nothing of it is written to
+// the log of queries. "" asks for localhost.
+func healthCheck(ctx context.Context, srv *servers.Server, name string) error {
+	_, err := srv.API.HealthCheck(ctx, technitium.HealthCheckOptions{Domain: name})
+
+	return err
+}
+
 // resolveRowOf puts one question to one name server through one configured
 // server.
 func resolveRowOf(ctx context.Context, srv *servers.Server, asked, name, recordType, subnet string, dnssec bool) resolveRow {
@@ -58,13 +99,13 @@ func resolveRowOf(ctx context.Context, srv *servers.Server, asked, name, recordT
 	default:
 	}
 
-	res, err := srv.Client.Resolve(ctx, technitium.ResolveQuery{Via: via, Name: name, Type: recordType, DNSSEC: dnssec, ClientSubnet: subnet})
+	res, err := resolve(ctx, srv, technitium.ResolveQuery{Via: via, Name: name, Type: recordType, DNSSEC: dnssec, ClientSubnet: subnet})
 	if err != nil {
 		row.Error = err.Error()
 
 		return row
 	}
-	row.Result, row.OwnZone, row.Validated, row.Answered, row.Took = res.RCode, res.Authoritative, res.AuthenticData, res.Metadata.NameServer, res.Metadata.RoundTripTime
+	row.Result, row.OwnZone, row.Validated, row.Answered, row.Took = res.RCODE, res.AuthoritativeAnswer, res.AuthenticData, res.Meta().NameServer, res.Meta().RoundTripTime
 	if b := res.Blocked(); b != nil {
 		row.Blocked = blockedBy(b)
 	}
@@ -75,7 +116,7 @@ func resolveRowOf(ctx context.Context, srv *servers.Server, asked, name, recordT
 		if rec.Type == "RRSIG" {
 			continue
 		}
-		if ttl := rec.TTL(); row.TTL == 0 || ttl < row.TTL {
+		if ttl := rec.Seconds(); row.TTL == 0 || ttl < row.TTL {
 			row.TTL = ttl
 		}
 		row.Chain = append(row.Chain, rec.Name+" "+rec.Type+" "+rec.Value())

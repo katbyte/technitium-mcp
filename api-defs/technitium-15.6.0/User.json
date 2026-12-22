@@ -1,0 +1,1302 @@
+{
+  "Name": "User",
+  "Tag": "User",
+  "Operations": [
+    {
+      "Name": "ChangePassword",
+      "OperationId": "ChangePassword",
+      "Method": "POST",
+      "Path": "/api/user/changePassword",
+      "Description": "Change Password",
+      "Options": [
+        {
+          "Name": "iterations",
+          "Field": "Iterations",
+          "In": "Form",
+          "Description": "The number of iterations for PBKDF2 SHA256 password hashing. Valid range is from 100000 to 1000000. Default value when not specified is 100000.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "newPass",
+          "Field": "NewPass",
+          "In": "Form",
+          "Description": "The new password to be set for the currently logged in user.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "pass",
+          "Field": "Pass",
+          "In": "Form",
+          "Description": "The current password for the currently logged in user.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "totp",
+          "Field": "Totp",
+          "In": "Form",
+          "Description": "The 6-digit code from the authenticator app if the user has 2FA enabled.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "CheckForUpdate",
+      "OperationId": "CheckForUpdate",
+      "Method": "GET",
+      "Path": "/api/user/checkForUpdate",
+      "Description": "Check For Update",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "CheckForUpdateAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "CreateSingleUseAPIToken",
+      "OperationId": "CreateSingleUseAPIToken",
+      "Method": "POST",
+      "Path": "/api/user/createSingleUseToken",
+      "Description": "Create Single Use API Token",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "CurrentSessionDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteUserSession",
+      "OperationId": "DeleteUserSession",
+      "Method": "POST",
+      "Path": "/api/user/session/delete",
+      "Description": "Delete User Session",
+      "Options": [
+        {
+          "Name": "partialToken",
+          "Field": "PartialToken",
+          "In": "Form",
+          "Description": "The partial token as returned by the user profile details API call.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "Disable2FA",
+      "OperationId": "Disable2FA",
+      "Method": "POST",
+      "Path": "/api/user/2fa/disable",
+      "Description": "Disable 2FA",
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "Enable2FA",
+      "OperationId": "Enable2FA",
+      "Method": "POST",
+      "Path": "/api/user/2fa/enable",
+      "Description": "Enable 2FA",
+      "Options": [
+        {
+          "Name": "totp",
+          "Field": "Totp",
+          "In": "Form",
+          "Description": "The 6-digit code from the authenticator app.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetSessionInfo",
+      "OperationId": "GetSessionInfo",
+      "Method": "GET",
+      "Path": "/api/user/session/get",
+      "Description": "Get Session Info",
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetSessionInfoAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetUserProfileDetails",
+      "OperationId": "GetUserProfileDetails",
+      "Method": "GET",
+      "Path": "/api/user/profile/get",
+      "Description": "Get User Profile Details",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "Initialize2FA",
+      "OperationId": "Initialize2FA",
+      "Method": "POST",
+      "Path": "/api/user/2fa/init",
+      "Description": "Initialize 2FA",
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "Initialize2FAAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "Login",
+      "OperationId": "Login",
+      "Method": "POST",
+      "Path": "/api/user/login",
+      "Description": "Login",
+      "Options": [
+        {
+          "Name": "includeInfo",
+          "Field": "IncludeInfo",
+          "In": "Form",
+          "Description": "Includes basic info relevant for the user in response.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "pass",
+          "Field": "Pass",
+          "In": "Form",
+          "Description": "The password for the user account. The default password for `admin` user is `admin`.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tokenName",
+          "Field": "TokenName",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "totp",
+          "Field": "Totp",
+          "In": "Form",
+          "Description": "The time-based one-time password for the user account if it has Two Factor Authentication (2FA) enabled.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "The username for the user account. The built-in administrator username on the DNS server is `admin`.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "LoginAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "Logout",
+      "OperationId": "Logout",
+      "Method": "POST",
+      "Path": "/api/user/logout",
+      "Description": "Logout",
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "LogoutAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetUserProfileDetails",
+      "OperationId": "SetUserProfileDetails",
+      "Method": "POST",
+      "Path": "/api/user/profile/set",
+      "Description": "Set User Profile Details",
+      "Options": [
+        {
+          "Name": "displayName",
+          "Field": "DisplayName",
+          "In": "Form",
+          "Description": "The display name to set for the user account. For SSO users, the display name is managed by SSO provider and cannot be changed with this API call.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "sessionTimeoutSeconds",
+          "Field": "SessionTimeoutSeconds",
+          "In": "Form",
+          "Description": "The session timeout value to set in seconds for the user account.",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "Status",
+      "OperationId": "Status",
+      "Method": "GET",
+      "Path": "/api/status",
+      "Description": "Status",
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "StatusAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UserCreateAPIToken",
+      "OperationId": "UserCreateAPIToken",
+      "Method": "POST",
+      "Path": "/api/user/createToken",
+      "Description": "Create API Token",
+      "Options": [
+        {
+          "Name": "includeInfo",
+          "Field": "IncludeInfo",
+          "In": "Form",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "pass",
+          "Field": "Pass",
+          "In": "Form",
+          "Description": "The password for the user account.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "tokenName",
+          "Field": "TokenName",
+          "In": "Form",
+          "Description": "The name of the created token to identify its session.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "totp",
+          "Field": "Totp",
+          "In": "Form",
+          "Description": "The time-based one-time password for the user account if it has Two Factor Authentication (2FA) enabled.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "The username for the user account for which to generate the API token.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserCreateAPITokenAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "CheckForUpdateAnswer",
+      "Fields": [
+        {
+          "Name": "ChangeLogLink",
+          "JsonName": "changeLogLink",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "CurrentVersion",
+          "JsonName": "currentVersion",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DnsServerEnableCheckForUpdate",
+          "JsonName": "dnsServerEnableCheckForUpdate",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "DownloadLink",
+          "JsonName": "downloadLink",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "InstructionsLink",
+          "JsonName": "instructionsLink",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UpdateAvailable",
+          "JsonName": "updateAvailable",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "UpdateMessage",
+          "JsonName": "updateMessage",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UpdateTitle",
+          "JsonName": "updateTitle",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UpdateVersion",
+          "JsonName": "updateVersion",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "CurrentSessionDetails",
+      "SchemaName": "CurrentSessionDetails",
+      "Fields": [
+        {
+          "Name": "DisplayName",
+          "JsonName": "displayName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "IsSsoUser",
+          "JsonName": "isSsoUser",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Token",
+          "JsonName": "token",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TokenName",
+          "JsonName": "tokenName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TotpEnabled",
+          "JsonName": "totpEnabled",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetSessionInfoAnswer",
+      "Fields": [
+        {
+          "Name": "DisplayName",
+          "JsonName": "displayName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Info",
+          "JsonName": "info",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetSessionInfoAnswerInfo"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsSsoUser",
+          "JsonName": "isSsoUser",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Server",
+          "JsonName": "server",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Status",
+          "JsonName": "status",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Token",
+          "JsonName": "token",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TokenName",
+          "JsonName": "tokenName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TotpEnabled",
+          "JsonName": "totpEnabled",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetSessionInfoAnswerInfo",
+      "Fields": [
+        {
+          "Name": "ClusterDomain",
+          "JsonName": "clusterDomain",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ClusterInitialized",
+          "JsonName": "clusterInitialized",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ClusterNodes",
+          "JsonName": "clusterNodes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetSessionInfoAnswerInfoClusterNodes"
+            }
+          }
+        },
+        {
+          "Name": "DefaultNsRecordTtl",
+          "JsonName": "defaultNsRecordTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DefaultRecordTtl",
+          "JsonName": "defaultRecordTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DefaultSoaRecordTtl",
+          "JsonName": "defaultSoaRecordTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsServerDomain",
+          "JsonName": "dnsServerDomain",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecValidation",
+          "JsonName": "dnssecValidation",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Permissions",
+          "JsonName": "permissions",
+          "Type": {
+            "Type": "Dictionary",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetSessionInfoAnswerInfoPermissions"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Uptimestamp",
+          "JsonName": "uptimestamp",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UseSoaSerialDateScheme",
+          "JsonName": "useSoaSerialDateScheme",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetSessionInfoAnswerInfoClusterNodes",
+      "Fields": [
+        {
+          "Name": "ConfigLastSynced",
+          "JsonName": "configLastSynced",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Id",
+          "JsonName": "id",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IpAddresses",
+          "JsonName": "ipAddresses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastSeen",
+          "JsonName": "lastSeen",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "State",
+          "JsonName": "state",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UpSince",
+          "JsonName": "upSince",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Url",
+          "JsonName": "url",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetSessionInfoAnswerInfoPermissions",
+      "Fields": [
+        {
+          "Name": "CanDelete",
+          "JsonName": "canDelete",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanModify",
+          "JsonName": "canModify",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanView",
+          "JsonName": "canView",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "Initialize2FAAnswer",
+      "Fields": [
+        {
+          "Name": "QrCodePngImage",
+          "JsonName": "qrCodePngImage",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Secret",
+          "JsonName": "secret",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TotpEnabled",
+          "JsonName": "totpEnabled",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "LoginAnswer",
+      "Fields": [
+        {
+          "Name": "DisplayName",
+          "JsonName": "displayName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Info",
+          "JsonName": "info",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "LoginAnswerInfo"
+          }
+        },
+        {
+          "Name": "IsSsoUser",
+          "JsonName": "isSsoUser",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Server",
+          "JsonName": "server",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Status",
+          "JsonName": "status",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Token",
+          "JsonName": "token",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TokenName",
+          "JsonName": "tokenName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TotpEnabled",
+          "JsonName": "totpEnabled",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "LoginAnswerInfo",
+      "Fields": [
+        {
+          "Name": "ClusterDomain",
+          "JsonName": "clusterDomain",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ClusterInitialized",
+          "JsonName": "clusterInitialized",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ClusterNodes",
+          "JsonName": "clusterNodes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "LoginAnswerInfoClusterNodes"
+            }
+          }
+        },
+        {
+          "Name": "DefaultNsRecordTtl",
+          "JsonName": "defaultNsRecordTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DefaultRecordTtl",
+          "JsonName": "defaultRecordTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DefaultSoaRecordTtl",
+          "JsonName": "defaultSoaRecordTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnsServerDomain",
+          "JsonName": "dnsServerDomain",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecValidation",
+          "JsonName": "dnssecValidation",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Permissions",
+          "JsonName": "permissions",
+          "Type": {
+            "Type": "Dictionary",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "LoginAnswerInfoPermissions"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Uptimestamp",
+          "JsonName": "uptimestamp",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UseSoaSerialDateScheme",
+          "JsonName": "useSoaSerialDateScheme",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "LoginAnswerInfoClusterNodes",
+      "Fields": [
+        {
+          "Name": "ConfigLastSynced",
+          "JsonName": "configLastSynced",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Id",
+          "JsonName": "id",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IpAddresses",
+          "JsonName": "ipAddresses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastSeen",
+          "JsonName": "lastSeen",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "State",
+          "JsonName": "state",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UpSince",
+          "JsonName": "upSince",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Url",
+          "JsonName": "url",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "LoginAnswerInfoPermissions",
+      "Fields": [
+        {
+          "Name": "CanDelete",
+          "JsonName": "canDelete",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanModify",
+          "JsonName": "canModify",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanView",
+          "JsonName": "canView",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "LogoutAnswer",
+      "Fields": [
+        {
+          "Name": "Server",
+          "JsonName": "server",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Status",
+          "JsonName": "status",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "StatusAnswer",
+      "Fields": [
+        {
+          "Name": "HasDefaultCredentials",
+          "JsonName": "hasDefaultCredentials",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Server",
+          "JsonName": "server",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoEnabled",
+          "JsonName": "ssoEnabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Status",
+          "JsonName": "status",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "UserCreateAPITokenAnswer",
+      "Fields": [
+        {
+          "Name": "DisplayName",
+          "JsonName": "displayName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "IsSsoUser",
+          "JsonName": "isSsoUser",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Server",
+          "JsonName": "server",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Status",
+          "JsonName": "status",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Token",
+          "JsonName": "token",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TokenName",
+          "JsonName": "tokenName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TotpEnabled",
+          "JsonName": "totpEnabled",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
@@ -24,12 +25,12 @@ func TestZoneOptionsAndExport(t *testing.T) {
 	// a test's own context is cancelled before its clean-ups run
 	ctx := context.WithoutCancel(t.Context())
 	zone(t, c, z)
-	if _, err := c.AddRecord(ctx, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Comments: "a host", Data: technitium.RData{"ipAddress": "10.4.4.6"}}); err != nil {
+	if err := testenv.AddRecord(ctx, c, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Comments: "a host", Data: technitium.RData{"ipAddress": "10.4.4.6"}}); err != nil {
 		t.Fatal(err)
 	}
 
 	// a new primary: anyone may ask, its own name servers may transfer it and are told of a change, and nobody may update it
-	got, err := c.ZoneOptions(ctx, z)
+	got, err := testenv.ZoneOptions(ctx, c, z)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,41 +39,41 @@ func TestZoneOptionsAndExport(t *testing.T) {
 	}
 
 	// one policy set leaves the others as they were
-	if err := c.SetZoneOptions(ctx, z, technitium.ZoneChange{ZoneTransfer: technitium.PolicyAllow, Update: technitium.PolicyAllow}); err != nil {
+	if err := setZone(ctx, c, z, technitium.ZoneChange{ZoneTransfer: technitium.PolicyAllow, Update: technitium.PolicyAllow}); err != nil {
 		t.Fatal(err)
 	}
-	if got, err = c.ZoneOptions(ctx, z); err != nil || got.ZoneTransfer != technitium.PolicyAllow || got.Update != technitium.PolicyAllow || got.Notify != "ZoneNameServers" || got.QueryAccess != technitium.PolicyAllow {
+	if got, err = testenv.ZoneOptions(ctx, c, z); err != nil || got.ZoneTransfer != technitium.PolicyAllow || got.Update != technitium.PolicyAllow || got.Notify != "ZoneNameServers" || got.QueryAccess != technitium.PolicyAllow {
 		t.Errorf("after its transfer and update policies were set = %+v, %v", got, err)
 	}
-	if err := c.SetZoneOptions(ctx, z, technitium.ZoneChange{Notify: technitium.NotifyNone}); err != nil {
+	if err := setZone(ctx, c, z, technitium.ZoneChange{Notify: technitium.NotifyNone}); err != nil {
 		t.Fatal(err)
 	}
-	if got, err = c.ZoneOptions(ctx, z); err != nil || got.Notify != technitium.NotifyNone || got.ZoneTransfer != technitium.PolicyAllow || got.Update != technitium.PolicyAllow {
+	if got, err = testenv.ZoneOptions(ctx, c, z); err != nil || got.Notify != technitium.NotifyNone || got.ZoneTransfer != technitium.PolicyAllow || got.Update != technitium.PolicyAllow {
 		t.Errorf("after its notify policy was set = %+v, %v: setting one policy no longer leaves the others", got, err)
 	}
 	// a policy the server does not know is passed over without a word: it says ok, and nothing is changed
-	if err := c.SetZoneOptions(ctx, z, technitium.ZoneChange{ZoneTransfer: "Whoever"}); err != nil {
+	if err := setZone(ctx, c, z, technitium.ZoneChange{ZoneTransfer: "Whoever"}); err != nil {
 		t.Errorf("a policy there is none of = %v: the server refused it, where it said ok and changed nothing when this was written", err)
 	}
-	if got, err = c.ZoneOptions(ctx, z); err != nil || got.ZoneTransfer != technitium.PolicyAllow {
+	if got, err = testenv.ZoneOptions(ctx, c, z); err != nil || got.ZoneTransfer != technitium.PolicyAllow {
 		t.Errorf("after a policy there is none of was set, the zone's = %q, %v, want it as it was", got.ZoneTransfer, err)
 	}
 
 	// exported: a zone file, with the record's comment
-	text, err := c.ExportZone(ctx, z)
+	text, err := exportZone(ctx, c, z)
 	if err != nil || !strings.HasPrefix(text, "$ORIGIN "+z+".") || !strings.Contains(text, "SOA") || !strings.Contains(text, "10.4.4.6") || !strings.Contains(text, ";a host") {
 		t.Errorf("ExportZone = %q, %v", text, err)
 	}
-	if _, err := c.ExportZone(ctx, "sdk-no-such-zone.test"); err == nil || !strings.Contains(err.Error(), "No such zone was found") {
+	if _, err := exportZone(ctx, c, "sdk-no-such-zone.test"); err == nil || !strings.Contains(err.Error(), "No such zone was found") {
 		t.Errorf("a zone that is not there, exported = %v", err)
 	}
-	if _, err := c.ZoneOptions(ctx, "sdk-no-such-zone.test"); err == nil || !strings.Contains(err.Error(), "No such zone was found") {
+	if _, err := testenv.ZoneOptions(ctx, c, "sdk-no-such-zone.test"); err == nil || !strings.Contains(err.Error(), "No such zone was found") {
 		t.Errorf("the options of a zone that is not there = %v", err)
 	}
 
 	// a copy a cluster's catalog made says which catalog and how it transfers, and names no primary of its own: where it transfers from is the catalog's to say
 	if world.Topology == testenv.Cluster {
-		copied, err := server(t, world.Second).ZoneOptions(ctx, testenv.ClusterDomain)
+		copied, err := testenv.ZoneOptions(ctx, server(t, world.Second), testenv.ClusterDomain)
 		if err != nil || copied.Type != technitium.ZoneSecondary || copied.Catalog != testenv.ClusterCatalog || copied.PrimaryZoneTransferProtocol == "" || len(copied.PrimaryNameServerAddresses) != 0 || copied.ZoneTransfer != technitium.PolicyDeny || copied.Notify != technitium.NotifyNone {
 			t.Errorf("the options of the cluster's own zone on %s = %+v, %v", world.Second, copied, err)
 		}
@@ -80,16 +81,17 @@ func TestZoneOptionsAndExport(t *testing.T) {
 
 	// every server lists the token these tests are made with, in use just now, and nothing of the token itself
 	for _, name := range world.Names() {
-		sessions, err := server(t, name).Sessions(ctx)
+		listed, err := client.Record(server(t, name).ListSessions(ctx))
 		if err != nil {
 			t.Fatal(err)
 		}
-		i := slices.IndexFunc(sessions, func(s technitium.OpenSession) bool { return s.IsCurrentSession })
+		sessions := listed.Sessions
+		i := slices.IndexFunc(sessions, func(s technitium.UserSessionDetails) bool { return s.IsCurrentSession })
 		if i < 0 || sessions[i].Type != technitium.SessionAPIToken || sessions[i].TokenName == "" || sessions[i].Username != "admin" || sessions[i].LastSeenRemoteAddress == "" {
 			t.Fatalf("%s: Sessions = %+v, want the token that asked among them", name, sessions)
 		}
-		if seen, ok := technitium.ParseTime(sessions[i].LastSeen); !ok || time.Since(seen) > time.Hour || time.Since(seen) < -time.Hour {
-			t.Errorf("%s: the token that asked was last seen at %q", name, sessions[i].LastSeen)
+		if seen := sessions[i].LastSeen; seen.IsZero() || time.Since(seen.Time) > time.Hour || time.Since(seen.Time) < -time.Hour {
+			t.Errorf("%s: the token that asked was last seen at %v", name, seen)
 		}
 	}
 }

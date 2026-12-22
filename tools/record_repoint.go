@@ -72,7 +72,7 @@ func registerRepointTool(r *registry) {
 		}
 
 		zones := newPattern(in.Zone)
-		inv, err := readInventory(ctx, []*servers.Server{srv}, func(z *technitium.Zone) bool { return served(z) && zones.matches(z.Name) })
+		inv, err := readInventory(ctx, []*servers.Server{srv}, func(z *technitium.ZoneInfo) bool { return served(z) && zones.matches(z.Name) })
 		if err != nil {
 			return nil, repointOut{}, err
 		}
@@ -134,7 +134,7 @@ func registerRepointTool(r *registry) {
 			// the old one goes: one name cannot hold an address twice
 			if slices.Contains(out.AlreadyAt, cleanName(h.rec.Name)) {
 				if done.did("removed %s, which already holds %s", recordAt(h.rec), to) {
-					if err := srv.Client.DeleteRecord(ctx, h.zone, h.rec); err != nil {
+					if err := deleteRecord(ctx, srv, h.zone, h.rec); err != nil {
 						return nil, repointOut{}, fmt.Errorf("removing %s: %w (%d changes were made before it: %s)", recordAt(h.rec), err, len(done.said)-1, strings.Join(done.said[:len(done.said)-1], "; "))
 					}
 				}
@@ -142,11 +142,11 @@ func registerRepointTool(r *registry) {
 				continue
 			}
 			if done.did("moved %s %s from %s to %s", h.rec.Type, h.rec.Name, from, to) {
-				if _, err := srv.Client.UpdateRecord(ctx, h.zone, h.rec, want); err != nil {
+				if err := updateRecord(ctx, srv, h.zone, h.rec, want); err != nil {
 					return nil, repointOut{}, fmt.Errorf("moving %s: %w (%d changes were made before it: %s)", recordAt(h.rec), err, len(done.said)-1, strings.Join(done.said[:len(done.said)-1], "; "))
 				}
 			}
-			out.Repointed = append(out.Repointed, repointed{Zone: h.zone, Name: h.rec.Name, Type: h.rec.Type, TTL: h.rec.TTL, Comment: h.rec.Comments})
+			out.Repointed = append(out.Repointed, repointed{Zone: h.zone, Name: h.rec.Name, Type: h.rec.Type, TTL: h.rec.Ttl, Comment: h.rec.Comments})
 		}
 
 		// the PTRs at the old address, each to the new one's name. The server
@@ -164,13 +164,13 @@ func registerRepointTool(r *registry) {
 			for i := range oldPTR.held {
 				old := &oldPTR.held[i]
 				if !slices.ContainsFunc(newPTR.held, func(rec technitium.Record) bool { return sameValue(rec.Target(), old.Target()) }) && done.did("added PTR %s at %s", old.Target(), newPTR.name) {
-					if _, err := srv.Client.AddRecord(ctx, technitium.NewRecord{Zone: newPTR.zone, Name: newPTR.name, Type: "PTR", TTL: old.TTL, Comments: old.Comments, Data: technitium.RData{"ptrName": old.Target()}}); err != nil {
+					if err := addRecord(ctx, srv, technitium.NewRecord{Zone: newPTR.zone, Name: newPTR.name, Type: "PTR", TTL: old.Ttl, Comments: old.Comments, Data: technitium.RData{"ptrName": old.Target()}}); err != nil {
 						return nil, repointOut{}, fmt.Errorf("the records were moved, and adding the PTR at %s failed: %w", newPTR.name, err)
 					}
 				}
 				there := slices.ContainsFunc(still, func(rec technitium.Record) bool { return sameValue(rec.Target(), old.Target()) })
 				if done.did("removed PTR %s at %s", old.Target(), oldPTR.name) && there {
-					if err := srv.Client.DeleteRecord(ctx, oldPTR.zone, old); err != nil {
+					if err := deleteRecord(ctx, srv, oldPTR.zone, old); err != nil {
 						return nil, repointOut{}, fmt.Errorf("the records were moved, and removing the PTR at %s failed: %w", oldPTR.name, err)
 					}
 				}

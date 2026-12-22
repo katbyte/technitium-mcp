@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // account is one account as a canned server gives it whole.
@@ -279,7 +279,8 @@ func TestAccess(t *testing.T) {
 		t.Errorf("a dry run on a zone = %v", dry)
 	}
 	suite.Call(t, "access_set", map[string]any{"server": "dock", "zone": "example.com", "remove_users": []string{"kt"}})
-	if asked = p.dock.Last("zones/permissions/set"); asked.Params.Get("zone") != "example.com" || !asked.Params.Has("userPermissions") || asked.Params.Get("userPermissions") != "" {
+	// an empty table is one blank row, which the server passes over
+	if asked = p.dock.Last("zones/permissions/set"); asked.Params.Get("zone") != "example.com" || asked.Params.Get("userPermissions") != "|||" {
 		t.Errorf("a zone's permissions were set with %v", asked.Params)
 	}
 

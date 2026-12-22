@@ -1,0 +1,199 @@
+{
+  "Name": "BlockedZones",
+  "Tag": "BlockedZones",
+  "Operations": [
+    {
+      "Name": "BlockZone",
+      "OperationId": "BlockZone",
+      "Method": "POST",
+      "Path": "/api/blocked/add",
+      "Description": "Block Zone",
+      "Options": [
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Form",
+          "Description": "The domain name for the zone to be added.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteBlockedZone",
+      "OperationId": "DeleteBlockedZone",
+      "Method": "POST",
+      "Path": "/api/blocked/delete",
+      "Description": "Delete Blocked Zone",
+      "Options": [
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Form",
+          "Description": "The domain name for the zone to be deleted.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ExportBlockedZones",
+      "OperationId": "ExportBlockedZones",
+      "Method": "GET",
+      "Path": "/api/blocked/export",
+      "Description": "Export Blocked Zones",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/octet-stream",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "FlushBlockedZone",
+      "OperationId": "FlushBlockedZone",
+      "Method": "POST",
+      "Path": "/api/blocked/flush",
+      "Description": "Flush Blocked Zone",
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ImportBlockedZones",
+      "OperationId": "ImportBlockedZones",
+      "Method": "POST",
+      "Path": "/api/blocked/import",
+      "Description": "Import Blocked Zones",
+      "Options": [
+        {
+          "Name": "blockedZones",
+          "Field": "BlockedZones",
+          "In": "Form",
+          "Description": "A list of comma separated domain names that are to be imported.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListBlockedZones",
+      "OperationId": "ListBlockedZones",
+      "Method": "GET",
+      "Path": "/api/blocked/list",
+      "Description": "List Blocked Zones",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "domain",
+          "Field": "Domain",
+          "In": "Query",
+          "Description": "The domain name to list records. If not passed, the domain is set to empty string which corresponds to the zone root.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "direction",
+          "Field": "Direction",
+          "In": "Query",
+          "Description": "Allows specifying the direction of browsing the zone. Valid values are [`up`, `down`] and the default value is `down` when parameter is missing. This option allows the server to skip empty labels in the domain name when browsing up or down.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListBlockedZonesAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "ListBlockedZonesAnswer",
+      "Fields": [
+        {
+          "Name": "Domain",
+          "JsonName": "domain",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DomainIdn",
+          "JsonName": "domainIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Records",
+          "JsonName": "records",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "Record"
+            }
+          }
+        },
+        {
+          "Name": "Zones",
+          "JsonName": "zones",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        }
+      ]
+    }
+  ]
+}

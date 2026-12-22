@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // foundLines is every row record_find gave as one line: zone, name, type,
@@ -35,7 +35,7 @@ func findPair(t *testing.T) *pair {
 	t.Helper()
 
 	p := newPair(t)
-	p.dock.Answer("zones/list", `{"zones":[{"name":"example.com","type":"Primary","soaSerial":7},{"name":"van.example.com","type":"Primary","soaSerial":3},{"name":"0.0.10.in-addr.arpa","type":"Primary","soaSerial":2},{"name":"localhost","type":"Primary","internal":true,"soaSerial":1}]}`)
+	p.dock.Answer("zones/list", `{"zones":[{"name":"example.com","type":"Primary","soaSerial":7},{"name":"van.example.com","type":"Primary","soaSerial":3},{"name":"0.0.10.in-addr.arpa","type":"Primary","soaSerial":2}]}`)
 	p.rpi.Answer("zones/list", `{"zones":[{"name":"example.com","type":"Primary","soaSerial":7}]}`)
 	p.dock.AnswerWhen("zones/records/get", "zone", "example.com", `{"zone":{"name":"example.com"},"records":[
 		{"name":"example.com","type":"NS","ttl":14400,"rData":{"nameServer":"dock.van.example.com"}},
@@ -185,7 +185,7 @@ func TestRecordFindBySearch(t *testing.T) {
 		}
 	}
 
-	// the servers' own zones are not searched, and each zone is read once
+	// each zone is read once
 	before := len(p.dock.Requests("zones/records/get"))
 	suite.Call(t, "record_find", map[string]any{"name": "emby"})
 	if n := len(p.dock.Requests("zones/records/get")) - before; n != 3 {

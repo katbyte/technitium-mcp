@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // zonePair is setupPair with what the changes to a zone answer.
@@ -182,8 +182,8 @@ func TestZoneEdit(t *testing.T) {
 		t.Errorf("before = %v, after = %v", before, after)
 	}
 	asked := p.dock.Last("zones/options/set")
-	for param, value := range map[string]string{"zone": "example.com", "zoneTransfer": "AllowOnlyZoneNameServers", "zoneTransferNetworkACL": "false", "notify": "SpecifiedNameServers", "notifyNameServers": "10.0.0.3"} {
-		if asked.Params.Get(param) != value {
+	for param, value := range map[string]string{"zone": "example.com", "zoneTransfer": "AllowOnlyZoneNameServers", "zoneTransferNetworkACL": "", "notify": "SpecifiedNameServers", "notifyNameServers": "10.0.0.3"} {
+		if !asked.Params.Has(param) || asked.Params.Get(param) != value {
 			t.Errorf("the options were set with %s=%q, want %q", param, asked.Params.Get(param), value)
 		}
 	}
@@ -295,7 +295,7 @@ func TestZoneEditKeysAndCopies(t *testing.T) {
 	})
 	out := suite.Call(t, "zone_edit", map[string]any{"server": "dock", "zone": "example.com", "transfer_keys": []string{}, "update_keys": []map[string]any{{"key": "dhcp.example", "name": "*.example.com", "types": []string{"A", "AAAA", "PTR"}}, {"key": "acme.example", "name": "_acme-challenge.example.com", "types": []string{"TXT"}}}, "serial_by_date": true})
 	asked := p.dock.Last("zones/options/set")
-	if asked.Params.Get("zoneTransferTsigKeyNames") != "false" || asked.Params.Get("updateSecurityPolicies") != "dhcp.example|*.example.com|A,AAAA,PTR|acme.example|_acme-challenge.example.com|TXT" || len(asked.Params) != 3 {
+	if !asked.Params.Has("zoneTransferTsigKeyNames") || asked.Params.Get("zoneTransferTsigKeyNames") != "" || asked.Params.Get("updateSecurityPolicies") != "dhcp.example|*.example.com|A,AAAA,PTR|acme.example|_acme-challenge.example.com|TXT" || len(asked.Params) != 3 {
 		t.Errorf("the keys were set with %v", asked.Params)
 	}
 	if soa := p.dock.Last("zones/records/update"); soa.Params.Get("useSerialDateScheme") != "true" || soa.Params.Get("primaryNameServer") != "dock" {

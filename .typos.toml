@@ -20,6 +20,7 @@ extend-exclude = [
   "**/go.mod", # commit hashes in pinned versions
   "**/go.sum",
   "api-defs/technitium-apidocs-*.md", # the server's own API document, kept as its authors wrote it
+  "api-defs/technitium-source-*/", # the server's own source, kept as its authors wrote it
 ]
 
 [default]
@@ -35,3 +36,5 @@ extend-ignore-re = [
 # linter names
 decorder = "decorder"
 importas = "importas"
+# a DS record's digest type, GOST R 34.11-94
+GOST = "GOST"

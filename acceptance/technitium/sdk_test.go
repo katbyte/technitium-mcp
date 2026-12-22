@@ -3,6 +3,7 @@
 package technitium_test
 
 import (
+	"context"
 	"errors"
 	"go/ast"
 	"go/parser"
@@ -15,9 +16,58 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
+
+// sessionOf is what a server says of the token that asks, with what it says of itself.
+func sessionOf(ctx context.Context, c *technitium.Client) (technitium.GetSessionInfoAnswer, error) {
+	got, err := client.Record(c.GetSessionInfo(ctx))
+	if err == nil && got.Info == nil {
+		err = errors.New("the server said ok and nothing of itself")
+	}
+
+	return got, err
+}
+
+// addRecord adds a record and gives it back as the server wrote it.
+func addRecord(ctx context.Context, c *technitium.Client, record technitium.NewRecord) (*technitium.Record, error) {
+	options, err := record.Options()
+	if err != nil {
+		return nil, err
+	}
+	got, err := client.Record(c.AddRecord(ctx, options))
+	if err == nil && got.AddedRecord == nil {
+		err = errors.New("the server said ok and did not say what it added")
+	}
+
+	return got.AddedRecord, err
+}
+
+// zoneRecords is a zone with every record it holds.
+func zoneRecords(ctx context.Context, c *technitium.Client, zone string) (technitium.GetRecordsAnswer, error) {
+	return client.Record(c.GetRecords(ctx, technitium.GetRecordsOptions{Domain: zone, Zone: zone, ListZone: new(true)}))
+}
+
+// recordsAt is the records at one name, with the zone that holds them: zone "" is the closest the server holds.
+func recordsAt(ctx context.Context, c *technitium.Client, name, zone string) (technitium.GetRecordsAnswer, error) {
+	return client.Record(c.GetRecords(ctx, technitium.GetRecordsOptions{Domain: name, Zone: zone}))
+}
+
+// zonesNamed are the zones a server holds, of a pattern for the whole name and of a type when they are given.
+func zonesNamed(ctx context.Context, c *technitium.Client, pattern, zoneType string) ([]technitium.ZoneInfo, error) {
+	listed, err := client.Record(c.ListZones(ctx, technitium.ListZonesOptions{FilterName: pattern, FilterType: zoneType}))
+
+	return listed.Zones, err
+}
+
+// dropCached takes a name and what is under it out of a server's cache.
+func dropCached(ctx context.Context, c *technitium.Client, name string) error {
+	_, err := c.DeleteCachedZone(ctx, technitium.DeleteCachedZoneOptions{Domain: name})
+
+	return err
+}
 
 // A server says who it is with no token, and what the token is with one.
 func TestStatusAndSession(t *testing.T) {
@@ -28,7 +78,7 @@ func TestStatusAndSession(t *testing.T) {
 		c := server(t, name)
 		domain := world.Domain(name)
 
-		status, err := c.Status(t.Context())
+		status, err := client.Record(c.Status(t.Context()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -38,19 +88,19 @@ func TestStatusAndSession(t *testing.T) {
 			t.Errorf("%s: Status = %+v, want it to call itself %s", name, status, domain)
 		}
 
-		session, err := c.Session(t.Context())
+		session, err := sessionOf(t.Context(), c)
 		if err != nil {
 			t.Fatal(err)
 		}
 		info := session.Info
-		if session.Username != "admin" || session.TokenName == "" || info.Domain != domain || info.Version == "" || info.DefaultRecordTTL == 0 {
-			t.Errorf("%s: Session = %+v", name, session)
+		if session.Username != "admin" || session.TokenName == "" || info.DnsServerDomain != domain || info.Version == "" || info.DefaultRecordTtl == 0 {
+			t.Errorf("%s: GetSessionInfo = %+v", name, session)
 		}
 		if clustered := world.Topology == testenv.Cluster; info.ClusterInitialized != clustered || (clustered && info.ClusterDomain != testenv.ClusterDomain) || (!clustered && info.ClusterDomain != "") {
 			t.Errorf("%s: the session says clustered %v in %q, in the %s topology", name, info.ClusterInitialized, info.ClusterDomain, world.Topology)
 		}
-		if started, ok := info.Started(); !ok || time.Since(started) < 0 || time.Since(started) > 24*time.Hour {
-			t.Errorf("%s: started %v (%v), want a time in the last day", name, started, ok)
+		if started := info.Uptimestamp; started.IsZero() || time.Since(started.Time) < 0 || time.Since(started.Time) > 24*time.Hour {
+			t.Errorf("%s: started %v, want a time in the last day", name, started)
 		}
 		// an administrator may do everything, in every section the server has
 		if len(info.Permissions) < 10 {
@@ -70,11 +120,11 @@ func TestCheckForUpdate(t *testing.T) {
 	t.Parallel()
 
 	c := first(t)
-	update, err := c.CheckForUpdate(t.Context())
+	update, err := client.Record(c.CheckForUpdate(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	session, err := c.Session(t.Context())
+	session, err := sessionOf(t.Context(), c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,13 +138,9 @@ func TestCheckForUpdate(t *testing.T) {
 func TestARefusedToken(t *testing.T) {
 	t.Parallel()
 
-	good := first(t)
-	bad, err := technitium.New(good.BaseURL(), "not-a-token")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := bad.Zones(t.Context(), technitium.ZoneFilter{}); !technitium.IsInvalidToken(err) {
-		t.Errorf("Zones with a made-up token = %v, want the token refused", err)
+	bad := first(t).WithToken("not-a-token")
+	if _, err := bad.ListZones(t.Context()); !technitium.IsInvalidToken(err) {
+		t.Errorf("ListZones with a made-up token = %v, want the token refused", err)
 	}
 	// who the server is needs no token
 	if _, err := bad.Status(t.Context()); err != nil {
@@ -111,7 +157,7 @@ func TestZones(t *testing.T) {
 	zone(t, c, "sdk-zones.test")
 	zone(t, c, "other.sdk-zones.test")
 
-	find := func(zones []technitium.Zone, name string) *technitium.Zone {
+	find := func(zones []technitium.ZoneInfo, name string) *technitium.ZoneInfo {
 		for i := range zones {
 			if zones[i].Name == name {
 				return &zones[i]
@@ -121,7 +167,7 @@ func TestZones(t *testing.T) {
 		return nil
 	}
 
-	all, err := c.Zones(t.Context(), technitium.ZoneFilter{})
+	all, err := testenv.Zones(t.Context(), c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,22 +175,22 @@ func TestZones(t *testing.T) {
 	if made == nil {
 		t.Fatalf("the zone just made is not listed: %+v", all)
 	}
-	if made.Type != technitium.ZonePrimary || made.Disabled || made.Internal || made.Signed() || made.SOASerial == 0 || made.Catalog != "" {
+	if made.Type != technitium.ZonePrimary || made.Disabled || made.Signed() || made.SoaSerial == 0 || made.Catalog != "" {
 		t.Errorf("the zone = %+v", made)
 	}
-	if modified, ok := made.Modified(); !ok || time.Since(modified) > time.Hour {
-		t.Errorf("the zone was last modified %v (%v), want just now", modified, ok)
+	if made.LastModified.IsZero() || time.Since(made.LastModified.Time) > time.Hour {
+		t.Errorf("the zone was last modified %v, want just now", made.LastModified)
 	}
 
 	// the server's own filter: a pattern for the whole name, and a type
-	sub, err := c.Zones(t.Context(), technitium.ZoneFilter{Name: "*.sdk-zones.test"})
+	sub, err := zonesNamed(t.Context(), c, "*.sdk-zones.test", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if find(sub, "other.sdk-zones.test") == nil || find(sub, "sdk-zones.test") != nil {
 		t.Errorf("filtered by *.sdk-zones.test = %+v", sub)
 	}
-	secondaries, err := c.Zones(t.Context(), technitium.ZoneFilter{Type: technitium.ZoneSecondary})
+	secondaries, err := zonesNamed(t.Context(), c, "", technitium.ZoneSecondary)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,26 +198,51 @@ func TestZones(t *testing.T) {
 		t.Errorf("a primary is listed among the secondaries: %+v", secondaries)
 	}
 
+	// a page of one zone at a time comes to the whole list, and a walk that stops asks for no more pages; the list is of this test's zones alone,
+	// since a zone made or deleted by a test beside it moves every zone after it to another page
+	paged, err := c.ListZonesComplete(t.Context(), technitium.ListZonesOptions{ZonesPerPage: new(1), FilterName: "*sdk-zones.test"})
+	if err != nil || len(paged.Items) != 2 || find(paged.Items, "sdk-zones.test") == nil || find(paged.Items, "other.sdk-zones.test") == nil {
+		t.Errorf("ListZonesComplete a zone at a time = %d zones, %v", len(paged.Items), err)
+	}
+	walked := 0
+	for _, err := range c.ListZonesEach(t.Context(), technitium.ListZonesOptions{ZonesPerPage: new(1)}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		walked++
+		if walked == 2 {
+			break
+		}
+	}
+	if walked != 2 {
+		t.Errorf("ListZonesEach stopped after two zones at %d", walked)
+	}
+
 	// an address makes the reverse zone for it, under the name the server gives
-	_ = c.DeleteZone(t.Context(), "7.168.192.in-addr.arpa")
-	name, err := c.CreateZone(t.Context(), technitium.NewZone{Name: "192.168.7.0/24", Type: technitium.ZonePrimary})
+	_ = testenv.DeleteZone(t.Context(), c, "7.168.192.in-addr.arpa")
+	options, err := technitium.NewZone{Name: "192.168.7.0/24", Type: technitium.ZonePrimary}.Options()
 	if err != nil {
 		t.Fatal(err)
 	}
+	reverse, err := client.Record(c.CreateZone(t.Context(), options))
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := reverse.Domain
 	if name != "7.168.192.in-addr.arpa" {
 		t.Errorf("the reverse zone for 192.168.7.0/24 is named %q", name)
 	}
-	if err := c.DeleteZone(t.Context(), name); err != nil {
+	if err := testenv.DeleteZone(t.Context(), c, name); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.DeleteZone(t.Context(), name); err == nil {
+	if err := testenv.DeleteZone(t.Context(), c, name); err == nil {
 		t.Error("a zone that is gone was deleted again without a word")
 	}
 
 	// a zone made twice is refused in the server's words
-	if _, err := c.CreateZone(t.Context(), technitium.NewZone{Name: "sdk-zones.test", Type: technitium.ZonePrimary}); err == nil {
+	if err := testenv.CreateZone(t.Context(), c, technitium.NewZone{Name: "sdk-zones.test", Type: technitium.ZonePrimary}); err == nil {
 		t.Error("a zone that exists was made again")
-	} else if _, ok := errors.AsType[*technitium.APIError](err); !ok {
+	} else if _, ok := errors.AsType[*client.OutcomeError](err); !ok {
 		t.Errorf("making a zone twice = %v, want the server's refusal", err)
 	}
 }
@@ -202,22 +273,22 @@ func TestRecords(t *testing.T) {
 		{z, "CAA", "0 issue letsencrypt.org", "", technitium.RData{"flags": 0, "tag": "issue", "value": "letsencrypt.org"}},
 	}
 	for _, w := range want {
-		added, err := c.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: w.name, Type: w.recordType, TTL: 300, Comments: "made by the SDK suite", Data: w.data})
+		added, err := addRecord(t.Context(), c, technitium.NewRecord{Zone: z, Name: w.name, Type: w.recordType, TTL: 300, Comments: "made by the SDK suite", Data: w.data})
 		if err != nil {
 			t.Errorf("adding the %s: %v", w.recordType, err)
 
 			continue
 		}
-		if added.Name != w.name || added.Type != w.recordType || added.TTL != 300 || added.Comments != "made by the SDK suite" || added.Value() != w.value || added.Target() != w.target || added.Disabled {
+		if added.Name != w.name || added.Type != w.recordType || added.Ttl != 300 || added.Comments != "made by the SDK suite" || added.Value() != w.value || added.Target() != w.target || added.Disabled {
 			t.Errorf("the %s as added = %+v (value %q, target %q), want value %q and target %q", w.recordType, added, added.Value(), added.Target(), w.value, w.target)
 		}
 	}
 
-	whole, err := c.ZoneRecords(t.Context(), z)
+	whole, err := zoneRecords(t.Context(), c, z)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if whole.Zone.Name != z || whole.Zone.Type != technitium.ZonePrimary {
+	if whole.Zone == nil || whole.Zone.Name != z || whole.Zone.Type != technitium.ZonePrimary {
 		t.Errorf("the zone read with its records = %+v", whole.Zone)
 	}
 	find := func(name, recordType string) *technitium.Record {
@@ -243,14 +314,14 @@ func TestRecords(t *testing.T) {
 
 			continue
 		}
-		if rec.Value() != w.value || rec.TTL != 300 {
-			t.Errorf("the %s read back = %q with ttl %d, want %q with 300", w.recordType, rec.Value(), rec.TTL, w.value)
+		if rec.Value() != w.value || rec.Ttl != 300 {
+			t.Errorf("the %s read back = %q with ttl %d, want %q with 300", w.recordType, rec.Value(), rec.Ttl, w.value)
 		}
-		if _, ok := rec.Modified(); !ok {
-			t.Errorf("the %s has no modified time: %q", w.recordType, rec.LastModified)
+		if rec.LastModified.IsZero() {
+			t.Errorf("the %s has no modified time", w.recordType)
 		}
-		if used, ok := rec.Used(); ok {
-			t.Errorf("the %s, never asked for, was last used %v", w.recordType, used)
+		if !rec.LastUsedOn.IsZero() {
+			t.Errorf("the %s, never asked for, was last used %v", w.recordType, rec.LastUsedOn)
 		}
 	}
 	if a := find("a."+z, "A"); a != nil {
@@ -261,7 +332,7 @@ func TestRecords(t *testing.T) {
 
 	// one name's records, with the zone named and with it left to the server
 	for _, zoneArg := range []string{z, ""} {
-		here, readErr := c.RecordsAt(t.Context(), "a."+z, zoneArg)
+		here, readErr := recordsAt(t.Context(), c, "a."+z, zoneArg)
 		if readErr != nil {
 			t.Fatal(readErr)
 		}
@@ -270,44 +341,44 @@ func TestRecords(t *testing.T) {
 			types = append(types, here.Records[i].Type)
 		}
 		slices.Sort(types)
-		if !slices.Equal(types, []string{"A", "AAAA"}) || here.Zone.Name != z {
-			t.Errorf("the records at a.%s (zone %q) = %v in %s", z, zoneArg, types, here.Zone.Name)
+		if !slices.Equal(types, []string{"A", "AAAA"}) || here.Zone == nil || here.Zone.Name != z {
+			t.Errorf("the records at a.%s (zone %q) = %v in %+v", z, zoneArg, types, here.Zone)
 		}
 	}
 
 	// the server's own rules come back in its words
-	if _, err := c.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "a." + z, Type: "CNAME", Data: technitium.RData{"cname": "x." + z}}); err == nil || !strings.Contains(err.Error(), "CNAME") {
+	if err := testenv.AddRecord(t.Context(), c, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "CNAME", Data: technitium.RData{"cname": "x." + z}}); err == nil || !strings.Contains(err.Error(), "CNAME") {
 		t.Errorf("a CNAME beside an A = %v, want the server's refusal", err)
 	}
 
 	// overwrite replaces what was there, where the default adds beside it
-	if _, err := c.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.0.0.5"}}); err != nil {
+	if err := testenv.AddRecord(t.Context(), c, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.0.0.5"}}); err != nil {
 		t.Fatal(err)
 	}
-	at, err := c.RecordsAt(t.Context(), "a."+z, z)
+	at, err := recordsAt(t.Context(), c, "a."+z, z)
 	if err != nil || countA(at.Records) != 2 {
 		t.Fatalf("a second A added beside the first: %d A records, %v", countA(at.Records), err)
 	}
-	if _, err := c.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Overwrite: true, Data: technitium.RData{"ipAddress": "10.0.0.6"}}); err != nil {
+	if err := testenv.AddRecord(t.Context(), c, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Overwrite: true, Data: technitium.RData{"ipAddress": "10.0.0.6"}}); err != nil {
 		t.Fatal(err)
 	}
-	at, err = c.RecordsAt(t.Context(), "a."+z, z)
+	at, err = recordsAt(t.Context(), c, "a."+z, z)
 	if err != nil || countA(at.Records) != 1 {
 		t.Fatalf("an A written over the others: %d A records, %v", countA(at.Records), err)
 	}
 	// with no TTL given, the server's default for the type
-	session, err := c.Session(t.Context())
+	session, err := sessionOf(t.Context(), c)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i := range at.Records {
-		if at.Records[i].Type == "A" && (at.Records[i].Value() != "10.0.0.6" || at.Records[i].TTL != session.Info.DefaultRecordTTL) {
-			t.Errorf("the A written over = %q with ttl %d, want 10.0.0.6 with the server's default %d", at.Records[i].Value(), at.Records[i].TTL, session.Info.DefaultRecordTTL)
+		if at.Records[i].Type == "A" && (at.Records[i].Value() != "10.0.0.6" || at.Records[i].Ttl != session.Info.DefaultRecordTtl) {
+			t.Errorf("the A written over = %q with ttl %d, want 10.0.0.6 with the server's default %d", at.Records[i].Value(), at.Records[i].Ttl, session.Info.DefaultRecordTtl)
 		}
 	}
 
 	// every record comes out again, each by what the server read back
-	whole, err = c.ZoneRecords(t.Context(), z)
+	whole, err = zoneRecords(t.Context(), c, z)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,11 +387,11 @@ func TestRecords(t *testing.T) {
 		if rec.Name == z && (rec.Type == "SOA" || rec.Type == "NS") {
 			continue
 		}
-		if err := c.DeleteRecord(t.Context(), z, rec); err != nil {
+		if err := deleteRecord(t.Context(), c, z, rec, false); err != nil {
 			t.Errorf("deleting the %s at %s: %v", rec.Type, rec.Name, err)
 		}
 	}
-	left, err := c.ZoneRecords(t.Context(), z)
+	left, err := zoneRecords(t.Context(), c, z)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -355,30 +426,30 @@ func TestResolve(t *testing.T) {
 		{Zone: z, Name: "emby." + z, Type: "A", TTL: 300, Data: technitium.RData{"ipAddress": "10.0.0.4"}},
 		{Zone: z, Name: "m." + z, Type: "CNAME", Data: technitium.RData{"cname": "emby." + z}},
 	} {
-		if _, err := c.AddRecord(t.Context(), rec); err != nil {
+		if err := testenv.AddRecord(t.Context(), c, rec); err != nil {
 			t.Fatal(err)
 		}
 	}
 
 	for _, via := range []string{"", technitium.ResolveThisServer, world.Address(world.First)} {
-		got, err := c.Resolve(t.Context(), technitium.ResolveQuery{Name: "m." + z, Via: via})
+		got, err := resolve(t.Context(), c, technitium.ResolveQuery{Name: "m." + z, Via: via})
 		if err != nil {
 			t.Fatalf("asked of %q: %v", via, err)
 		}
-		if got.RCode != "NoError" || !got.Authoritative || len(got.Answer) != 2 || got.Metadata.NameServer == "" || got.Metadata.RoundTripTime == "" {
-			t.Fatalf("asked of %q: Resolve = %+v", via, got)
+		if meta := got.Meta(); got.RCODE != "NoError" || !got.AuthoritativeAnswer || len(got.Answer) != 2 || meta.NameServer == "" || meta.RoundTripTime == "" {
+			t.Fatalf("asked of %q: ResolveQuery = %+v", via, got)
 		}
 		alias, address := &got.Answer[0], &got.Answer[1]
-		if alias.Name != "m."+z || alias.Type != "CNAME" || alias.Target() != "emby."+z || alias.TTL() == 0 {
+		if alias.Name != "m."+z || alias.Type != "CNAME" || alias.Target() != "emby."+z || alias.Seconds() == 0 {
 			t.Errorf("asked of %q: the CNAME = %+v", via, alias)
 		}
-		if addr, ok := address.Address(); !ok || addr.String() != "10.0.0.4" || address.Name != "emby."+z || address.TTL() != 300 || address.Value() != "10.0.0.4" {
+		if addr, ok := address.Address(); !ok || addr.String() != "10.0.0.4" || address.Name != "emby."+z || address.Seconds() != 300 || address.Value() != "10.0.0.4" {
 			t.Errorf("asked of %q: the address = %+v", via, address)
 		}
 	}
 
-	missing, err := c.Resolve(t.Context(), technitium.ResolveQuery{Name: "nope." + z})
-	if err != nil || missing.RCode != "NxDomain" || !missing.Authoritative || len(missing.Answer) != 0 {
+	missing, err := resolve(t.Context(), c, technitium.ResolveQuery{Name: "nope." + z})
+	if err != nil || missing.RCODE != "NxDomain" || !missing.AuthoritativeAnswer || len(missing.Answer) != 0 {
 		t.Errorf("a name that is not there = %+v, %v", missing, err)
 	}
 	// the zone's SOA comes with it, in the layout the client reads
@@ -386,8 +457,8 @@ func TestResolve(t *testing.T) {
 		t.Errorf("the authority of a name that is not there = %+v", missing.Authority)
 	}
 
-	none, err := c.Resolve(t.Context(), technitium.ResolveQuery{Name: "emby." + z, Type: "TXT"})
-	if err != nil || none.RCode != "NoError" || len(none.Answer) != 0 {
+	none, err := resolve(t.Context(), c, technitium.ResolveQuery{Name: "emby." + z, Type: "TXT"})
+	if err != nil || none.RCODE != "NoError" || len(none.Answer) != 0 {
 		t.Errorf("a type the name has no record of = %+v, %v", none, err)
 	}
 
@@ -399,7 +470,7 @@ func TestResolve(t *testing.T) {
 		{Zone: z, Name: "emby." + z, Type: "AAAA", Data: technitium.RData{"ipAddress": "fd00::4"}},
 		{Zone: z, Name: z, Type: "CAA", Data: technitium.RData{"flags": 0, "tag": "issue", "value": "letsencrypt.org"}},
 	} {
-		if _, err := c.AddRecord(t.Context(), rec); err != nil {
+		if err := testenv.AddRecord(t.Context(), c, rec); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -411,7 +482,7 @@ func TestResolve(t *testing.T) {
 		{z, "CAA", "0 issue letsencrypt.org", ""},
 		{z, "NS", world.Domain(world.First), world.Domain(world.First)},
 	} {
-		got, err := c.Resolve(t.Context(), technitium.ResolveQuery{Name: tc.name, Type: tc.recordType})
+		got, err := resolve(t.Context(), c, technitium.ResolveQuery{Name: tc.name, Type: tc.recordType})
 		if err != nil || len(got.Answer) != 1 {
 			t.Errorf("the %s of %s = %+v, %v", tc.recordType, tc.name, got, err)
 
@@ -423,7 +494,7 @@ func TestResolve(t *testing.T) {
 	}
 
 	// a name server that is not there is the server's own error, in its words
-	if _, err := c.Resolve(t.Context(), technitium.ResolveQuery{Name: "m." + z, Type: "NOPE"}); err == nil {
+	if _, err := resolve(t.Context(), c, technitium.ResolveQuery{Name: "m." + z, Type: "NOPE"}); err == nil {
 		t.Error("a type that is none was resolved")
 	}
 }
@@ -441,11 +512,11 @@ func TestUpdateRecord(t *testing.T) {
 	zone(t, c, reverse)
 
 	// added with its PTR, and a time to delete itself after
-	added, err := c.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", TTL: 300, Comments: "kept", ExpiryTTL: 86400, PTR: true, Data: technitium.RData{"ipAddress": "10.7.6.4"}})
-	if err != nil || added.ExpiryTTL != 86400 {
+	added, err := addRecord(t.Context(), c, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", TTL: 300, Comments: "kept", ExpiryTTL: 86400, PTR: true, Data: technitium.RData{"ipAddress": "10.7.6.4"}})
+	if err != nil || added.ExpiryTtl != 86400 {
 		t.Fatalf("AddRecord = %+v, %v", added, err)
 	}
-	ptr, err := c.RecordsAt(t.Context(), "4."+reverse, reverse)
+	ptr, err := recordsAt(t.Context(), c, "4."+reverse, reverse)
 	if err != nil || len(ptr.Records) != 1 || ptr.Records[0].Target() != "a."+z {
 		t.Fatalf("the PTR the server was asked to add = %+v, %v", ptr, err)
 	}
@@ -453,30 +524,30 @@ func TestUpdateRecord(t *testing.T) {
 	// its value alone changed: the TTL, the comment and the expiry are what they were
 	want := technitium.UpdateOf(added)
 	want.Data["ipAddress"] = "10.7.6.5"
-	updated, err := c.UpdateRecord(t.Context(), z, added, want)
-	if err != nil {
-		t.Fatal(err)
+	updated, err := updateRecord(t.Context(), c, z, added, want)
+	if err != nil || updated == nil {
+		t.Fatalf("UpdateRecord = %+v, %v", updated, err)
 	}
-	if updated.Value() != "10.7.6.5" || updated.TTL != 300 || updated.Comments != "kept" || updated.ExpiryTTL != 86400 || updated.Disabled {
+	if updated.Value() != "10.7.6.5" || updated.Ttl != 300 || updated.Comments != "kept" || updated.ExpiryTtl != 86400 || updated.Disabled {
 		t.Errorf("after a change of value = %+v", updated)
 	}
 
 	// disabled, renamed and given another TTL and comment at once
 	want = technitium.UpdateOf(updated)
 	want.Name, want.TTL, want.Comments, want.Disabled, want.ExpiryTTL = "b."+z, 600, "moved", true, 0
-	moved, err := c.UpdateRecord(t.Context(), z, updated, want)
-	if err != nil {
-		t.Fatal(err)
+	moved, err := updateRecord(t.Context(), c, z, updated, want)
+	if err != nil || moved == nil {
+		t.Fatalf("UpdateRecord = %+v, %v", moved, err)
 	}
-	if moved.Name != "b."+z || moved.TTL != 600 || moved.Comments != "moved" || !moved.Disabled || moved.ExpiryTTL != 0 || moved.Value() != "10.7.6.5" {
+	if moved.Name != "b."+z || moved.Ttl != 600 || moved.Comments != "moved" || !moved.Disabled || moved.ExpiryTtl != 0 || moved.Value() != "10.7.6.5" {
 		t.Errorf("after a rename = %+v", moved)
 	}
-	if at, err := c.RecordsAt(t.Context(), "b."+z, z); err != nil || len(at.Records) != 1 || !at.Records[0].Disabled {
+	if at, err := recordsAt(t.Context(), c, "b."+z, z); err != nil || len(at.Records) != 1 || !at.Records[0].Disabled {
 		t.Errorf("the record read back under its new name = %+v, %v", at, err)
 	}
 
 	// a record that is not there is refused
-	if _, err := c.UpdateRecord(t.Context(), z, &technitium.Record{Name: "nope." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.7.6.9"}}, technitium.RecordUpdate{TTL: 60, Data: technitium.RData{"ipAddress": "10.7.6.8"}}); err == nil {
+	if _, err := updateRecord(t.Context(), c, z, &technitium.Record{Name: "nope." + z, Type: "A", RData: &technitium.RecordRData{IpAddress: "10.7.6.9"}}, technitium.RecordUpdate{TTL: 60, Data: technitium.RData{"ipAddress": "10.7.6.8"}}); err == nil {
 		t.Error("a record that is not there was updated")
 	}
 
@@ -504,7 +575,7 @@ func TestUpdateRecord(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		rec, err := c.AddRecord(t.Context(), technitium.NewRecord{Zone: zoneOf, Name: tc.name, Type: tc.recordType, TTL: 120, Comments: "kept", Data: before})
+		rec, err := addRecord(t.Context(), c, technitium.NewRecord{Zone: zoneOf, Name: tc.name, Type: tc.recordType, TTL: 120, Comments: "kept", Data: before})
 		if err != nil {
 			t.Errorf("adding the %s: %v", tc.recordType, err)
 
@@ -514,14 +585,14 @@ func TestUpdateRecord(t *testing.T) {
 		if change.Data, err = technitium.ParseValue(tc.recordType, tc.after); err != nil {
 			t.Fatal(err)
 		}
-		got, err := c.UpdateRecord(t.Context(), zoneOf, rec, change)
-		if err != nil {
-			t.Errorf("updating the %s: %v", tc.recordType, err)
+		got, err := updateRecord(t.Context(), c, zoneOf, rec, change)
+		if err != nil || got == nil {
+			t.Errorf("updating the %s: %+v, %v", tc.recordType, got, err)
 
 			continue
 		}
-		if got.Value() != tc.after || got.TTL != 120 || got.Comments != "kept" {
-			t.Errorf("the %s changed to %q reads back as %q with ttl %d and comment %q", tc.recordType, tc.after, got.Value(), got.TTL, got.Comments)
+		if got.Value() != tc.after || got.Ttl != 120 || got.Comments != "kept" {
+			t.Errorf("the %s changed to %q reads back as %q with ttl %d and comment %q", tc.recordType, tc.after, got.Value(), got.Ttl, got.Comments)
 		}
 	}
 }
@@ -541,7 +612,7 @@ func TestWhatAWriteDoesToTheRecordsBesideIt(t *testing.T) {
 
 	at := func() map[string]technitium.Record {
 		t.Helper()
-		read, err := c.RecordsAt(t.Context(), "s."+z, z)
+		read, err := recordsAt(t.Context(), c, "s."+z, z)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -554,7 +625,7 @@ func TestWhatAWriteDoesToTheRecordsBesideIt(t *testing.T) {
 	}
 	add := func(address string, ttl int, comment string) {
 		t.Helper()
-		if _, err := c.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "s." + z, Type: "A", TTL: ttl, Comments: comment, PTR: address == "10.7.5.1", Data: technitium.RData{"ipAddress": address}}); err != nil {
+		if err := testenv.AddRecord(t.Context(), c, technitium.NewRecord{Zone: z, Name: "s." + z, Type: "A", TTL: ttl, Comments: comment, PTR: address == "10.7.5.1", Data: technitium.RData{"ipAddress": address}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -562,24 +633,24 @@ func TestWhatAWriteDoesToTheRecordsBesideIt(t *testing.T) {
 	// added at the TTL the others have, a record leaves them as they are
 	add("10.7.5.1", 300, "one")
 	add("10.7.5.2", 300, "two")
-	if got := at(); got["10.7.5.1"].Comments != "one" || got["10.7.5.1"].TTL != 300 {
+	if got := at(); got["10.7.5.1"].Comments != "one" || got["10.7.5.1"].Ttl != 300 {
 		t.Errorf("after a record added at the same TTL, the first = %+v", got["10.7.5.1"])
 	}
 	// added at another, it sets that TTL on them all and their comments are gone
 	add("10.7.5.3", 900, "three")
-	if got := at(); got["10.7.5.1"].TTL != 900 || got["10.7.5.2"].TTL != 900 || got["10.7.5.1"].Comments != "" || got["10.7.5.3"].Comments != "three" {
+	if got := at(); got["10.7.5.1"].Ttl != 900 || got["10.7.5.2"].Ttl != 900 || got["10.7.5.1"].Comments != "" || got["10.7.5.3"].Comments != "three" {
 		t.Errorf("after a record added at another TTL = %+v: the server no longer shares the TTL and drops the others' comments, and record_set need not put them back", got)
 	}
 
 	// deleted, the address takes its PTR with it
 	one := at()["10.7.5.1"]
-	if ptr, err := c.RecordsAt(t.Context(), "1."+reverse, reverse); err != nil || len(ptr.Records) != 1 {
+	if ptr, err := recordsAt(t.Context(), c, "1."+reverse, reverse); err != nil || len(ptr.Records) != 1 {
 		t.Fatalf("the PTR before the delete = %+v, %v", ptr, err)
 	}
-	if err := c.DeleteRecord(t.Context(), z, &one); err != nil {
+	if err := deleteRecord(t.Context(), c, z, &one, false); err != nil {
 		t.Fatal(err)
 	}
-	whole, err := c.ZoneRecords(t.Context(), reverse)
+	whole, err := zoneRecords(t.Context(), c, reverse)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -599,16 +670,16 @@ func TestCache(t *testing.T) {
 	const z = "sdk-cache.test"
 	c := first(t)
 
-	empty, err := c.Cache(t.Context(), "never."+z)
+	empty, err := cached(t.Context(), c, "never."+z)
 	if err != nil || len(empty.Records) != 0 {
 		t.Fatalf("a name never resolved = %+v, %v", empty, err)
 	}
-	if err := c.DeleteCached(t.Context(), "never."+z); err != nil {
+	if err := dropCached(t.Context(), c, "never."+z); err != nil {
 		t.Errorf("dropping a name that is not kept: %v", err)
 	}
 	if world.Topology == testenv.Single {
-		if err := c.FlushCache(t.Context()); err != nil {
-			t.Errorf("FlushCache: %v", err)
+		if _, err := c.FlushDNSCache(t.Context()); err != nil {
+			t.Errorf("FlushDNSCache: %v", err)
 		}
 
 		return
@@ -616,7 +687,7 @@ func TestCache(t *testing.T) {
 
 	second := server(t, world.Second)
 	zone(t, second, z)
-	if _, err := second.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", TTL: 600, Data: technitium.RData{"ipAddress": "10.5.5.6"}}); err != nil {
+	if err := testenv.AddRecord(t.Context(), second, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", TTL: 600, Data: technitium.RData{"ipAddress": "10.5.5.6"}}); err != nil {
 		t.Fatal(err)
 	}
 	makeZone(t, c, technitium.NewZone{Name: z, Type: technitium.ZoneForwarder, Forwarder: world.Address(world.Second)})
@@ -626,30 +697,30 @@ func TestCache(t *testing.T) {
 	for name, want := range map[string]string{"a." + z: "NoError", "nope." + z: "NxDomain"} {
 		var last string
 		if !acctest.EventuallyWithin(time.Minute, func() bool {
-			res, resolveErr := c.Resolve(t.Context(), technitium.ResolveQuery{Name: name})
+			res, resolveErr := resolve(t.Context(), c, technitium.ResolveQuery{Name: name})
 			if resolveErr != nil {
 				last = resolveErr.Error()
 
 				return false
 			}
-			last = res.RCode
+			last = res.RCODE
 
-			return res.RCode == want
+			return res.RCODE == want
 		}) {
 			t.Fatalf("%s resolved through the forwarder never came to %s: %s", name, want, last)
 		}
 	}
 
-	held, err := c.Cache(t.Context(), "a."+z)
+	held, err := cached(t.Context(), c, "a."+z)
 	if err != nil || held.Domain != "a."+z || len(held.Records) != 1 {
 		t.Fatalf("the address kept = %+v, %v", held, err)
 	}
-	if rec := &held.Records[0]; rec.Value() != "10.5.5.6" || rec.Type != "A" || rec.TTL() <= 0 || rec.TTL() > 600 || rec.Source.NameServer != world.Address(world.Second) {
+	if rec := &held.Records[0]; rec.Value() != "10.5.5.6" || rec.Type != "A" || rec.Seconds() <= 0 || rec.Seconds() > 600 || rec.Source() != world.Address(world.Second) {
 		t.Errorf("the address kept = %+v", rec)
 	} else if _, negative := rec.Negative(); negative {
 		t.Error("an answer reads as a negative one")
 	}
-	missing, err := c.Cache(t.Context(), "nope."+z)
+	missing, err := cached(t.Context(), c, "nope."+z)
 	if err != nil || len(missing.Records) != 1 {
 		t.Fatalf("the name that is not there, kept = %+v, %v", missing, err)
 	}
@@ -657,31 +728,31 @@ func TestCache(t *testing.T) {
 		t.Errorf("the negative answer says %q (%v): %+v", said, negative, missing.Records[0])
 	}
 	// from above, the names under it
-	above, err := c.Cache(t.Context(), z)
+	above, err := cached(t.Context(), c, z)
 	if err != nil || above.Domain != z || !slices.Contains(above.Zones, "a."+z) || !slices.Contains(above.Zones, "nope."+z) {
 		t.Errorf("the names under the zone = %+v, %v", above, err)
 	}
 
 	// a name dropped takes what is under it, and leaves the rest
-	if err := c.DeleteCached(t.Context(), "nope."+z); err != nil {
+	if err := dropCached(t.Context(), c, "nope."+z); err != nil {
 		t.Fatal(err)
 	}
-	if gone, err := c.Cache(t.Context(), "nope."+z); err != nil || len(gone.Records) != 0 {
+	if gone, err := cached(t.Context(), c, "nope."+z); err != nil || len(gone.Records) != 0 {
 		t.Errorf("after the drop = %+v, %v", gone, err)
 	}
-	if kept, err := c.Cache(t.Context(), "a."+z); err != nil || len(kept.Records) != 1 {
+	if kept, err := cached(t.Context(), c, "a."+z); err != nil || len(kept.Records) != 1 {
 		t.Errorf("the name beside it after the drop = %+v, %v", kept, err)
 	}
-	if err := c.DeleteCached(t.Context(), z); err != nil {
+	if err := dropCached(t.Context(), c, z); err != nil {
 		t.Fatal(err)
 	}
-	if gone, err := c.Cache(t.Context(), "a."+z); err != nil || len(gone.Records) != 0 {
+	if gone, err := cached(t.Context(), c, "a."+z); err != nil || len(gone.Records) != 0 {
 		t.Errorf("after the drop of the zone = %+v, %v", gone, err)
 	}
-	// FlushCache drops every name, which would take what the tests beside
+	// a flush drops every name, which would take what the tests beside
 	// this one keep: it is called on the second server, which keeps nothing
-	if err := second.FlushCache(t.Context()); err != nil {
-		t.Errorf("FlushCache: %v", err)
+	if _, err := second.FlushDNSCache(t.Context()); err != nil {
+		t.Errorf("FlushDNSCache: %v", err)
 	}
 }
 
@@ -694,33 +765,33 @@ func TestSettingsAndApps(t *testing.T) {
 	ready(t)
 	for _, name := range world.Names() {
 		c := server(t, name)
-		got, err := c.Settings(t.Context())
+		got, err := testenv.Settings(t.Context(), c)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.Domain != world.Domain(name) || got.Version == "" || len(got.LocalEndPoints) == 0 || got.Recursion == "" || got.DefaultRecordTTL != 3600 || got.DefaultNSRecordTTL == 0 || got.WebServiceHTTPPort != 5380 || got.BlockingType == "" || got.LoggingType == "" || got.CacheNegativeRecordTTL == 0 || got.CacheMaximumEntries == 0 {
-			t.Errorf("%s: Settings = %+v", name, got)
+		if got.DnsServerDomain != world.Domain(name) || got.Version == "" || len(got.DnsServerLocalEndPoints) == 0 || got.Recursion == "" || got.DefaultRecordTtl != 3600 || got.DefaultNsRecordTtl == 0 || got.WebServiceHttpPort != 5380 || got.BlockingType == "" || got.LoggingType == "" || got.CacheNegativeRecordTtl == 0 || got.CacheMaximumEntries == 0 {
+			t.Errorf("%s: GetDNSSettings = %+v", name, got)
 		}
-		if !got.DNSSECValidation || !got.EnableBlocking || !got.CheckForUpdate || len(got.Forwarders) != 0 || got.Proxy != nil {
+		if !got.DnssecValidation || !got.EnableBlocking || !got.DnsServerEnableCheckForUpdate || len(got.Forwarders) != 0 || got.Proxy != nil {
 			t.Errorf("%s: a new server's settings = %+v", name, got)
 		}
 		clustered := world.Topology == testenv.Cluster
-		if got.WebServiceEnableTLS != clustered || (clustered && (got.WebServiceTLSPort != 53443 || !got.WebServiceUseSelfSignedCert)) {
-			t.Errorf("%s: the console over TLS = %v on %d (signed for itself: %v), in the %s topology", name, got.WebServiceEnableTLS, got.WebServiceTLSPort, got.WebServiceUseSelfSignedCert, world.Topology)
+		if got.WebServiceEnableTls != clustered || (clustered && (got.WebServiceTlsPort != 53443 || !got.WebServiceUseSelfSignedTlsCertificate)) {
+			t.Errorf("%s: the console over TLS = %v on %d (signed for itself: %v), in the %s topology", name, got.WebServiceEnableTls, got.WebServiceTlsPort, got.WebServiceUseSelfSignedTlsCertificate, world.Topology)
 		}
 		// a cluster makes itself the key its nodes transfer its catalog with,
 		// named for the catalog, and every node has it; a key another test
 		// made and took away again may still be on a node until it next
 		// fetches the configuration
-		if !clustered && len(got.TSIGKeys) != 0 {
-			t.Errorf("%s: a new server's transfer keys = %+v", name, got.TSIGKeys)
+		if !clustered && len(got.TsigKeys) != 0 {
+			t.Errorf("%s: a new server's transfer keys = %+v", name, got.TsigKeys)
 		}
-		if i := slices.IndexFunc(got.TSIGKeys, func(k technitium.TSIGKey) bool { return k.Name == testenv.ClusterCatalog }); clustered && (i < 0 || got.TSIGKeys[i].Algorithm == "") {
-			t.Errorf("%s: a cluster node's transfer keys = %+v, want the one named for the catalog among them", name, got.TSIGKeys)
+		if i := slices.IndexFunc(got.TsigKeys, func(k technitium.DnsSettingsTsigKeys) bool { return k.KeyName == testenv.ClusterCatalog }); clustered && (i < 0 || got.TsigKeys[i].AlgorithmName == "") {
+			t.Errorf("%s: a cluster node's transfer keys = %+v, want the one named for the catalog among them", name, got.TsigKeys)
 		}
 
 		// the one app the servers are started with: the one that keeps a log of queries to search
-		apps, err := c.Apps(t.Context())
+		apps, err := appsOf(t.Context(), c)
 		if err != nil || len(apps) != 1 || apps[0].Name != logApp || apps[0].Version == "" || !apps[0].LogsQueries() {
 			t.Errorf("%s: Apps = %+v, %v, want the log app .scripts/testenv.sh installs", name, apps, err)
 		}
@@ -736,27 +807,30 @@ func TestClusterState(t *testing.T) {
 	ready(t)
 	for _, name := range world.Names() {
 		c := server(t, name)
-		state, err := c.ClusterState(t.Context())
+		stateOf := func() (technitium.ClusterState, error) {
+			return client.Record(c.GetClusterState(t.Context(), technitium.GetClusterStateOptions{IncludeServerIpAddresses: new(true)}))
+		}
+		state, err := stateOf()
 		if err != nil {
 			t.Fatal(err)
 		}
-		if state.ServerDomain != world.Domain(name) || state.Version == "" || len(state.ServerIPAddresses) == 0 {
-			t.Errorf("%s: ClusterState = %+v", name, state)
+		if state.DnsServerDomain != world.Domain(name) || state.Version == "" || len(state.ServerIpAddresses) == 0 {
+			t.Errorf("%s: GetClusterState = %+v", name, state)
 		}
 
 		if world.Topology != testenv.Cluster {
-			if state.Initialized || state.Domain != "" || len(state.Nodes) != 0 || state.Self() != nil || state.Primary() != nil {
+			if state.ClusterInitialized || state.ClusterDomain != "" || len(state.ClusterNodes) != 0 || state.Self() != nil || state.Primary() != nil {
 				t.Errorf("%s is in no cluster, and says %+v", name, state)
 			}
 
 			continue
 		}
 
-		if !state.Initialized || state.Domain != testenv.ClusterDomain || len(state.Nodes) != 2 {
-			t.Fatalf("%s: ClusterState = %+v, want two nodes of %s", name, state, testenv.ClusterDomain)
+		if !state.ClusterInitialized || state.ClusterDomain != testenv.ClusterDomain || len(state.ClusterNodes) != 2 {
+			t.Fatalf("%s: GetClusterState = %+v, want two nodes of %s", name, state, testenv.ClusterDomain)
 		}
 		self, primary := state.Self(), state.Primary()
-		if self == nil || self.Name != world.Domain(name) || len(self.IPAddresses) == 0 || !strings.HasPrefix(self.URL, "https://"+self.Name+":") {
+		if self == nil || self.Name != world.Domain(name) || len(self.IpAddresses) == 0 || !strings.HasPrefix(self.Url, "https://"+self.Name+":") {
 			t.Errorf("%s as it sees itself = %+v", name, self)
 		}
 		// the first server made the cluster, so it is the primary
@@ -765,12 +839,12 @@ func TestClusterState(t *testing.T) {
 		}
 		// a node hears from the other within a heartbeat or two
 		if !acctest.EventuallyWithin(2*time.Minute, func() bool {
-			now, err := c.ClusterState(t.Context())
+			now, err := stateOf()
 			if err != nil {
 				return false
 			}
-			for i := range now.Nodes {
-				if now.Nodes[i].State != technitium.NodeSelf && now.Nodes[i].State != technitium.NodeConnected {
+			for i := range now.ClusterNodes {
+				if now.ClusterNodes[i].State != technitium.NodeSelf && now.ClusterNodes[i].State != technitium.NodeConnected {
 					return false
 				}
 			}
@@ -796,8 +870,8 @@ func TestAClustersZones(t *testing.T) {
 	primary, secondary := first(t), server(t, world.Second)
 
 	// the cluster's own zones, as each node holds them
-	held := func(c *technitium.Client, name string) *technitium.Zone {
-		zones, err := c.Zones(t.Context(), technitium.ZoneFilter{})
+	held := func(c *technitium.Client, name string) *technitium.ZoneInfo {
+		zones, err := testenv.Zones(t.Context(), c)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -812,7 +886,7 @@ func TestAClustersZones(t *testing.T) {
 	if catalog := held(primary, testenv.ClusterCatalog); catalog == nil || catalog.Type != technitium.ZoneCatalog {
 		t.Errorf("the cluster's catalog on the primary = %+v", catalog)
 	}
-	if catalog := held(secondary, testenv.ClusterCatalog); catalog == nil || catalog.Type != technitium.ZoneSecondaryCatalog || catalog.IsExpired || catalog.Expiry == "" {
+	if catalog := held(secondary, testenv.ClusterCatalog); catalog == nil || catalog.Type != technitium.ZoneSecondaryCatalog || catalog.IsExpired || catalog.Expiry.IsZero() {
 		t.Errorf("the cluster's catalog on the secondary = %+v", catalog)
 	}
 	if own := held(secondary, testenv.ClusterDomain); own == nil || own.Type != technitium.ZoneSecondary || own.Catalog != testenv.ClusterCatalog {
@@ -820,7 +894,7 @@ func TestAClustersZones(t *testing.T) {
 	}
 
 	makeZone(t, primary, technitium.NewZone{Name: z, Type: technitium.ZonePrimary, Catalog: testenv.ClusterCatalog})
-	if _, err := primary.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.0.0.4"}}); err != nil {
+	if err := testenv.AddRecord(t.Context(), primary, technitium.NewRecord{Zone: z, Name: "a." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.0.0.4"}}); err != nil {
 		t.Fatal(err)
 	}
 	if made := held(primary, z); made == nil || made.Type != technitium.ZonePrimary || made.Catalog != testenv.ClusterCatalog {
@@ -830,17 +904,17 @@ func TestAClustersZones(t *testing.T) {
 	// the other node makes itself a secondary of it, and takes its records
 	if !acctest.EventuallyWithin(2*time.Minute, func() bool {
 		copied := held(secondary, z)
-		if copied == nil || copied.Type != technitium.ZoneSecondary || copied.SyncFailed || copied.SOASerial != held(primary, z).SOASerial {
+		if copied == nil || copied.Type != technitium.ZoneSecondary || copied.SyncFailed || copied.SoaSerial != held(primary, z).SoaSerial {
 			return false
 		}
-		records, err := secondary.ZoneRecords(t.Context(), z)
+		records, err := zoneRecords(t.Context(), secondary, z)
 
 		return err == nil && slices.ContainsFunc(records.Records, func(r technitium.Record) bool { return r.Name == "a."+z && r.Value() == "10.0.0.4" })
 	}) {
 		t.Fatalf("the zone never reached the secondary whole: there it is %+v", held(secondary, z))
 	}
 	// each node is one of the zone's name servers
-	records, err := secondary.ZoneRecords(t.Context(), z)
+	records, err := zoneRecords(t.Context(), secondary, z)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -856,27 +930,26 @@ func TestAClustersZones(t *testing.T) {
 	}
 
 	// the copy takes no changes: they are made on the primary
-	_, err = secondary.AddRecord(t.Context(), technitium.NewRecord{Zone: z, Name: "b." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.0.0.5"}})
-	if apiErr, ok := errors.AsType[*technitium.APIError](err); !ok || !strings.Contains(apiErr.Message, "Secondary zone") {
+	err = testenv.AddRecord(t.Context(), secondary, technitium.NewRecord{Zone: z, Name: "b." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.0.0.5"}})
+	if refused, ok := errors.AsType[*client.OutcomeError](err); !ok || !strings.Contains(refused.Message, "Secondary zone") {
 		t.Errorf("a record added to the secondary's copy = %v, want the server's refusal", err)
 	}
 
 	// deleted on the primary, it goes from the other node too
-	if err := primary.DeleteZone(t.Context(), z); err != nil {
+	if err := testenv.DeleteZone(t.Context(), primary, z); err != nil {
 		t.Fatal(err)
 	}
 	if !acctest.EventuallyWithin(2*time.Minute, func() bool { return held(secondary, z) == nil }) {
 		t.Errorf("the zone was deleted on the primary and the secondary still holds it: %+v", held(secondary, z))
 	}
 	// the clean-up deletes it again: put one back for it to find
-	if _, err := primary.CreateZone(t.Context(), technitium.NewZone{Name: z, Type: technitium.ZonePrimary}); err != nil {
+	if err := testenv.CreateZone(t.Context(), primary, technitium.NewZone{Name: z, Type: technitium.ZonePrimary}); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// Every method the client offers is called by a test in this suite: the unit
-// tests prove a call is the one the document describes, and only a call made
-// here proves it is one a server takes.
+// Every call the client offers is made by a test in this suite: the unit tests prove a call is the one the document describes, and only a call
+// made here proves it is one a server takes.
 func TestEveryMethodHasALiveTest(t *testing.T) {
 	t.Parallel()
 
@@ -899,19 +972,21 @@ func TestEveryMethodHasALiveTest(t *testing.T) {
 			if !ok || fn.Recv == nil || !fn.Name.IsExported() || len(fn.Recv.List) != 1 {
 				continue
 			}
-			if star, ok := fn.Recv.List[0].Type.(*ast.StarExpr); ok {
-				if recv, ok := star.X.(*ast.Ident); ok && recv.Name == "Client" {
-					methods = append(methods, fn.Name.Name)
-				}
+			// the generated calls take the client by value, the few written by hand beside them by pointer
+			recv := fn.Recv.List[0].Type
+			if star, ok := recv.(*ast.StarExpr); ok {
+				recv = star.X
+			}
+			if ident, ok := recv.(*ast.Ident); ok && ident.Name == "Client" {
+				methods = append(methods, fn.Name.Name)
 			}
 		}
 	}
-	if len(methods) == 0 {
-		t.Fatal("the client has no methods: has its type been renamed?")
+	if len(methods) < 100 {
+		t.Fatalf("the client has %d methods, want every call the API has: has its type been renamed?", len(methods))
 	}
 
-	// the suites' shared setup is part of what a run calls: it is where a
-	// cluster is made
+	// the suites' shared setup is part of what a run calls: it is where a cluster is made
 	tests, err := filepath.Glob("*_test.go")
 	if err != nil {
 		t.Fatal(err)

@@ -9,7 +9,6 @@ import (
 
 	"github.com/katbyte/go-kt/clog"
 	"github.com/katbyte/technitium-mcp/lib/servers"
-	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/katbyte/technitium-mcp/tools"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -144,7 +143,7 @@ func GetFlags() *FlagData {
 // Servers builds the configured servers, each with a client for it.
 func (f *FlagData) Servers() (*servers.Set, error) {
 	// the clients say what they send and are sent to the process's log, at the level TECHNITIUM_LOG sets
-	return servers.New(f.Server, f.Token, technitium.WithLog(clog.Log))
+	return servers.New(f.Server, f.Token, servers.WithLog(clog.Log))
 }
 
 // DefaultToolsets is what the binary registers when neither --toolsets nor

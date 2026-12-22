@@ -15,6 +15,7 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 	"github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/mcp/server"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
@@ -28,7 +29,7 @@ import (
 func sessionAs(t *testing.T, token string, opts tools.Options) *acctest.Suite {
 	t.Helper()
 
-	set, err := servers.New([]string{mustClient(t, world.First).BaseURL()}, []string{token})
+	set, err := servers.New([]string{world.URL(world.First)}, []string{token})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,11 +81,11 @@ func TestJourneyAMistakeUndoneFromABackup(t *testing.T) {
 
 	// the mistake, and its undoing
 	suite.Call(t, "zone_delete", on(map[string]any{"zone": restoredZone}))
-	if zones, err := mustClient(t, first).Zones(t.Context(), technitium.ZoneFilter{}); err != nil || slices.ContainsFunc(zones, func(z technitium.Zone) bool { return z.Name == restoredZone }) {
+	if zones, err := testenv.Zones(t.Context(), mustClient(t, first)); err != nil || slices.ContainsFunc(zones, func(z technitium.ZoneInfo) bool { return z.Name == restoredZone }) {
 		t.Fatalf("the zone was deleted and the server still holds it, %v", err)
 	}
 	// 15.6.1 fails, and then will not start, when a zone it does not hold is put back without the accounts: the tool refuses that and says to make the zone first
-	if settings, err := mustClient(t, first).AllSettings(t.Context()); err != nil {
+	if settings, err := testenv.AllSettings(t.Context(), mustClient(t, first)); err != nil {
 		t.Fatalf("the server's version: %v", err)
 	} else if settings["version"] == "15.6.1" {
 		if refused := suite.CallErr(t, "settings_restore", on(map[string]any{"path": backup, "parts": []string{"zones"}})); !strings.Contains(refused, "will not start again") || !strings.Contains(refused, restoredZone) {
@@ -96,9 +97,9 @@ func TestJourneyAMistakeUndoneFromABackup(t *testing.T) {
 		t.Errorf("restored = %v", restored)
 	}
 	if !acctest.EventuallyWithin(time.Minute, func() bool {
-		at, err := mustClient(t, first).RecordsAt(t.Context(), "kept."+restoredZone, restoredZone)
+		at, err := testenv.RecordsAt(t.Context(), mustClient(t, first), "kept."+restoredZone, restoredZone, false)
 
-		return err == nil && len(at.Records) == 1 && at.Records[0].Value() == "10.69.0.1" && at.Records[0].Comments == "worth keeping"
+		return err == nil && len(at) == 1 && at[0].Value() == "10.69.0.1" && at[0].Comments == "worth keeping"
 	}) {
 		t.Error("the zone restored from the backup does not have the record it had")
 	}
@@ -112,9 +113,9 @@ func TestJourneyAMistakeUndoneFromABackup(t *testing.T) {
 // to somebody who is not the administrator. Reads give what the account may
 // see and no more, changes are refused in the server's own words, and what
 // only an administrator may read says so without anything breaking.
+//
+//nolint:paralleltest // who may see a zone is written whole, so a test beside it changing the same zone's could undo this one's
 func TestJourneyATokenThatMayOnlyLook(t *testing.T) {
-	t.Parallel()
-
 	names(t)
 	const user = "acc-j-viewer"
 	_, _ = suite.Invoke("user_delete", on(map[string]any{"username": user}))
@@ -328,15 +329,15 @@ func heldByServer(t *testing.T, c *technitium.Client) string {
 	t.Helper()
 
 	ctx := t.Context()
-	zones, err := c.Zones(ctx, technitium.ZoneFilter{})
+	zones, err := testenv.Zones(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
 	said := make([]string, 0, len(zones)+16)
 	for _, z := range zones {
-		said = append(said, fmt.Sprintf("zone %s %s serial %d disabled %v %s", z.Name, z.Type, z.SOASerial, z.Disabled, z.DNSSECStatus))
+		said = append(said, fmt.Sprintf("zone %s %s serial %d disabled %v %s", z.Name, z.Type, z.SoaSerial, z.Disabled, z.DnssecStatus))
 	}
-	settings, err := c.AllSettings(ctx)
+	settings, err := testenv.AllSettings(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -355,14 +356,14 @@ func heldByServer(t *testing.T, c *technitium.Client) string {
 	}
 	said = append(said, fmt.Sprintf("settings %v", settings))
 	for what, read := range map[string]func() (any, error){
-		"blocked": func() (any, error) { return c.BlockedNames(ctx) },
-		"allowed": func() (any, error) { return c.AllowedNames(ctx) },
-		"scopes":  func() (any, error) { return c.Scopes(ctx) },
-		"groups":  func() (any, error) { return c.Groups(ctx) },
-		"apps":    func() (any, error) { return c.Apps(ctx) },
-		"access":  func() (any, error) { return c.Permissions(ctx) },
-		"keys":    func() (any, error) { return c.TSIGKeyNames(ctx) },
-		"sso":     func() (any, error) { return c.SSO(ctx, false) },
+		"blocked": func() (any, error) { return testenv.Blocked(ctx, c, false) },
+		"allowed": func() (any, error) { return testenv.Blocked(ctx, c, true) },
+		"scopes":  func() (any, error) { return client.Record(c.ListDHCPScopes(ctx)) },
+		"groups":  func() (any, error) { return client.Record(c.ListGroups(ctx)) },
+		"apps":    func() (any, error) { return client.Record(c.ListApps(ctx)) },
+		"access":  func() (any, error) { return client.Record(c.ListPermissions(ctx)) },
+		"keys":    func() (any, error) { return client.Record(c.GetTSIGKeyNames(ctx)) },
+		"sso":     func() (any, error) { return client.Record(c.GetSSOConfig(ctx)) },
 	} {
 		got, readErr := read()
 		if readErr != nil {
@@ -370,11 +371,11 @@ func heldByServer(t *testing.T, c *technitium.Client) string {
 		}
 		said = append(said, fmt.Sprintf("%s %+v", what, got))
 	}
-	users, err := c.Users(ctx)
+	users, err := client.Record(c.ListUsers(ctx))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, u := range users {
+	for _, u := range users.Users {
 		said = append(said, fmt.Sprintf("user %s disabled %v", u.Username, u.Disabled))
 	}
 	slices.Sort(said)
@@ -469,9 +470,9 @@ func TestJourneyTwoServersBroughtIntoLine(t *testing.T) {
 		// a member of the cluster's catalog is made on the primary and given to the other node
 		ctx := context.WithoutCancel(t.Context())
 		for _, srv := range world.Set.Every() {
-			_ = srv.Client.DeleteZone(ctx, bothZone)
+			_ = testenv.DeleteZone(ctx, srv.API, bothZone)
 		}
-		t.Cleanup(func() { _ = mustClient(t, first).DeleteZone(ctx, bothZone) })
+		t.Cleanup(func() { _ = testenv.DeleteZone(ctx, mustClient(t, first), bothZone) })
 		suite.Call(t, "zone_create", map[string]any{"server": first, "zone": bothZone, "catalog": testenv.ClusterCatalog})
 		if !acctest.EventuallyWithin(2*time.Minute, func() bool { return holdsCopy(ctx, bothZone) }) {
 			t.Fatalf("the cluster never gave %s its copy of %s", second, bothZone)
@@ -496,11 +497,11 @@ func TestJourneyTwoServersBroughtIntoLine(t *testing.T) {
 	ctx := context.WithoutCancel(t.Context())
 	t.Cleanup(func() {
 		for _, srv := range world.Set.Every() {
-			_ = srv.Client.DeleteZone(ctx, bothZone)
+			_ = testenv.DeleteZone(ctx, srv.API, bothZone)
 		}
 	})
 	for _, name := range []string{first, second} {
-		_ = mustClient(t, name).DeleteZone(ctx, bothZone)
+		_ = testenv.DeleteZone(ctx, mustClient(t, name), bothZone)
 		suite.Call(t, "zone_create", map[string]any{"server": name, "zone": bothZone})
 	}
 	suite.Call(t, "record_set", map[string]any{"server": first, "name": host, "type": "A", "value": "10.71.0.1"})

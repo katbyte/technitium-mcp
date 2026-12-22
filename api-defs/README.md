@@ -4,36 +4,28 @@ The Technitium API document, vendored, and what the server does that the documen
 
 ## The document
 
-Technitium publishes no machine-readable description of its HTTP API: no OpenAPI document, in its repository or served by a running server. What it has is `APIDOCS.md`, written for people. So `sdk/technitium` is written by hand rather than generated, and the document is vendored here as the thing the client is held against.
+Technitium publishes no machine-readable description of its API, only `APIDOCS.md`, written for people. So `sdk/pandorest` writes an OpenAPI document from it and from the server's own C# source, and pandorest generates `sdk/technitium` from that. The calls and what they are for come from `APIDOCS.md`; what each takes and answers comes from the source, since that is what the server does.
 
-| File | Source | Version vendored |
-|---|---|---|
-| `technitium-apidocs-15.6.0.md` | <https://github.com/TechnitiumSoftware/DnsServer/blob/v15.6.0/APIDOCS.md>, at the release tag | Technitium DNS Server 15.6.0 - 139 calls |
-| `unwrapped.txt` | kept by hand | the calls in the document that `sdk/technitium` has no method for: none |
-| `unsent.txt` | kept by hand | the parameters in the document that no test of the client sends, each with why: five names the server no longer reads |
-
-The file is named for the server version it describes. The highest version here is the one read, and `technitium.APIVersion` says which the client was written against; `server_info` reports it beside each server's own.
+| File | What it is |
+|---|---|
+| `technitium-apidocs-15.6.0.md` | `APIDOCS.md` at the [v15.6.0 tag](https://github.com/TechnitiumSoftware/DnsServer/blob/v15.6.0/APIDOCS.md): 139 calls |
+| `technitium-source-15.6.0/` | the server's C# source at the same tag: the files the reader needs |
+| `technitium-openapi-15.6.0.json` | the OpenAPI document written from the two |
+| `technitium-15.6.0/` | pandorest's definitions, imported from the OpenAPI document |
 
 ## How the client is held against it
 
-`sdk/apidoc` reads the document: every call's path, the paths it went by in older versions, and the parameters it takes. A section it cannot read is an error, never a call quietly left out, so a document whose layout changed cannot pass for one fully covered. Four checks use it, all in `make test`:
-
-- **Every path the client calls is in the document, at its current spelling.** The paths are read out of the client's source, where each is written out as a string, so the list is exact. A typo, an obsolete path, or a call a new version renamed fails.
-- **Every call in the document is wrapped or listed in `unwrapped.txt`.** A call a new document adds fails until it is wrapped or listed on purpose; a listed call that has since been wrapped, or that the document dropped, fails too, so the list cannot rot.
-- **Every parameter the client sends is one the document gives that call.** The canned server every unit test runs against (`sdk/technitium/technitiumtest`) checks each request it gets, and every client method must have a test, so a misspelled or dropped parameter fails where it is sent.
-
-- **Every parameter the document gives a call is sent by some test of the client, or is listed in `unsent.txt` with why.** The canned servers note what they are sent, and a whole run of the client's tests ends by holding that against the document. Wrapping a call is not covering it: before this check the client wrapped all 139 calls and could not send a third of what they take, among it whole record types and most of a DHCP scope's options. A parameter a new document adds to a call fails here until the client sends it.
-
-`make apicheck` prints how much of the API is wrapped, by area.
-
-The document is a description, not the server. The SDK suite (`acceptance/technitium/`) is what proves the client against real servers, and every client method must be called there too.
+- **The document is written by a program only.** A part of the source the reader cannot follow is an error, never a guess, and nothing is written by hand.
+- **A name the source does not read is left out**, even where `APIDOCS.md` shows it. One the server reads under an older name is given under its current one.
+- **Every request a unit test sends is held against the document.** The canned server in `sdk/technitiumtest` refuses any call, parameter or method it does not describe.
+- **Every call is made against real servers.** The client suite (`acceptance/technitium/`) fails if a method is called by none of its tests, and its read sweep calls every read and fails on an answer that does not fit its shape whole.
 
 ## Refreshing it
 
-1. Download `APIDOCS.md` at the new release's tag and save it here as `technitium-apidocs-<version>.md`; delete the old one, which git keeps.
-2. Run `make test`. New calls fail until wrapped or added to `unwrapped.txt`; renamed or removed calls the client uses fail by name.
-3. Parameters added to calls the client already wraps fail the same run by name: give the client a way to send each, with a test, or list it in `unsent.txt` with why.
-4. Set `technitium.APIVersion`, and run `make testacc` against the new server image.
+1. Save `APIDOCS.md` at the new release's tag here as `technitium-apidocs-<version>.md`, and delete the old one, which git keeps.
+2. Run `go run ./sdk/pandorest source <DnsServer> <TechnitiumLibrary>` with both checked out at that tag.
+3. Run `go run ./sdk/pandorest spec`, then `import`, then `generate`.
+4. Run `make test`, then `make testacc` against the new server image.
 
 ## What the server does
 
@@ -101,7 +93,7 @@ Kept by `TestStats` in the SDK suite.
 Kept by `TestZoneChanges` and `TestDHCP` in the SDK suite.
 
 - **An SOA is set whole**: every field is sent, the serial as it stands, which the server then counts on from itself.
-- **A list of a zone's options is cleared with `false`**, not with an empty value.
+- **A list of a zone's options is cleared with an empty value**, or with `false`.
 - **Only a copy is resynced**: a primary is refused.
 - **A scope set while it is switched off stays off**; only a scope that is made is switched on by being set.
 
@@ -263,4 +255,4 @@ The reader allows for these, and its tests keep them:
 - A call's `WHERE:` list sometimes misses a parameter its example address carries (`value` for Delete Record), so both are read.
 - One parameter's name is closed a space late (`primaryZoneTransferProtocol` and then a space, for Set Zone Options), which used to end the list there.
 - One example address has a parameter with no name (`&=pageNumber=1` for Query Logs), which the reader passes over.
-- Five names in example addresses are ones the server no longer reads and no call's list gives: `allowRecursion`, `allowRecursionOnlyForPrivateNetworks`, `preferIPv6` and `useNxDomainForBlocking` for Set DNS Settings, and `zoneTransferNameServers` for Set Zone Options. They are the whole of `unsent.txt`.
+- Four names in example addresses are ones the server no longer reads: `allowRecursion`, `allowRecursionOnlyForPrivateNetworks` and `useNxDomainForBlocking` for Set DNS Settings, and `zoneTransferNameServers` for Set Zone Options. The API document leaves them out.

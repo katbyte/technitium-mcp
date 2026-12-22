@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -67,9 +68,9 @@ func given(list *[]string) []string {
 // tsigKeyOn is whether a server has a transfer key by a name. A server that
 // cannot be asked is taken to have it, and says so itself when it does not.
 func tsigKeyOn(ctx context.Context, srv *servers.Server, name string) bool {
-	keys, err := srv.Client.TSIGKeyNames(ctx)
+	keys, err := client.Record(srv.API.GetTSIGKeyNames(ctx))
 
-	return err != nil || slices.ContainsFunc(keys, func(held string) bool { return sameName(held, name) })
+	return err != nil || slices.ContainsFunc(keys.TsigKeyNames, func(held string) bool { return sameName(held, name) })
 }
 
 // withoutPorts is the addresses a server holds as they compare with the ones
@@ -202,7 +203,7 @@ func registerZoneWriteTools(r *registry) {
 		if err != nil {
 			return nil, zoneCreateOut{}, err
 		}
-		zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+		zones, err := zonesOf(ctx, srv)
 		if err != nil {
 			return nil, zoneCreateOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
@@ -250,7 +251,11 @@ func registerZoneWriteTools(r *registry) {
 		out.Changed = true
 		if done.did("made %s on %s as a %s zone", zone, srv.Name, kind) {
 			made.Catalog = catalog
-			if _, err := srv.Client.CreateZone(ctx, made); err != nil {
+			var options technitium.CreateZoneOptions
+			if options, err = made.Options(); err == nil {
+				_, err = srv.API.CreateZone(ctx, options)
+			}
+			if err != nil {
 				return nil, zoneCreateOut{}, fmt.Errorf("making %s: %w. Nothing was changed", zone, err)
 			}
 		}
@@ -408,17 +413,17 @@ func registerZoneWriteTools(r *registry) {
 		if in.UpdateKeys != nil {
 			policies, said := []technitium.UpdatePolicy{}, []string{}
 			for _, k := range *in.UpdateKeys {
-				policy := technitium.UpdatePolicy{TSIGKeyName: cleanName(k.Key), Domain: cleanName(k.Name)}
+				policy := technitium.UpdatePolicy{TsigKeyName: cleanName(k.Key), Domain: cleanName(k.Name)}
 				for _, t := range k.Types {
 					if t = strings.ToUpper(strings.TrimSpace(t)); t != "" {
 						policy.AllowedTypes = append(policy.AllowedTypes, t)
 					}
 				}
-				if policy.TSIGKeyName == "" || policy.Domain == "" || len(policy.AllowedTypes) == 0 {
+				if policy.TsigKeyName == "" || policy.Domain == "" || len(policy.AllowedTypes) == 0 {
 					return nil, zoneEditOut{}, errors.New("each of update_keys names a key, the name it may change records at and the record types it may change there. Nothing was changed")
 				}
 				policies = append(policies, policy)
-				said = append(said, policy.TSIGKeyName+" for "+policy.Domain+": "+strings.Join(policy.AllowedTypes, ", "))
+				said = append(said, policy.TsigKeyName+" for "+policy.Domain+": "+strings.Join(policy.AllowedTypes, ", "))
 			}
 			if !slices.Equal(said, before.UpdateKeys) {
 				change.UpdatePolicies = policies
@@ -428,7 +433,7 @@ func registerZoneWriteTools(r *registry) {
 		// a key a zone names must be one the server has: it takes a name it has no key for and the transfer or the update then fails
 		named := slices.Clone(change.ZoneTransferTSIGKeyNames)
 		for _, policy := range change.UpdatePolicies {
-			named = append(named, policy.TSIGKeyName)
+			named = append(named, policy.TsigKeyName)
 		}
 		if change.PrimaryZoneTransferTSIGKeyName != nil && *change.PrimaryZoneTransferTSIGKeyName != "" {
 			named = append(named, *change.PrimaryZoneTransferTSIGKeyName)
@@ -446,7 +451,7 @@ func registerZoneWriteTools(r *registry) {
 			done.did("switched the zone %s", map[bool]string{true: "off", false: "on"}[*in.Disabled])
 		}
 		if catalog := cleanName(in.Catalog); catalog != "" && catalog != cleanName(before.Catalog) {
-			change.Catalog = catalog
+			change.Catalog = new(catalog)
 			done.did("made the zone a member of the catalog %s", catalog)
 		}
 		options := len(done.said) > 1 || (len(done.said) == 1 && switched == nil)
@@ -458,7 +463,7 @@ func registerZoneWriteTools(r *registry) {
 			if isCopy(before.Type) {
 				return nil, zoneEditOut{}, fmt.Errorf("%s holds %s as a %s zone, a copy: its SOA record is its primary's, and is changed there. Nothing was changed", srv.Name, zone, before.Type)
 			}
-			at, readErr := srv.Client.RecordsAt(ctx, zone, zone)
+			at, readErr := recordsAt(ctx, srv, zone, zone)
 			if readErr != nil {
 				return nil, zoneEditOut{}, fmt.Errorf("%s: %w", srv.Name, readErr)
 			}
@@ -508,21 +513,26 @@ func registerZoneWriteTools(r *registry) {
 		}
 
 		if switched != nil {
-			flip := srv.Client.EnableZone
 			if *switched {
-				flip = srv.Client.DisableZone
+				_, err = srv.API.DisableZone(ctx, technitium.DisableZoneOptions{Zone: zone})
+			} else {
+				_, err = srv.API.EnableZone(ctx, technitium.EnableZoneOptions{Zone: zone})
 			}
-			if err := flip(ctx, zone); err != nil {
+			if err != nil {
 				return nil, zoneEditOut{}, fmt.Errorf("switching %s %s: %w. Nothing was changed", zone, map[bool]string{true: "off", false: "on"}[*switched], err)
 			}
 		}
 		if options {
-			if err := srv.Client.SetZoneOptions(ctx, zone, change); err != nil {
+			var sent technitium.SetZoneOptionsOptions
+			if sent, err = change.Options(zone); err == nil {
+				_, err = srv.API.SetZoneOptions(ctx, sent)
+			}
+			if err != nil {
 				return nil, zoneEditOut{}, fmt.Errorf("setting the options of %s: %w%s", zone, err, map[bool]string{true: ". The zone was switched, and nothing else was changed", false: ". Nothing was changed"}[switched != nil])
 			}
 		}
 		if changed {
-			if _, err := srv.Client.UpdateSOA(ctx, zone, current, soa); err != nil {
+			if _, err := updateSOA(ctx, srv, zone, current, soa); err != nil {
 				return nil, zoneEditOut{}, fmt.Errorf("setting the SOA record of %s: %w%s", zone, err, map[bool]string{true: ". The rest of what was asked was set", false: ". Nothing was changed"}[options || switched != nil])
 			}
 		}
@@ -547,7 +557,7 @@ func registerZoneWriteTools(r *registry) {
 		holds("transfer", change.ZoneTransfer, after.Transfer)
 		holds("notify", change.Notify, after.Notify)
 		holds("update", change.Update, after.Update)
-		holds("catalog", change.Catalog, after.Catalog)
+		holds("catalog", deref(change.Catalog), after.Catalog)
 		holds("primary_protocol", change.PrimaryZoneTransferProtocol, after.PrimaryProtocol)
 		if change.PrimaryZoneTransferTSIGKeyName != nil && !sameName(*change.PrimaryZoneTransferTSIGKeyName, after.PrimaryKey) {
 			lost = append(lost, "primary_key (still "+after.PrimaryKey+")")
@@ -601,7 +611,7 @@ func registerZoneWriteTools(r *registry) {
 		Zone       string   `json:"zone"`
 		Changes    []string `json:"changes"               jsonschema:"what was asked of the server; with a dry run, what would be"`
 		Type       string   `json:"type"`
-		Serial     uint32   `json:"serial"                jsonschema:"the copy's serial when the server was asked: zone_list gives it again once the transfer is made"`
+		Serial     int      `json:"serial"                jsonschema:"the copy's serial when the server was asked: zone_list gives it again once the transfer is made"`
 		SyncFailed bool     `json:"sync_failed,omitempty" jsonschema:"the copy's last transfer before this had failed"`
 		Note       string   `json:"note,omitempty"`
 	}
@@ -621,10 +631,10 @@ func registerZoneWriteTools(r *registry) {
 			return nil, zoneResyncOut{}, fmt.Errorf("%s holds %s as a %s zone, which is no copy: there is no primary for it to transfer from. A copy is resynced on the server that holds it as one, which zone_list names", srv.Name, zone, held.Type)
 		}
 
-		out := zoneResyncOut{Server: srv.Name, Zone: zone, Type: held.Type, Serial: held.SOASerial, SyncFailed: held.SyncFailed, Note: "the server makes the transfer after it answers: zone_list shows the copy's serial, and whether the transfer failed"}
+		out := zoneResyncOut{Server: srv.Name, Zone: zone, Type: held.Type, Serial: held.SoaSerial, SyncFailed: held.SyncFailed, Note: "the server makes the transfer after it answers: zone_list shows the copy's serial, and whether the transfer failed"}
 		done := &changes{dry: in.DryRun}
 		if done.did("asked %s to transfer its copy of %s from the primary again", srv.Name, zone) {
-			if err := srv.Client.ResyncZone(ctx, held.Name); err != nil {
+			if _, err := srv.API.ResyncZone(ctx, technitium.ResyncZoneOptions{Zone: held.Name}); err != nil {
 				return nil, zoneResyncOut{}, fmt.Errorf("resyncing %s: %w", zone, err)
 			}
 		}
@@ -635,16 +645,16 @@ func registerZoneWriteTools(r *registry) {
 }
 
 // zoneOn is a zone as the one server a change is made on holds it.
-func (r *registry) zoneOn(ctx context.Context, server, zone string) (*servers.Server, *technitium.Zone, error) {
+func (r *registry) zoneOn(ctx context.Context, server, zone string) (*servers.Server, *technitium.ZoneInfo, error) {
 	srv, err := r.servers.One(server)
 	if err != nil {
 		return nil, nil, err
 	}
-	zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+	zones, err := zonesOf(ctx, srv)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", srv.Name, err)
 	}
-	i := slices.IndexFunc(zones, func(z technitium.Zone) bool { return sameName(z.Name, zone) })
+	i := slices.IndexFunc(zones, func(z technitium.ZoneInfo) bool { return sameName(z.Name, zone) })
 	if i < 0 {
 		return nil, nil, fmt.Errorf("%s holds no zone named %s: zone_list names the zones it holds", srv.Name, zone)
 	}

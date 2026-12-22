@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -33,7 +34,7 @@ type cacheRow struct {
 
 // cacheWalk is what one server's cache holds at a name and under it.
 type cacheWalk struct {
-	records []technitium.CachedRecord
+	records []technitium.ListCachedZonesAnswerRecords
 	// under are the names beneath the one asked for that hold something,
 	// when they were not read
 	under []string
@@ -55,7 +56,7 @@ func walkCache(ctx context.Context, srv *servers.Server, name string, deep bool)
 
 			break
 		}
-		held, err := srv.Client.Cache(ctx, at)
+		held, err := client.Record(srv.API.ListCachedZones(ctx, technitium.ListCachedZonesOptions{Domain: at}))
 		if err != nil {
 			return cacheWalk{}, err
 		}
@@ -143,7 +144,7 @@ func registerCacheTools(r *registry) {
 			for i := range a.Value.records {
 				rec := &a.Value.records[i]
 				_, negative := rec.Negative()
-				out.Cached = append(out.Cached, cacheRow{Server: a.Server.Name, Name: rec.Name, Type: rec.Type, TTL: rec.TTL(), Value: rec.Value(), Negative: negative, From: rec.Source.NameServer, LastUsed: utc(rec.LastUsedOn)})
+				out.Cached = append(out.Cached, cacheRow{Server: a.Server.Name, Name: rec.Name, Type: rec.Type, TTL: rec.Seconds(), Value: rec.Value(), Negative: negative, From: rec.Source(), LastUsed: utc(rec.LastUsedOn)})
 			}
 		}
 		slices.SortStableFunc(out.Cached, func(a, b cacheRow) int {
@@ -201,9 +202,11 @@ func registerCacheTools(r *registry) {
 				return len(held.records), nil
 			}
 			if in.Everything {
-				return len(held.records), srv.Client.FlushCache(ctx)
+				_, err = srv.API.FlushDNSCache(ctx)
+
+				return len(held.records), err
 			}
-			if err := srv.Client.DeleteCached(ctx, name); err != nil {
+			if _, err := srv.API.DeleteCachedZone(ctx, technitium.DeleteCachedZoneOptions{Domain: name}); err != nil {
 				return 0, err
 			}
 			// read back: nothing may be left at the name

@@ -3,18 +3,49 @@
 package technitium_test
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha1" //nolint:gosec // G505: the hash a one-time code is defined with (RFC 6238)
 	"encoding/base32"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
+
+// login signs in as an account, giving a client that works under the session and what the server says of it.
+func login(ctx context.Context, c *technitium.Client, user, pass, totp string) (*technitium.Client, technitium.LoginAnswer, error) {
+	who, err := client.Record(c.Anonymous().Login(ctx, technitium.LoginOptions{User: user, Pass: pass, Totp: totp, IncludeInfo: new(true)}))
+	if err == nil && who.Token == "" {
+		err = errors.New("the server said ok and gave no session")
+	}
+	if err != nil {
+		return nil, who, err
+	}
+
+	return c.WithToken(who.Token), who, nil
+}
+
+// setUser changes an account, as an administrator.
+func setUser(ctx context.Context, c *technitium.Client, name string, change technitium.UserChange) (technitium.UserDetails, error) {
+	options, err := change.Options(name)
+	if err != nil {
+		return technitium.UserDetails{}, err
+	}
+
+	return client.Record(c.SetUserDetails(ctx, options))
+}
+
+// userOf is an account as an administrator reads it.
+func userOf(ctx context.Context, c *technitium.Client, name string, groups bool) (technitium.UserDetails, error) {
+	return client.Record(c.GetUserDetails(ctx, technitium.GetUserDetailsOptions{User: name, IncludeGroups: new(groups)}))
+}
 
 // code is the one-time code an authenticator app shows for a secret at a
 // time (RFC 6238: six digits, a new one every thirty seconds).
@@ -44,90 +75,86 @@ func TestAccountLife(t *testing.T) {
 	c := first(t)
 	ctx := t.Context()
 	const name, pass, newPass = "it-account", "a first passw0rd", "a second passw0rd"
-	_ = c.DeleteUser(ctx, name)
-	_ = c.DeleteUser(ctx, name+"-renamed")
+	_ = deleteUser(ctx, c, name)
+	_ = deleteUser(ctx, c, name+"-renamed")
 
-	made, err := c.CreateUser(ctx, technitium.NewUser{Username: name, Password: pass, DisplayName: "An Account"})
+	made, err := client.Record(c.CreateUser(ctx, technitium.CreateUserOptions{User: name, Pass: pass, DisplayName: "An Account"}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = c.DeleteUser(noCancel(t), name) })
-	if made.Username != name || made.DisplayName != "An Account" || made.Disabled || made.IsSSOUser {
+	t.Cleanup(func() { _ = deleteUser(noCancel(t), c, name) })
+	if made.Username != name || made.DisplayName != "An Account" || made.Disabled || made.IsSsoUser {
 		t.Errorf("CreateUser = %+v", made)
 	}
-	if _, err := c.CreateUser(ctx, technitium.NewUser{Username: name, Password: pass}); err == nil {
+	if _, err := c.CreateUser(ctx, technitium.CreateUserOptions{User: name, Pass: pass}); err == nil {
 		t.Error("the account was made twice")
 	}
-	users, err := c.Users(ctx)
-	if err != nil || !slices.ContainsFunc(users, func(u technitium.User) bool { return u.Username == name }) || !slices.ContainsFunc(users, func(u technitium.User) bool { return u.Username == "admin" }) {
-		t.Errorf("Users = %+v, %v", users, err)
+	listed, err := client.Record(c.ListUsers(ctx))
+	users := listed.Users
+	if err != nil || !slices.ContainsFunc(users, func(u technitium.UserDetails) bool { return u.Username == name }) || !slices.ContainsFunc(users, func(u technitium.UserDetails) bool { return u.Username == "admin" }) {
+		t.Errorf("ListUsers = %+v, %v", users, err)
 	}
-	one, err := c.User(ctx, name, true)
-	if err != nil || one.Username != name || one.TOTPEnabled || one.SessionTimeoutSeconds == 0 || !slices.Contains(one.Groups, "Administrators") || len(one.Sessions) != 0 {
-		t.Errorf("User = %+v, %v", one, err)
+	one, err := userOf(ctx, c, name, true)
+	if err != nil || one.Username != name || one.TotpEnabled || one.SessionTimeoutSeconds == 0 || !slices.Contains(one.Groups, "Administrators") || len(one.Sessions) != 0 {
+		t.Errorf("GetUserDetails = %+v, %v", one, err)
 	}
-	if _, err := c.User(ctx, "it-nobody", false); err == nil {
+	if _, err := userOf(ctx, c, "it-nobody", false); err == nil {
 		t.Error("an account that is not there was read")
 	}
 
 	// signed in, the account works under a session of its own
-	session, who, err := c.Login(ctx, name, pass, "")
+	session, who, err := login(ctx, c, name, pass, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if who.Username != name || who.DisplayName != "An Account" || who.TOTPEnabled || who.Info.Version == "" || len(who.Info.Permissions) == 0 {
+	if who.Username != name || who.DisplayName != "An Account" || who.TotpEnabled || who.Info == nil || who.Info.Version == "" || len(who.Info.Permissions) == 0 {
 		t.Errorf("signed in as %+v", who)
 	}
-	if _, _, err := c.Login(ctx, name, "not its password", ""); err == nil {
+	if _, _, err := login(ctx, c, name, "not its password", ""); err == nil {
 		t.Error("the account signed in with a wrong password")
 	}
-	profile, err := session.Profile(ctx)
-	if err != nil || profile.Username != name || len(profile.Sessions) != 1 || !profile.Sessions[0].IsCurrentSession || profile.Sessions[0].Type != "Standard" || profile.Sessions[0].PartialToken == "" || profile.RecentSessionLoggedOn == "" {
-		t.Errorf("Profile = %+v, %v", profile, err)
+	profile, err := client.Record(session.GetUserProfileDetails(ctx))
+	if err != nil || profile.Username != name || len(profile.Sessions) != 1 || !profile.Sessions[0].IsCurrentSession || profile.Sessions[0].Type != "Standard" || profile.Sessions[0].PartialToken == "" || profile.RecentSessionLoggedOn.IsZero() {
+		t.Errorf("GetUserProfileDetails = %+v, %v", profile, err)
 	}
-	if profile, err = session.SetProfile(ctx, technitium.ProfileChange{DisplayName: "Its Own Name", SessionTimeoutSeconds: 900}); err != nil || profile.DisplayName != "Its Own Name" || profile.SessionTimeoutSeconds != 900 {
-		t.Errorf("SetProfile = %+v, %v", profile, err)
+	if profile, err = client.Record(session.SetUserProfileDetails(ctx, technitium.SetUserProfileDetailsOptions{DisplayName: new("Its Own Name"), SessionTimeoutSeconds: new(900)})); err != nil || profile.DisplayName != "Its Own Name" || profile.SessionTimeoutSeconds != 900 {
+		t.Errorf("SetUserProfileDetails = %+v, %v", profile, err)
 	}
 	// an API token is refused what is the account's own to change
-	if _, err := c.SetProfile(ctx, technitium.ProfileChange{DisplayName: "By A Token"}); err == nil {
+	if _, err := c.SetUserProfileDetails(ctx, technitium.SetUserProfileDetailsOptions{DisplayName: new("By A Token")}); err == nil {
 		t.Error("an API token changed its account's profile")
 	}
 
 	// tokens: one made under the session, one with the password, one by the administrator, and one that works once
-	token, err := session.CreateToken(ctx, "it-session-made")
+	madeToken, err := client.Record(session.UserCreateAPIToken(ctx, technitium.UserCreateAPITokenOptions{TokenName: "it-session-made"}))
+	token := madeToken.Token
 	if err != nil || len(token) < 32 {
-		t.Fatalf("CreateToken = %d characters, %v", len(token), err)
+		t.Fatalf("UserCreateAPIToken = %d characters, %v", len(token), err)
 	}
-	byToken, err := technitium.New(c.BaseURL(), token)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s, err := byToken.Session(ctx); err != nil || s.Username != name || s.TokenName != "it-session-made" {
+	byToken := c.WithToken(token)
+	if s, err := client.Record(byToken.GetSessionInfo(ctx)); err != nil || s.Username != name || s.TokenName != "it-session-made" {
 		t.Errorf("the token's session = %+v, %v", s, err)
 	}
-	if _, err := c.CreateTokenFor(ctx, name, pass, "", "it-password-made"); err != nil {
-		t.Errorf("CreateTokenFor = %v", err)
+	if _, err := c.Anonymous().UserCreateAPIToken(ctx, technitium.UserCreateAPITokenOptions{User: name, Pass: pass, TokenName: "it-password-made"}); err != nil {
+		t.Errorf("UserCreateAPIToken with a password = %v", err)
 	}
-	if _, err := c.CreateTokenAs(ctx, name, "it-admin-made"); err != nil {
-		t.Errorf("CreateTokenAs = %v", err)
+	if _, err := c.AdministrationCreateAPIToken(ctx, technitium.AdministrationCreateAPITokenOptions{User: name, TokenName: "it-admin-made"}); err != nil {
+		t.Errorf("AdministrationCreateAPIToken = %v", err)
 	}
-	once, err := session.SingleUseToken(ctx)
-	if err != nil {
-		t.Fatal(err)
+	once, err := client.Record(session.CreateSingleUseAPIToken(ctx))
+	if err != nil || once.Token == "" {
+		t.Fatalf("CreateSingleUseAPIToken = %+v, %v", once, err)
 	}
-	single, err := technitium.New(c.BaseURL(), once)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s, err := single.Session(ctx); err != nil || s.Username != name {
+	single := c.WithToken(once.Token)
+	if s, err := client.Record(single.GetSessionInfo(ctx)); err != nil || s.Username != name {
 		t.Errorf("the single use token's first call = %+v, %v", s, err)
 	}
-	if _, err := single.Session(ctx); !technitium.IsInvalidToken(err) {
+	if _, err := single.GetSessionInfo(ctx); !technitium.IsInvalidToken(err) {
 		t.Errorf("the single use token's second call = %v, want it refused", err)
 	}
 
 	// its sessions: the one signed in and the three tokens; one ended by the account itself, one by the administrator
-	one, err = c.User(ctx, name, false)
+	one, err = userOf(ctx, c, name, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,91 +172,91 @@ func TestAccountLife(t *testing.T) {
 	if len(one.Sessions) != 4 {
 		t.Errorf("the account's sessions = %+v, want the one signed in and three tokens", one.Sessions)
 	}
-	if err := session.EndSession(ctx, partial("it-password-made")); err != nil {
-		t.Errorf("EndSession = %v", err)
+	if _, err := session.DeleteUserSession(ctx, technitium.DeleteUserSessionOptions{PartialToken: partial("it-password-made")}); err != nil {
+		t.Errorf("DeleteUserSession = %v", err)
 	}
-	if err := c.DeleteSession(ctx, partial("it-admin-made")); err != nil {
+	if _, err := c.DeleteSession(ctx, technitium.DeleteSessionOptions{PartialToken: partial("it-admin-made")}); err != nil {
 		t.Errorf("DeleteSession = %v", err)
 	}
-	if after, err := c.User(ctx, name, false); err != nil || len(after.Sessions) != 2 {
+	if after, err := userOf(ctx, c, name, false); err != nil || len(after.Sessions) != 2 {
 		t.Errorf("after two were ended the account's sessions = %+v, %v", after.Sessions, err)
 	}
-	all, err := c.Sessions(ctx)
-	if err != nil || !slices.ContainsFunc(all, func(s technitium.OpenSession) bool {
+	all, err := client.Record(c.ListSessions(ctx))
+	if err != nil || !slices.ContainsFunc(all.Sessions, func(s technitium.UserSessionDetails) bool {
 		return s.TokenName == "it-session-made" && s.PartialToken != "" && strings.HasPrefix(token, s.PartialToken)
 	}) {
-		t.Errorf("Sessions = %+v, %v", all, err)
+		t.Errorf("ListSessions = %+v, %v", all, err)
 	}
 
 	// its password, changed by itself under its session
-	if err := session.ChangePassword(ctx, "not its password", newPass, "", 0); err == nil {
+	if _, err := session.ChangePassword(ctx, technitium.ChangePasswordOptions{Pass: "not its password", NewPass: newPass}); err == nil {
 		t.Error("the password was changed without the one it had")
 	}
-	if err := session.ChangePassword(ctx, pass, newPass, "", technitium.MinPasswordIterations); err != nil {
+	if _, err := session.ChangePassword(ctx, technitium.ChangePasswordOptions{Pass: pass, NewPass: newPass, Iterations: new(technitium.MinPasswordIterations)}); err != nil {
 		t.Fatalf("ChangePassword = %v", err)
 	}
-	if _, _, err := c.Login(ctx, name, pass, ""); err == nil {
+	if _, _, err := login(ctx, c, name, pass, ""); err == nil {
 		t.Error("the old password still signs in")
 	}
 
 	// a second factor: begun, switched on with a code made from its secret, asked for at signing in, and taken off
-	setup, err := session.InitTwoFactor(ctx)
-	if err != nil || setup.Secret == "" || setup.QRCodePNG == "" || setup.Enabled {
-		t.Fatalf("InitTwoFactor = %v with a secret of %d characters", err, len(setup.Secret))
+	setup, err := client.Record(session.Initialize2FA(ctx))
+	if err != nil || setup.Secret == "" || setup.QrCodePngImage == "" || setup.TotpEnabled {
+		t.Fatalf("Initialize2FA = %v with a secret of %d characters", err, len(setup.Secret))
 	}
-	if err := session.EnableTwoFactor(ctx, "000000"); err == nil {
+	if _, err := session.Enable2FA(ctx, technitium.Enable2FAOptions{Totp: "000000"}); err == nil {
 		t.Error("a second factor was switched on with a made-up code")
 	}
-	if err := session.EnableTwoFactor(ctx, code(t, setup.Secret, time.Now())); err != nil {
-		t.Fatalf("EnableTwoFactor = %v", err)
+	if _, err := session.Enable2FA(ctx, technitium.Enable2FAOptions{Totp: code(t, setup.Secret, time.Now())}); err != nil {
+		t.Fatalf("Enable2FA = %v", err)
 	}
-	if _, _, err := c.Login(ctx, name, newPass, ""); err == nil {
+	if _, _, err := login(ctx, c, name, newPass, ""); err == nil {
 		t.Error("the account signed in without its second factor")
 	}
-	again, who, err := c.Login(ctx, name, newPass, code(t, setup.Secret, time.Now()))
-	if err != nil || !who.TOTPEnabled {
+	again, who, err := login(ctx, c, name, newPass, code(t, setup.Secret, time.Now()))
+	if err != nil || !who.TotpEnabled {
 		t.Fatalf("signing in with a code = %+v, %v", who, err)
 	}
-	if err := again.DisableTwoFactor(ctx); err != nil {
-		t.Errorf("DisableTwoFactor = %v", err)
+	if _, err := again.Disable2FA(ctx); err != nil {
+		t.Errorf("Disable2FA = %v", err)
 	}
-	if err := again.Logout(ctx); err != nil {
+	if _, err := again.Logout(ctx); err != nil {
 		t.Errorf("Logout = %v", err)
 	}
-	if _, err := again.Profile(ctx); !technitium.IsInvalidToken(err) {
+	if _, err := again.GetUserProfileDetails(ctx); !technitium.IsInvalidToken(err) {
 		t.Errorf("a session that was ended = %v, want its token refused", err)
 	}
 
 	// the administrator's changes: renamed, its password reset, switched off - which ends what it had open - and on
-	changed, err := c.SetUser(ctx, name, technitium.UserChange{NewUsername: name + "-renamed", DisplayName: "Renamed", SessionTimeoutSeconds: 1200, NewPassword: pass, MemberOfGroups: []string{"DNS Administrators"}})
+	changed, err := setUser(ctx, c, name, technitium.UserChange{NewUsername: name + "-renamed", DisplayName: "Renamed", SessionTimeoutSeconds: 1200, NewPassword: pass, MemberOfGroups: []string{"DNS Administrators"}})
 	if err != nil || changed.Username != name+"-renamed" || changed.DisplayName != "Renamed" || changed.SessionTimeoutSeconds != 1200 || !slices.Equal(changed.MemberOfGroups, []string{"DNS Administrators"}) {
-		t.Fatalf("SetUser = %+v, %v", changed, err)
+		t.Fatalf("SetUserDetails = %+v, %v", changed, err)
 	}
-	t.Cleanup(func() { _ = c.DeleteUser(noCancel(t), name+"-renamed") })
-	if _, _, err := c.Login(ctx, name+"-renamed", pass, ""); err != nil {
+	t.Cleanup(func() { _ = deleteUser(noCancel(t), c, name+"-renamed") })
+	if _, _, err := login(ctx, c, name+"-renamed", pass, ""); err != nil {
 		t.Errorf("the reset password does not sign in: %v", err)
 	}
 	// switched off, whoever was signed in as it is signed out; its API tokens are kept, and refused until it is back on
-	if changed, err = c.SetUser(ctx, name+"-renamed", technitium.UserChange{Disabled: new(true), MemberOfGroups: []string{}}); err != nil || !changed.Disabled || len(changed.MemberOfGroups) != 0 || len(changed.Sessions) != 1 || changed.Sessions[0].Type != technitium.SessionAPIToken {
+	if changed, err = setUser(ctx, c, name+"-renamed", technitium.UserChange{Disabled: new(true), MemberOfGroups: []string{}}); err != nil || !changed.Disabled || len(changed.MemberOfGroups) != 0 || len(changed.Sessions) != 1 || changed.Sessions[0].Type != technitium.SessionAPIToken {
 		t.Errorf("switched off = %+v, %v", changed, err)
 	}
-	if _, err := byToken.Session(ctx); err == nil {
+	if _, err := byToken.GetSessionInfo(ctx); err == nil {
 		t.Error("a token of an account that was switched off still works")
 	}
-	if _, _, err := c.Login(ctx, name+"-renamed", pass, ""); err == nil {
+	if _, _, err := login(ctx, c, name+"-renamed", pass, ""); err == nil {
 		t.Error("an account that was switched off signed in")
 	}
-	if changed, err = c.SetUser(ctx, name+"-renamed", technitium.UserChange{Disabled: new(false)}); err != nil || changed.Disabled {
+	if changed, err = setUser(ctx, c, name+"-renamed", technitium.UserChange{Disabled: new(false)}); err != nil || changed.Disabled {
 		t.Errorf("switched on = %+v, %v", changed, err)
 	}
-	if s, err := byToken.Session(ctx); err != nil || s.Username != name+"-renamed" {
+	if s, err := client.Record(byToken.GetSessionInfo(ctx)); err != nil || s.Username != name+"-renamed" {
 		t.Errorf("its token once it was back on = %+v, %v", s, err)
 	}
 
-	if err := c.DeleteUser(ctx, name+"-renamed"); err != nil {
+	if err := deleteUser(ctx, c, name+"-renamed"); err != nil {
 		t.Errorf("DeleteUser = %v", err)
 	}
-	if err := c.DeleteUser(ctx, name+"-renamed"); err == nil {
+	if err := deleteUser(ctx, c, name+"-renamed"); err == nil {
 		t.Error("the account was deleted twice")
 	}
 }

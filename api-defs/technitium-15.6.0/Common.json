@@ -1,0 +1,1260 @@
+{
+  "Name": "Common",
+  "Models": [
+    {
+      "Name": "PermissionDetails",
+      "SchemaName": "PermissionDetails",
+      "Fields": [
+        {
+          "Name": "GroupPermissions",
+          "JsonName": "groupPermissions",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "PermissionDetailsGroupPermissions"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Groups",
+          "JsonName": "groups",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "Section",
+          "JsonName": "section",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SubItem",
+          "JsonName": "subItem",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UserPermissions",
+          "JsonName": "userPermissions",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "PermissionDetailsUserPermissions"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Users",
+          "JsonName": "users",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Name": "PermissionDetailsGroupPermissions",
+      "Fields": [
+        {
+          "Name": "CanDelete",
+          "JsonName": "canDelete",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanModify",
+          "JsonName": "canModify",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanView",
+          "JsonName": "canView",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "PermissionDetailsUserPermissions",
+      "Fields": [
+        {
+          "Name": "CanDelete",
+          "JsonName": "canDelete",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanModify",
+          "JsonName": "canModify",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CanView",
+          "JsonName": "canView",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "Record",
+      "SchemaName": "Record",
+      "Fields": [
+        {
+          "Name": "Comments",
+          "JsonName": "comments",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Disabled",
+          "JsonName": "disabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DnssecStatus",
+          "JsonName": "dnssecStatus",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ExpiryTtl",
+          "JsonName": "expiryTtl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ExpiryTtlString",
+          "JsonName": "expiryTtlString",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "GlueRecords",
+          "JsonName": "glueRecords",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "LastModified",
+          "JsonName": "lastModified",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastUsedOn",
+          "JsonName": "lastUsedOn",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIdn",
+          "JsonName": "nameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "RData",
+          "JsonName": "rData",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "RecordRData"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Ttl",
+          "JsonName": "ttl",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TtlString",
+          "JsonName": "ttlString",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "RecordRData",
+      "Fields": [
+        {
+          "Name": "AddressPrefixes",
+          "JsonName": "addressPrefixes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "RecordRDataAddressPrefixes"
+            }
+          }
+        },
+        {
+          "Name": "Algorithm",
+          "JsonName": "algorithm",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AlgorithmNumber",
+          "JsonName": "algorithmNumber",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Alias",
+          "JsonName": "alias",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AliasIdn",
+          "JsonName": "aliasIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Aname",
+          "JsonName": "aname",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AnameIdn",
+          "JsonName": "anameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AppName",
+          "JsonName": "appName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AutoIpv4Hint",
+          "JsonName": "autoIpv4Hint",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "AutoIpv6Hint",
+          "JsonName": "autoIpv6Hint",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "CertificateAssociationData",
+          "JsonName": "certificateAssociationData",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "CertificateUsage",
+          "JsonName": "certificateUsage",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "CharacterStrings",
+          "JsonName": "characterStrings",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "CharacterStringsBase64",
+          "JsonName": "characterStringsBase64",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "ClassPath",
+          "JsonName": "classPath",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Cname",
+          "JsonName": "cname",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "CnameIdn",
+          "JsonName": "cnameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ComputedDigests",
+          "JsonName": "computedDigests",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "RecordRDataComputedDigests"
+            }
+          }
+        },
+        {
+          "Name": "ComputedKeyTag",
+          "JsonName": "computedKeyTag",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Data",
+          "JsonName": "data",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DataType",
+          "JsonName": "dataType",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Digest",
+          "JsonName": "digest",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DigestType",
+          "JsonName": "digestType",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DigestTypeNumber",
+          "JsonName": "digestTypeNumber",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Dname",
+          "JsonName": "dname",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DnameIdn",
+          "JsonName": "dnameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DnsKeyState",
+          "JsonName": "dnsKeyState",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DnsKeyStateActiveBy",
+          "JsonName": "dnsKeyStateActiveBy",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "DnsKeyStateReadyBy",
+          "JsonName": "dnsKeyStateReadyBy",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "DnssecValidation",
+          "JsonName": "dnssecValidation",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Exchange",
+          "JsonName": "exchange",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ExchangeIdn",
+          "JsonName": "exchangeIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Expire",
+          "JsonName": "expire",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "ExpireString",
+          "JsonName": "expireString",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Fingerprint",
+          "JsonName": "fingerprint",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "FingerprintType",
+          "JsonName": "fingerprintType",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Flags",
+          "JsonName": "flags",
+          "Type": {
+            "Type": "Any"
+          }
+        },
+        {
+          "Name": "Forwarder",
+          "JsonName": "forwarder",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "HashAlgorithm",
+          "JsonName": "hashAlgorithm",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "IpAddress",
+          "JsonName": "ipAddress",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Iterations",
+          "JsonName": "iterations",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "KeyTag",
+          "JsonName": "keyTag",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Labels",
+          "JsonName": "labels",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Mailbox",
+          "JsonName": "mailbox",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "MatchingType",
+          "JsonName": "matchingType",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Minimum",
+          "JsonName": "minimum",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "MinimumString",
+          "JsonName": "minimumString",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "NameServer",
+          "JsonName": "nameServer",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "NameServerIdn",
+          "JsonName": "nameServerIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "NextDomainName",
+          "JsonName": "nextDomainName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "NextHashedOwnerName",
+          "JsonName": "nextHashedOwnerName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Order",
+          "JsonName": "order",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "OriginalTtl",
+          "JsonName": "originalTtl",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Port",
+          "JsonName": "port",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Preference",
+          "JsonName": "preference",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "PrimaryNameServer",
+          "JsonName": "primaryNameServer",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "PrimaryNameServerIdn",
+          "JsonName": "primaryNameServerIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Priority",
+          "JsonName": "priority",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Protocol",
+          "JsonName": "protocol",
+          "Type": {
+            "Type": "Any"
+          }
+        },
+        {
+          "Name": "ProxyAddress",
+          "JsonName": "proxyAddress",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ProxyPassword",
+          "JsonName": "proxyPassword",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ProxyPort",
+          "JsonName": "proxyPort",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "ProxyType",
+          "JsonName": "proxyType",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ProxyUsername",
+          "JsonName": "proxyUsername",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "PtrName",
+          "JsonName": "ptrName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "PtrNameIdn",
+          "JsonName": "ptrNameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "PublicKey",
+          "JsonName": "publicKey",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Refresh",
+          "JsonName": "refresh",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "RefreshString",
+          "JsonName": "refreshString",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Regexp",
+          "JsonName": "regexp",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Replacement",
+          "JsonName": "replacement",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ReplacementIdn",
+          "JsonName": "replacementIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ResponsiblePerson",
+          "JsonName": "responsiblePerson",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Retry",
+          "JsonName": "retry",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "RetryString",
+          "JsonName": "retryString",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Salt",
+          "JsonName": "salt",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Scheme",
+          "JsonName": "scheme",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Selector",
+          "JsonName": "selector",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Serial",
+          "JsonName": "serial",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Services",
+          "JsonName": "services",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Signature",
+          "JsonName": "signature",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "SignatureExpiration",
+          "JsonName": "signatureExpiration",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "SignatureInception",
+          "JsonName": "signatureInception",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "SignersName",
+          "JsonName": "signersName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "SplitText",
+          "JsonName": "splitText",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "SvcParams",
+          "JsonName": "svcParams",
+          "Type": {
+            "Type": "Dictionary",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "SvcPriority",
+          "JsonName": "svcPriority",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "SvcTargetName",
+          "JsonName": "svcTargetName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Tag",
+          "JsonName": "tag",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Target",
+          "JsonName": "target",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TargetIdn",
+          "JsonName": "targetIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Text",
+          "JsonName": "text",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TxtDomain",
+          "JsonName": "txtDomain",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TxtDomainIdn",
+          "JsonName": "txtDomainIdn",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TypeCovered",
+          "JsonName": "typeCovered",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Types",
+          "JsonName": "types",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "Uri",
+          "JsonName": "uri",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UseSerialDateScheme",
+          "JsonName": "useSerialDateScheme",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Value",
+          "JsonName": "value",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Weight",
+          "JsonName": "weight",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "RecordRDataAddressPrefixes",
+      "Fields": [
+        {
+          "Name": "AddressFamily",
+          "JsonName": "addressFamily",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "AfdPart",
+          "JsonName": "afdPart",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Negation",
+          "JsonName": "negation",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Prefix",
+          "JsonName": "prefix",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "RecordRDataComputedDigests",
+      "Fields": [
+        {
+          "Name": "Digest",
+          "JsonName": "digest",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DigestType",
+          "JsonName": "digestType",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "UserDetails",
+      "SchemaName": "UserDetails",
+      "Fields": [
+        {
+          "Name": "Disabled",
+          "JsonName": "disabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DisplayName",
+          "JsonName": "displayName",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Groups",
+          "JsonName": "groups",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "IsSsoUser",
+          "JsonName": "isSsoUser",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "MemberOfGroups",
+          "JsonName": "memberOfGroups",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "PreviousSessionLoggedOn",
+          "JsonName": "previousSessionLoggedOn",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "PreviousSessionRemoteAddress",
+          "JsonName": "previousSessionRemoteAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RecentSessionLoggedOn",
+          "JsonName": "recentSessionLoggedOn",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RecentSessionRemoteAddress",
+          "JsonName": "recentSessionRemoteAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RemotelyManagedGroups",
+          "JsonName": "remotelyManagedGroups",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "SessionTimeoutSeconds",
+          "JsonName": "sessionTimeoutSeconds",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "Sessions",
+          "JsonName": "sessions",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "UserSessionDetails"
+            }
+          }
+        },
+        {
+          "Name": "SsoManagedGroups",
+          "JsonName": "ssoManagedGroups",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "TotpEnabled",
+          "JsonName": "totpEnabled",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "UserSessionDetails",
+      "SchemaName": "UserSessionDetails",
+      "Fields": [
+        {
+          "Name": "IsCurrentSession",
+          "JsonName": "isCurrentSession",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastSeen",
+          "JsonName": "lastSeen",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastSeenRemoteAddress",
+          "JsonName": "lastSeenRemoteAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastSeenUserAgent",
+          "JsonName": "lastSeenUserAgent",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "PartialToken",
+          "JsonName": "partialToken",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TokenName",
+          "JsonName": "tokenName",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    }
+  ]
+}

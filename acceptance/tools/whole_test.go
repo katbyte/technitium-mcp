@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
@@ -27,13 +28,13 @@ const (
 func heldRecord(t *testing.T, zone, name, recordType string) *technitium.Record {
 	t.Helper()
 
-	at, err := mustClient(t, world.First).RecordsAt(context.WithoutCancel(t.Context()), name, zone)
+	at, err := testenv.RecordsAt(context.WithoutCancel(t.Context()), mustClient(t, world.First), name, zone, false)
 	if err != nil {
 		t.Fatalf("reading %s: %v", name, err)
 	}
-	for i := range at.Records {
-		if at.Records[i].Type == recordType && strings.EqualFold(at.Records[i].Name, name) {
-			return &at.Records[i]
+	for i := range at {
+		if at[i].Type == recordType && strings.EqualFold(at[i].Name, name) {
+			return &at[i]
 		}
 	}
 
@@ -103,7 +104,7 @@ func TestRecordsOfEveryKind(t *testing.T) {
 	}
 	// an NS record's TTL changed keeps its glue, which the server would drop
 	suite.Call(t, "record_set", on(map[string]any{"zone": kindsZone, "name": "sub." + kindsZone, "type": "NS", "value": "ns.sub." + kindsZone, "ttl": 1200}))
-	if now := heldRecord(t, kindsZone, "sub."+kindsZone, "NS"); now == nil || now.TTL != 1200 || now.Options()["glue"] != "10.69.1.9" {
+	if now := heldRecord(t, kindsZone, "sub."+kindsZone, "NS"); now == nil || now.Ttl != 1200 || now.Options()["glue"] != "10.69.1.9" {
 		t.Errorf("the name server record after its TTL was changed = %+v", now)
 	}
 	for msg, args := range map[string]map[string]any{
@@ -146,7 +147,7 @@ func TestZoneKeysSerialAndCopies(t *testing.T) {
 		t.Errorf("a zone made to number its changes by the day = %v", made["after"])
 	}
 	suite.Call(t, "tsig_key_set", on(map[string]any{"name": key}))
-	t.Cleanup(func() { _ = first.DeleteTSIGKey(ctx, key) })
+	t.Cleanup(func() { _ = testenv.DeleteTSIGKey(ctx, first, key) })
 
 	// a key the server has not got is refused, with the ones it has
 	if msg := suite.CallErr(t, "zone_edit", on(map[string]any{"zone": keyedZone, "transfer_keys": []string{"acc-nothing.test"}})); !strings.Contains(msg, "has no transfer key named acc-nothing.test") || !strings.Contains(msg, key) {
@@ -154,19 +155,19 @@ func TestZoneKeysSerialAndCopies(t *testing.T) {
 	}
 	keys := []map[string]any{{"key": key, "name": "*." + keyedZone, "types": []string{"A", "AAAA"}}, {"key": key, "name": "_acme-challenge." + keyedZone, "types": []string{"txt"}}}
 	set := suite.Call(t, "zone_edit", on(map[string]any{"zone": keyedZone, "transfer_keys": []string{key}, "update_keys": keys, "serial_by_date": false}))
-	options, err := first.ZoneOptions(ctx, keyedZone)
+	options, err := testenv.ZoneOptions(ctx, first, keyedZone)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after := acctest.Object(t, set["after"], "after"); !slices.Equal(options.ZoneTransferTSIGKeyNames, []string{key}) || len(options.UpdateSecurityPolicies) != 2 || !slices.Equal(acctest.Strs(t, after["transfer_keys"], "transfer_keys"), []string{key}) || len(acctest.Strs(t, after["update_keys"], "update_keys")) != 2 || acctest.BoolOf(after["serial_by_date"]) || len(acctest.Strs(t, set["changes"], "changes")) != 3 {
-		t.Errorf("the keys set = %v: the server holds transfer %v and update %+v", set["changes"], options.ZoneTransferTSIGKeyNames, options.UpdateSecurityPolicies)
+	if after := acctest.Object(t, set["after"], "after"); !slices.Equal(options.ZoneTransferTsigKeyNames, []string{key}) || len(options.UpdateSecurityPolicies) != 2 || !slices.Equal(acctest.Strs(t, after["transfer_keys"], "transfer_keys"), []string{key}) || len(acctest.Strs(t, after["update_keys"], "update_keys")) != 2 || acctest.BoolOf(after["serial_by_date"]) || len(acctest.Strs(t, set["changes"], "changes")) != 3 {
+		t.Errorf("the keys set = %v: the server holds transfer %v and update %+v", set["changes"], options.ZoneTransferTsigKeyNames, options.UpdateSecurityPolicies)
 	}
 	if same := suite.Call(t, "zone_edit", on(map[string]any{"zone": keyedZone, "transfer_keys": []string{key}, "update_keys": keys})); acctest.BoolOf(same["changed"]) {
 		t.Errorf("the keys set again as they are = %v", same["changes"])
 	}
 	suite.Call(t, "zone_edit", on(map[string]any{"zone": keyedZone, "transfer_keys": []string{}, "update_keys": []map[string]any{}}))
-	if options, err = first.ZoneOptions(ctx, keyedZone); err != nil || len(options.ZoneTransferTSIGKeyNames) != 0 || len(options.UpdateSecurityPolicies) != 0 {
-		t.Errorf("the keys cleared: the server holds transfer %v and update %+v, %v", options.ZoneTransferTSIGKeyNames, options.UpdateSecurityPolicies, err)
+	if options, err = testenv.ZoneOptions(ctx, first, keyedZone); err != nil || len(options.ZoneTransferTsigKeyNames) != 0 || len(options.UpdateSecurityPolicies) != 0 {
+		t.Errorf("the keys cleared: the server holds transfer %v and update %+v, %v", options.ZoneTransferTsigKeyNames, options.UpdateSecurityPolicies, err)
 	}
 
 	// a copy on the second server, told where its primary is and how to transfer
@@ -174,12 +175,12 @@ func TestZoneKeysSerialAndCopies(t *testing.T) {
 		second, from := mustClient(t, world.Second), world.Address(world.First)
 		suite.Call(t, "zone_edit", on(map[string]any{"zone": keyedZone, "transfer": "Allow"}))
 		copied := suite.Call(t, "zone_create", map[string]any{"server": world.Second, "zone": keyedZone, "type": "Secondary", "primary_addresses": []string{from}, "primary_protocol": "tcp"})
-		t.Cleanup(func() { _ = second.DeleteZone(ctx, keyedZone) })
+		t.Cleanup(func() { _ = testenv.DeleteZone(ctx, second, keyedZone) })
 		if after := acctest.Object(t, copied["after"], "after"); after["type"] != "Secondary" || !slices.Equal(acctest.Strs(t, after["primary_addresses"], "primary_addresses"), []string{from}) || after["primary_protocol"] != "Tcp" {
 			t.Errorf("a copy as it was made = %v", copied["after"])
 		}
 		moved := suite.Call(t, "zone_edit", map[string]any{"server": world.Second, "zone": keyedZone, "primary_addresses": []string{from, "10.69.1.3"}, "primary_protocol": "Tls", "validate_zone": true})
-		held, readErr := second.ZoneOptions(ctx, keyedZone)
+		held, readErr := testenv.ZoneOptions(ctx, second, keyedZone)
 		// told to transfer over TLS, the server holds the addresses with the port for it, which the tool does not take for a difference: the same again changes nothing
 		if readErr != nil || !slices.Equal(held.PrimaryNameServerAddresses, []string{from + ":853", "10.69.1.3:853"}) || held.PrimaryZoneTransferProtocol != "Tls" || !held.ValidateZone || len(acctest.Strs(t, moved["changes"], "changes")) != 3 {
 			t.Errorf("a copy told otherwise = %v: the server holds %+v, %v", moved["changes"], held, readErr)
@@ -203,11 +204,11 @@ func TestScopeTheRest(t *testing.T) {
 	ctx := context.WithoutCancel(t.Context())
 	first := mustClient(t, world.First)
 	const scope, renamed = "acc-whole", "acc-whole-renamed"
-	_ = first.DeleteScope(ctx, scope)
-	_ = first.DeleteScope(ctx, renamed)
+	_ = testenv.DeleteScope(ctx, first, scope)
+	_ = testenv.DeleteScope(ctx, first, renamed)
 	t.Cleanup(func() {
-		_ = first.DeleteScope(ctx, scope)
-		_ = first.DeleteScope(ctx, renamed)
+		_ = testenv.DeleteScope(ctx, first, scope)
+		_ = testenv.DeleteScope(ctx, first, renamed)
 	})
 
 	args := map[string]any{"scope": scope, "first": "10.69.9.10", "last": "10.69.9.20", "mask": "24", "ntp_servers": []string{"10.69.9.7"}, "ntp_server_names": []string{"ntp.acc-whole.test"}, "domain_search": []string{"acc-whole.test"}, "static_routes": []string{"10.70.0.0/16 via 10.69.9.2"}, "boot_server": "10.69.9.5", "boot_file": "boot.bin", "tftp_servers": []string{"10.69.9.5"}, "generic_options": []map[string]any{{"code": 160, "value": "0A:45:09:05"}}, "vendor_info": []map[string]any{{"identifier": "PXEClient", "information": "06:01:03"}}, "ping_check": true, "ping_retries": 3, "offer_delay_ms": 250, "block_local_mac": true}
@@ -216,11 +217,11 @@ func TestScopeTheRest(t *testing.T) {
 	if !slices.Equal(acctest.Strs(t, more["static_routes"], "static_routes"), []string{"10.70.0.0/16 via 10.69.9.2"}) || !slices.Equal(acctest.Strs(t, more["ntp_servers"], "ntp_servers"), []string{"10.69.9.7"}) || more["boot_file"] != "boot.bin" || !acctest.BoolOf(more["ping_check"]) || acctest.Num(t, more["ping_retries"], "ping_retries") != 3 || acctest.Num(t, more["offer_delay_ms"], "offer_delay_ms") != 250 || !acctest.BoolOf(more["block_local_mac"]) {
 		t.Errorf("the scope as it was made = %v", more)
 	}
-	held, err := first.Scope(ctx, scope)
+	held, err := testenv.Scope(ctx, first, scope)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(held.GenericOptions) != 1 || held.GenericOptions[0].Code != 160 || len(held.VendorInfo) != 1 || held.ServerAddress != "10.69.9.5" || !slices.Equal(held.TFTPServerAddresses, []string{"10.69.9.5"}) || !slices.Equal(held.NTPServerDomainNames, []string{"ntp.acc-whole.test"}) || !slices.Equal(held.DomainSearchList, []string{"acc-whole.test"}) {
+	if len(held.GenericOptions) != 1 || held.GenericOptions[0].Code != 160 || len(held.VendorInfo) != 1 || held.ServerAddress != "10.69.9.5" || !slices.Equal(held.TftpServerAddresses, []string{"10.69.9.5"}) || !slices.Equal(held.NtpServerDomainNames, []string{"ntp.acc-whole.test"}) || !slices.Equal(held.DomainSearchList, []string{"acc-whole.test"}) {
 		t.Errorf("the scope on the server = %+v", held)
 	}
 	if again := suite.Call(t, "dhcp_scope_set", on(args)); acctest.BoolOf(again["changed"]) {
@@ -229,14 +230,14 @@ func TestScopeTheRest(t *testing.T) {
 
 	// one list cleared and the scope renamed: the rest is kept
 	moved := suite.Call(t, "dhcp_scope_set", on(map[string]any{"scope": scope, "new_name": renamed, "static_routes": []string{}}))
-	if held, err = first.Scope(ctx, renamed); err != nil || len(held.StaticRoutes) != 0 || held.BootFileName != "boot.bin" || moved["scope"] != renamed {
+	if held, err = testenv.Scope(ctx, first, renamed); err != nil || len(held.StaticRoutes) != 0 || held.BootFileName != "boot.bin" || moved["scope"] != renamed {
 		t.Errorf("the scope renamed with its routes cleared = %v: the server holds %+v, %v", moved["changes"], held, err)
 	}
 	if msg := suite.CallErr(t, "dhcp_scope_set", on(map[string]any{"scope": renamed, "static_routes": []string{"somewhere via nothing"}})); !strings.Contains(msg, "is not one") {
 		t.Errorf("a route that is none = %q", msg)
 	}
 	suite.Call(t, "dhcp_scope_delete", on(map[string]any{"scope": renamed}))
-	if _, err := first.Scope(ctx, renamed); err == nil {
+	if _, err := testenv.Scope(ctx, first, renamed); err == nil {
 		t.Error("the scope is still there after it was deleted")
 	}
 }
@@ -297,7 +298,7 @@ func TestAuditFindsAForwarderThatIsNotThere(t *testing.T) {
 	ctx := context.WithoutCancel(t.Context())
 	first := mustClient(t, world.First)
 	const nowhere = "10.255.255.1"
-	before, err := first.Settings(ctx)
+	before, err := testenv.Settings(ctx, first)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +308,7 @@ func TestAuditFindsAForwarderThatIsNotThere(t *testing.T) {
 	// in a cluster the forwarders are the primary's to set and reach the other node a few seconds later: the test ends only when no server has one, or the tests after it would be sent there
 	gone := func() bool {
 		for _, name := range world.Names() {
-			if now, readErr := mustClient(t, name).Settings(ctx); readErr != nil || len(now.Forwarders) != 0 {
+			if now, readErr := testenv.Settings(ctx, mustClient(t, name)); readErr != nil || len(now.Forwarders) != 0 {
 				return false
 			}
 		}
@@ -315,7 +316,7 @@ func TestAuditFindsAForwarderThatIsNotThere(t *testing.T) {
 		return true
 	}
 	t.Cleanup(func() {
-		_, _ = first.SetSettings(ctx, map[string]string{"forwarders": "false"})
+		_ = testenv.SetSettings(ctx, first, map[string]string{"forwarders": "false"})
 		if !acctest.EventuallyWithin(2*time.Minute, gone) {
 			t.Error("a server still has the forwarder this test set")
 		}

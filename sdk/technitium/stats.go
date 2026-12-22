@@ -1,199 +1,148 @@
 package technitium
 
 import (
-	"context"
 	"errors"
-	"net/url"
-	"strconv"
 	"time"
 )
 
-// The windows a server keeps its statistics by.
+// This file is written by hand, beside the generated ones: the window statistics are counted over, and the counts the charts hold.
+
+// The windows the server keeps counts for.
 const (
 	StatsLastHour  = "LastHour"
 	StatsLastDay   = "LastDay"
 	StatsLastWeek  = "LastWeek"
 	StatsLastMonth = "LastMonth"
 	StatsLastYear  = "LastYear"
-	// statsCustom is a window given by its start and its end
+
 	statsCustom = "Custom"
 )
 
-// The lists a server keeps of who asked most and what was asked for most.
+// The lists of what leads that may be asked for longer than the ten the counts come with.
 const (
 	TopClients        = "TopClients"
 	TopDomains        = "TopDomains"
 	TopBlockedDomains = "TopBlockedDomains"
 )
 
-// StatsWindow is the time a server's statistics are asked for: one of the
-// windows it keeps (StatsLastHour, the default, to StatsLastYear), or the
-// time between Start and End.
+// StatsWindow is the time statistics are counted over: one the server keeps, or one's own from Start to End, which the server counts in whole
+// days.
 type StatsWindow struct {
 	Type       string
 	Start, End time.Time
 
-	// EveryQueryType has Stats give each record type asked for its own
-	// count, where the server otherwise gives the leading ones and the rest
-	// as one
+	// EveryQueryType counts every record type by itself, where the server otherwise gives the leading ones and the rest as one
 	EveryQueryType bool
-	// NoReverseLookup has TopStats give clients by address alone, without
-	// the server looking up a name for each, and OnlyRateLimited only the
-	// clients it is holding back for asking too much
+	// NoReverseLookup lists clients by address alone, and OnlyRateLimited only those held back for asking too much
 	NoReverseLookup, OnlyRateLimited bool
 }
 
-// params are the window as the API takes one.
-func (w StatsWindow) params() (url.Values, error) {
+// span is the window as the server takes it.
+func (w StatsWindow) span() (kind, start, end string, err error) {
 	if w.Start.IsZero() != w.End.IsZero() {
-		return nil, errors.New("a window of one's own needs both its start and its end")
+		return "", "", "", errors.New("a window of one's own needs both its start and its end")
 	}
 	if !w.Start.IsZero() {
 		if !w.End.After(w.Start) {
-			return nil, errors.New("a window ends after it starts")
+			return "", "", "", errors.New("a window ends after it starts")
 		}
 
-		return url.Values{"type": {statsCustom}, "start": {w.Start.UTC().Format(time.RFC3339)}, "end": {w.End.UTC().Format(time.RFC3339)}}, nil
+		return statsCustom, w.Start.UTC().Format(time.RFC3339), w.End.UTC().Format(time.RFC3339), nil
 	}
+
 	if w.Type == "" {
-		return url.Values{"type": {StatsLastHour}}, nil
+		return StatsLastHour, "", "", nil
 	}
 
-	return url.Values{"type": {w.Type}}, nil
+	return w.Type, "", "", nil
 }
 
-// Stats is what a server did over a window, as its dashboard shows it.
-type Stats struct {
-	Totals StatTotals `json:"stats"`
-	// TopClients, TopDomains and TopBlockedDomains are the ten that asked
-	// most and were asked for most: TopStats gives more
-	TopClients        []TopClient `json:"topClients"`
-	TopDomains        []TopDomain `json:"topDomains"`
-	TopBlockedDomains []TopDomain `json:"topBlockedDomains"`
+// Options are the counts over the window, with their times in UTC.
+func (w StatsWindow) Options() (GetStatsOptions, error) {
+	kind, start, end, err := w.span()
+	if err != nil {
+		return GetStatsOptions{}, errors.New("dashboard/stats/get: " + err.Error())
+	}
+	out := GetStatsOptions{Type: kind, Start: start, End: end, Utc: new(true)}
+	if w.EveryQueryType {
+		out.DontTrimQueryTypeData = new(true)
+	}
 
-	QueryTypeChart chart `json:"queryTypeChartData"`
-	ProtocolChart  chart `json:"protocolTypeChartData"`
+	return out, nil
 }
 
-// StatTotals are a window's counts. The queries are counted by how each was
-// answered twice over: by its response code (NoError, ServerFailure,
-// NxDomain, Refused) and by where the answer came from (Authoritative,
-// Recursive, Cached, Blocked, Dropped).
-type StatTotals struct {
-	Queries       int `json:"totalQueries"`
-	NoError       int `json:"totalNoError"`
-	ServerFailure int `json:"totalServerFailure"`
-	NxDomain      int `json:"totalNxDomain"`
-	Refused       int `json:"totalRefused"`
-	Authoritative int `json:"totalAuthoritative"`
-	Recursive     int `json:"totalRecursive"`
-	Cached        int `json:"totalCached"`
-	Blocked       int `json:"totalBlocked"`
-	Dropped       int `json:"totalDropped"`
-	Clients       int `json:"totalClients"`
+// TopOptions are one list of what leads over the window, as long as limit, or the server's own length when limit is 0.
+func (w StatsWindow) TopOptions(list string, limit int) (GetTopStatsOptions, error) {
+	const path = "dashboard/stats/getTop: "
+	kind, start, end, err := w.span()
+	if err != nil {
+		return GetTopStatsOptions{}, errors.New(path + err.Error())
+	}
+	if list != TopClients && list != TopDomains && list != TopBlockedDomains {
+		return GetTopStatsOptions{}, errors.New(path + "which list: " + TopClients + ", " + TopDomains + " or " + TopBlockedDomains)
+	}
+	out := GetTopStatsOptions{Type: kind, Start: start, End: end, StatsType: list}
+	if limit > 0 {
+		out.Limit = new(limit)
+	}
+	if list == TopClients && w.NoReverseLookup {
+		out.NoReverseLookup = new(true)
+	}
+	if list == TopClients && w.OnlyRateLimited {
+		out.OnlyRateLimitedClients = new(true)
+	}
 
-	// what the server holds now, whatever the window
-	Zones         int `json:"zones"`
-	CachedEntries int `json:"cachedEntries"`
-	// AllowedZones and BlockedZones are the names on the server's own two
-	// lists; AllowListZones and BlockListZones the names of the lists it
-	// fetches
-	AllowedZones   int `json:"allowedZones"`
-	BlockedZones   int `json:"blockedZones"`
-	AllowListZones int `json:"allowListZones"`
-	BlockListZones int `json:"blockListZones"`
+	return out, nil
 }
 
-// TopClient is a client by how much it asked.
-type TopClient struct {
-	// Name is the client's address, and Domain the name its PTR gives it
-	Name   string `json:"name"`
-	Domain string `json:"domain"`
-	Hits   int    `json:"hits"`
-	// RateLimited is the server holding the client back for asking too much
-	RateLimited bool `json:"rateLimited"`
+// WithTop puts the lists a longer ask gave in place of those the counts came with.
+func (s *GetStatsAnswer) WithTop(top GetTopStatsAnswer) {
+	if top.TopClients != nil {
+		s.TopClients = make([]GetStatsAnswerTopClients, len(top.TopClients))
+		for i, c := range top.TopClients {
+			s.TopClients[i] = GetStatsAnswerTopClients(c)
+		}
+	}
+	if top.TopDomains != nil {
+		s.TopDomains = make([]GetStatsAnswerTopDomains, len(top.TopDomains))
+		for i, d := range top.TopDomains {
+			s.TopDomains[i] = GetStatsAnswerTopDomains(d)
+		}
+	}
+	if top.TopBlockedDomains != nil {
+		s.TopBlockedDomains = make([]GetStatsAnswerTopBlockedDomains, len(top.TopBlockedDomains))
+		for i, d := range top.TopBlockedDomains {
+			s.TopBlockedDomains[i] = GetStatsAnswerTopBlockedDomains(d)
+		}
+	}
 }
 
-// TopDomain is a name by how often it was asked for.
-type TopDomain struct {
-	Name string `json:"name"`
-	Hits int    `json:"hits"`
+// QueryTypes are how many queries asked for each record type, by its name.
+func (s *GetStatsAnswer) QueryTypes() map[string]int {
+	if s.QueryTypeChartData == nil || len(s.QueryTypeChartData.Datasets) == 0 {
+		return map[string]int{}
+	}
+
+	return counts(s.QueryTypeChartData.Labels, s.QueryTypeChartData.Datasets[0].Data)
 }
 
-// chart is a count for each of a set of labels, as the dashboard draws one.
-type chart struct {
-	Labels   []string `json:"labels"`
-	Datasets []struct {
-		Data []int `json:"data"`
-	} `json:"datasets"`
+// Protocols are how many queries came over each protocol, by its name.
+func (s *GetStatsAnswer) Protocols() map[string]int {
+	if s.ProtocolTypeChartData == nil || len(s.ProtocolTypeChartData.Datasets) == 0 {
+		return map[string]int{}
+	}
+
+	return counts(s.ProtocolTypeChartData.Labels, s.ProtocolTypeChartData.Datasets[0].Data)
 }
 
-// counts are a chart's counts by label.
-func (c *chart) counts() map[string]int {
+// counts are a chart's values by their labels.
+func counts(labels []string, data []int) map[string]int {
 	out := map[string]int{}
-	if len(c.Datasets) == 0 {
-		return out
-	}
-	for i, label := range c.Labels {
-		if i < len(c.Datasets[0].Data) {
-			out[label] = c.Datasets[0].Data[i]
+	for i, label := range labels {
+		if i < len(data) {
+			out[label] = data[i]
 		}
 	}
 
 	return out
-}
-
-// QueryTypes are the window's queries by the record type asked for: the ten
-// most asked.
-func (s *Stats) QueryTypes() map[string]int { return s.QueryTypeChart.counts() }
-
-// Protocols are the window's queries by how they came: Udp, Tcp, Tls, Https,
-// Quic.
-func (s *Stats) Protocols() map[string]int { return s.ProtocolChart.counts() }
-
-// Stats reads what the server did over a window.
-func (c *Client) Stats(ctx context.Context, window StatsWindow) (*Stats, error) {
-	params, err := window.params()
-	if err != nil {
-		return nil, errors.New("dashboard/stats/get: " + err.Error())
-	}
-	params.Set("utc", yes)
-	if window.EveryQueryType {
-		params.Set("dontTrimQueryTypeData", yes)
-	}
-
-	var out Stats
-	if err := c.read(ctx, "dashboard/stats/get", params, &out); err != nil {
-		return nil, err
-	}
-
-	return &out, nil
-}
-
-// TopStats reads one of the server's lists for a window - TopClients,
-// TopDomains or TopBlockedDomains - to as many entries as asked for.
-func (c *Client) TopStats(ctx context.Context, window StatsWindow, list string, limit int) (*Stats, error) {
-	params, err := window.params()
-	if err != nil {
-		return nil, errors.New("dashboard/stats/getTop: " + err.Error())
-	}
-	if list != TopClients && list != TopDomains && list != TopBlockedDomains {
-		return nil, errors.New("dashboard/stats/getTop: which list: " + TopClients + ", " + TopDomains + " or " + TopBlockedDomains)
-	}
-	params.Set("statsType", list)
-	if limit > 0 {
-		params.Set("limit", strconv.Itoa(limit))
-	}
-	for param, on := range map[string]bool{"noReverseLookup": window.NoReverseLookup, "onlyRateLimitedClients": window.OnlyRateLimited} {
-		if on {
-			params.Set(param, yes)
-		}
-	}
-
-	var out Stats
-	if err := c.read(ctx, "dashboard/stats/getTop", params, &out); err != nil {
-		return nil, err
-	}
-
-	return &out, nil
 }

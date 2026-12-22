@@ -1,142 +1,97 @@
 package technitium
 
 import (
-	"context"
 	"errors"
-	"net/url"
-	"strings"
+	"time"
 )
 
-// StoreApp is a DNS app the server's maker offers for installing.
-type StoreApp struct {
-	Name        string `json:"name"`
-	Version     string `json:"version"`
-	Description string `json:"description"`
-	// URL is where the app's zip file is fetched from
-	URL string `json:"url"`
-	// Size is how big the zip file is, as the server writes a size: 2.01 MB
-	Size      string `json:"size"`
-	Installed bool   `json:"installed"`
-	// InstalledVersion and UpdateAvailable are an installed app's
-	InstalledVersion string `json:"installedVersion"`
-	UpdateAvailable  bool   `json:"updateAvailable"`
-}
+// This file is written by hand, beside the generated ones: apps, and searching the log of queries an app keeps.
 
-// StoreApps lists the apps the server's maker offers, which the server
-// answers by asking its maker's site.
-func (c *Client) StoreApps(ctx context.Context) ([]StoreApp, error) {
-	var out struct {
-		Apps []StoreApp `json:"storeApps"`
-	}
-	if err := c.read(ctx, "apps/listStoreApps", nil, &out); err != nil {
-		return nil, err
+// QueryLog is the class of the app's part that keeps a searchable log of queries, which a search of the log names it by; false for an app with
+// none. A part that only writes queries out somewhere cannot be searched.
+func (a *App) QueryLog() (classPath string, ok bool) {
+	for _, part := range a.DnsApps {
+		if part.IsQueryLogs {
+			return part.ClassPath, true
+		}
 	}
 
-	return out.Apps, nil
+	return "", false
 }
 
-// fetchParams are the parameters of the two calls that have the server
-// fetch an app's zip file itself, from an address that must be over HTTPS.
-func fetchParams(path, name, from string) (url.Values, error) {
-	if name == "" || !strings.HasPrefix(from, "https://") {
-		return nil, errors.New(path + ": which app, and the https:// address its zip file is fetched from")
+// LogsQueries reports whether the app keeps a searchable log of queries.
+func (a *App) LogsQueries() bool {
+	_, logs := a.QueryLog()
+
+	return logs
+}
+
+// AppConfigOptions are an app's configuration set whole, as text, or taken off with "": what the app reads it as is its own.
+func AppConfigOptions(name, config string) (SetAppConfigOptions, error) {
+	if name == "" {
+		return SetAppConfigOptions{}, errors.New("apps/config/set: which app")
 	}
 
-	return url.Values{"name": {name}, "url": {from}}, nil
+	return SetAppConfigOptions{Name: name, Config: new(config)}, nil
 }
 
-// InstallAppFrom has the server fetch an app's zip file from an address,
-// as StoreApps gives one, and install it under a name.
-func (c *Client) InstallAppFrom(ctx context.Context, name, from string) (*App, error) {
-	params, err := fetchParams("apps/downloadAndInstall", name, from)
+// LogQuery is a search of the log of queries an app keeps: what is left empty is not searched by.
+type LogQuery struct {
+	// App and ClassPath name the app and its part that keeps the log (App.QueryLog)
+	App, ClassPath string
+
+	// Name is the name asked for, matched whole, with a * standing for any run of characters
+	Name string
+	// Client is one client's address, exactly
+	Client string
+	// Type and Class are a record type and class asked for, RCode how the query was answered, ResponseType where the answer came from,
+	// Protocol what it came over
+	Type, Class, RCode, ResponseType, Protocol string
+	// Start and End are the time searched
+	Start, End time.Time
+
+	OldestFirst   bool
+	Page, PerPage int
+}
+
+// filter is the search's app and filters, each as the server takes it.
+func (q LogQuery) filter(path string) (start, end string, err error) {
+	if q.App == "" || q.ClassPath == "" {
+		return "", "", errors.New(path + ": whose log: it needs the app's name and the class of its part that keeps the log")
+	}
+	if !q.Start.IsZero() {
+		start = q.Start.UTC().Format(time.RFC3339)
+	}
+	if !q.End.IsZero() {
+		end = q.End.UTC().Format(time.RFC3339)
+	}
+
+	return start, end, nil
+}
+
+// Options are one page of the search, newest first unless OldestFirst.
+func (q LogQuery) Options() (QueryLogsOptions, error) {
+	start, end, err := q.filter("logs/query")
 	if err != nil {
-		return nil, err
+		return QueryLogsOptions{}, err
+	}
+	out := QueryLogsOptions{Name: q.App, ClassPath: q.ClassPath, Qname: q.Name, ClientIpAddress: q.Client, Qtype: q.Type, Qclass: q.Class, Rcode: q.RCode, ResponseType: q.ResponseType, Protocol: q.Protocol, Start: start, End: end, DescendingOrder: new(!q.OldestFirst)}
+	if q.Page > 0 {
+		out.PageNumber = new(q.Page)
+	}
+	if q.PerPage > 0 {
+		out.EntriesPerPage = new(q.PerPage)
 	}
 
-	var out struct {
-		App App `json:"installedApp"`
-	}
-	if err := c.write(ctx, "apps/downloadAndInstall", params, &out); err != nil {
-		return nil, err
-	}
-
-	return &out.App, nil
+	return out, nil
 }
 
-// UpdateAppFrom has the server fetch an app's zip file from an address and
-// put it in place of the app installed under a name, keeping its
-// configuration.
-func (c *Client) UpdateAppFrom(ctx context.Context, name, from string) (*App, error) {
-	params, err := fetchParams("apps/downloadAndUpdate", name, from)
+// ExportOptions are every entry the search finds, as a CSV file.
+func (q LogQuery) ExportOptions() (ExportQueryLogsOptions, error) {
+	start, end, err := q.filter("logs/export")
 	if err != nil {
-		return nil, err
+		return ExportQueryLogsOptions{}, err
 	}
 
-	var out struct {
-		App App `json:"updatedApp"`
-	}
-	if err := c.write(ctx, "apps/downloadAndUpdate", params, &out); err != nil {
-		return nil, err
-	}
-
-	return &out.App, nil
-}
-
-// InstallApp installs an app from its zip file under a name.
-func (c *Client) InstallApp(ctx context.Context, name string, zip []byte) (*App, error) {
-	if name == "" {
-		return nil, errors.New("apps/install: an app is installed under a name")
-	}
-	if !isZip(zip) {
-		return nil, errors.New("apps/install: an app is installed from its zip file, and what was given is not one")
-	}
-
-	var out struct {
-		App App `json:"installedApp"`
-	}
-	if err := c.upload(ctx, "apps/install", url.Values{"name": {name}}, file{name: name + ".zip", data: zip}, &out); err != nil {
-		return nil, err
-	}
-
-	return &out.App, nil
-}
-
-// UpdateApp puts an app's zip file in place of the app installed under a
-// name, keeping its configuration.
-func (c *Client) UpdateApp(ctx context.Context, name string, zip []byte) (*App, error) {
-	if name == "" {
-		return nil, errors.New("apps/update: which app")
-	}
-	if !isZip(zip) {
-		return nil, errors.New("apps/update: an app is updated from its zip file, and what was given is not one")
-	}
-
-	var out struct {
-		App App `json:"updatedApp"`
-	}
-	if err := c.upload(ctx, "apps/update", url.Values{"name": {name}}, file{name: name + ".zip", data: zip}, &out); err != nil {
-		return nil, err
-	}
-
-	return &out.App, nil
-}
-
-// UninstallApp takes an app off the server. Records that were answered by
-// the app stay in their zones and answer nothing.
-func (c *Client) UninstallApp(ctx context.Context, name string) error {
-	if name == "" {
-		return errors.New("apps/uninstall: which app")
-	}
-
-	return c.write(ctx, "apps/uninstall", url.Values{"name": {name}}, nil)
-}
-
-// SetAppConfig writes an installed app's configuration, which is text of
-// the app's own kind - JSON, for most - and takes effect at once.
-func (c *Client) SetAppConfig(ctx context.Context, name, config string) error {
-	if name == "" {
-		return errors.New("apps/config/set: which app")
-	}
-
-	return c.write(ctx, "apps/config/set", url.Values{"name": {name}, "config": {config}}, nil)
+	return ExportQueryLogsOptions{Name: q.App, ClassPath: q.ClassPath, Qname: q.Name, ClientIpAddress: q.Client, Qtype: q.Type, Qclass: q.Class, Rcode: q.RCode, ResponseType: q.ResponseType, Protocol: q.Protocol, Start: start, End: end}, nil
 }

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -35,12 +36,12 @@ var (
 	logSources   = canonical("Authoritative", "Recursive", "Cached", "Blocked", "UpstreamBlocked", "CacheBlocked")
 	logProtocols = canonical("Udp", "Tcp", "Tls", "Https", "Quic")
 	// logCounts are what the queries can be counted by, each with the part of an entry it is
-	logCounts = map[string]func(e *technitium.LogEntry) string{
-		"client": func(e *technitium.LogEntry) string { return e.Client },
-		"name":   func(e *technitium.LogEntry) string { return cleanName(e.Name) },
-		"type":   func(e *technitium.LogEntry) string { return e.Type },
-		"result": func(e *technitium.LogEntry) string { return e.RCode },
-		"source": func(e *technitium.LogEntry) string { return e.ResponseType },
+	logCounts = map[string]func(e *technitium.QueryLogsAnswerEntries) string{
+		"client": func(e *technitium.QueryLogsAnswerEntries) string { return e.ClientIpAddress },
+		"name":   func(e *technitium.QueryLogsAnswerEntries) string { return cleanName(e.Qname) },
+		"type":   func(e *technitium.QueryLogsAnswerEntries) string { return e.Qtype },
+		"result": func(e *technitium.QueryLogsAnswerEntries) string { return e.Rcode },
+		"source": func(e *technitium.QueryLogsAnswerEntries) string { return e.ResponseType },
 	}
 )
 
@@ -125,7 +126,7 @@ type logInfo struct {
 // app's configuration says of how much it keeps.
 func logOf(ctx context.Context, srv *servers.Server) (q technitium.LogQuery, info logInfo, err error) {
 	info = logInfo{Server: srv.Name}
-	apps, err := srv.Client.Apps(ctx)
+	apps, err := appsOf(ctx, srv)
 	if err != nil {
 		return q, info, err
 	}
@@ -140,11 +141,25 @@ func logOf(ctx context.Context, srv *servers.Server) (q technitium.LogQuery, inf
 	return q, info, nil
 }
 
+// queryLog reads one page of a search of a server's log of queries.
+func queryLog(ctx context.Context, srv *servers.Server, q technitium.LogQuery) (*technitium.QueryLogsAnswer, error) {
+	options, err := q.Options()
+	if err != nil {
+		return nil, err
+	}
+	page, err := client.Record(srv.API.QueryLogs(ctx, options))
+	if err != nil {
+		return nil, err
+	}
+
+	return &page, nil
+}
+
 // logKeeps is what an app's configuration says of how much its log keeps,
 // and anything of it worth a note. The configuration is the app's own to lay
 // out: it is read for what is known of it, and passed over otherwise.
 func logKeeps(ctx context.Context, srv *servers.Server, app string) (keeps, said string) {
-	text, err := srv.Client.AppConfig(ctx, app)
+	text, err := appConfig(ctx, srv, app)
 	if err != nil {
 		return "", "how much the log keeps could not be read: " + err.Error()
 	}
@@ -219,8 +234,8 @@ func registerLogTools(r *registry) {
 		if q.Name = strings.TrimSuffix(strings.TrimSpace(in.Name), "."); q.Name != "" && !strings.Contains(q.Name, "*") {
 			q.Name = "*" + q.Name + "*"
 		}
-		if client := strings.TrimSpace(in.Client); client != "" {
-			addr, ok := parseAddr(client)
+		if who := strings.TrimSpace(in.Client); who != "" {
+			addr, ok := parseAddr(who)
 			if !ok {
 				return nil, logSearchOut{}, fmt.Errorf("client %q: the log is searched by one client's address, exactly, as 10.0.0.5", in.Client)
 			}
@@ -280,7 +295,7 @@ func registerLogTools(r *registry) {
 
 		type read struct {
 			info    logInfo
-			entries []technitium.LogEntry
+			entries []technitium.QueryLogsAnswerEntries
 			total   int
 			page    mcpregistry.PageOut
 		}
@@ -293,9 +308,9 @@ func registerLogTools(r *registry) {
 			search.App, search.ClassPath = whose.App, whose.ClassPath
 			got := read{info: info}
 			if alone {
-				got.entries, got.page, err = mcpregistry.Window(page, func(number, size int) ([]technitium.LogEntry, int, error) {
+				got.entries, got.page, err = mcpregistry.Window(page, func(number, size int) ([]technitium.QueryLogsAnswerEntries, int, error) {
 					search.Page, search.PerPage = number, size
-					found, readErr := srv.Client.QueryLog(ctx, search)
+					found, readErr := queryLog(ctx, srv, search)
 					if readErr != nil {
 						return nil, 0, readErr
 					}
@@ -303,8 +318,8 @@ func registerLogTools(r *registry) {
 				})
 				got.total = got.page.Total
 			} else {
-				var found *technitium.LogPage
-				if found, err = srv.Client.QueryLog(ctx, search); err == nil {
+				var found *technitium.QueryLogsAnswer
+				if found, err = queryLog(ctx, srv, search); err == nil {
 					got.entries, got.total = found.Entries, found.TotalEntries
 				}
 			}
@@ -339,7 +354,7 @@ func registerLogTools(r *registry) {
 			for i := range a.Value.entries {
 				e := &a.Value.entries[i]
 				if countBy == "" {
-					rows = append(rows, logRow{Server: a.Server.Name, Time: utc(e.Timestamp), Client: e.Client, Name: e.Name, Type: e.Type, Result: e.RCode, Source: e.ResponseType, Protocol: e.Protocol, Answer: e.Answer, TookMS: e.ResponseRTT})
+					rows = append(rows, logRow{Server: a.Server.Name, Time: utc(e.Timestamp), Client: e.ClientIpAddress, Name: e.Qname, Type: e.Qtype, Result: e.Rcode, Source: e.ResponseType, Protocol: e.Protocol, Answer: e.Answer, TookMS: ifSet(e.ResponseRtt)})
 
 					continue
 				}

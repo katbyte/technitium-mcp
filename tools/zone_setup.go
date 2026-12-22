@@ -26,7 +26,7 @@ type zoneSetup struct {
 	Catalog  string `json:"catalog,omitempty"  jsonschema:"the catalog zone this one is a member of: a cluster gives its member zones to every node"`
 	DNSSEC   string `json:"dnssec,omitempty"   jsonschema:"how the zone is signed; absent for one that is not"`
 
-	Serial      uint32   `json:"serial,omitempty"`
+	Serial      int      `json:"serial,omitempty"`
 	SOAPrimary  string   `json:"soa_primary,omitempty"     jsonschema:"the name server the zone's SOA record names as its primary"`
 	Responsible string   `json:"soa_responsible,omitempty" jsonschema:"the mailbox its SOA record gives for whoever runs it"`
 	Refresh     int      `json:"refresh,omitempty"         jsonschema:"seconds between a copy's checks on its primary"`
@@ -65,30 +65,30 @@ type zoneSetup struct {
 // and the SOA and NS records at its own name. held is nil for a server that
 // does not hold the zone.
 func zoneSetupOf(ctx context.Context, srv *servers.Server, zone string) (*zoneSetup, error) {
-	zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+	zones, err := zonesOf(ctx, srv)
 	if err != nil {
 		return nil, err
 	}
-	i := slices.IndexFunc(zones, func(z technitium.Zone) bool { return sameName(z.Name, zone) })
+	i := slices.IndexFunc(zones, func(z technitium.ZoneInfo) bool { return sameName(z.Name, zone) })
 	if i < 0 {
 		return nil, nil //nolint:nilnil // a server that does not hold the zone has no setup of it, and that is no error
 	}
-	row := &zoneSetup{Server: srv.Name, Type: zones[i].Type, Disabled: zones[i].Disabled, Catalog: zones[i].Catalog, Serial: zones[i].SOASerial}
+	row := &zoneSetup{Server: srv.Name, Type: zones[i].Type, Disabled: zones[i].Disabled, Catalog: zones[i].Catalog, Serial: zones[i].SoaSerial}
 
-	o, err := srv.Client.ZoneOptions(ctx, zones[i].Name)
+	o, err := zoneOptions(ctx, srv, zones[i].Name)
 	if err != nil {
 		return nil, err
 	}
-	row.Query, row.QueryNetworks, row.Transfer, row.TransferNetworks, row.TransferKeys = o.QueryAccess, o.QueryAccessNetworkACL, o.ZoneTransfer, o.ZoneTransferNetworkACL, o.ZoneTransferTSIGKeyNames
+	row.Query, row.QueryNetworks, row.Transfer, row.TransferNetworks, row.TransferKeys = o.QueryAccess, o.QueryAccessNetworkACL, o.ZoneTransfer, o.ZoneTransferNetworkACL, o.ZoneTransferTsigKeyNames
 	row.Notify, row.NotifyServers, row.NotifyFailedFor, row.Update, row.UpdateNetworks = o.Notify, o.NotifyNameServers, o.NotifyFailedFor, o.Update, o.UpdateNetworkACL
-	row.PrimaryAddresses, row.PrimaryProtocol, row.PrimaryKey = o.PrimaryNameServerAddresses, o.PrimaryZoneTransferProtocol, o.PrimaryZoneTransferTSIGKeyName
-	if o.DNSSECStatus != "" && o.DNSSECStatus != "Unsigned" {
-		row.DNSSEC = o.DNSSECStatus
+	row.PrimaryAddresses, row.PrimaryProtocol, row.PrimaryKey = o.PrimaryNameServerAddresses, o.PrimaryZoneTransferProtocol, o.PrimaryZoneTransferTsigKeyName
+	if o.DnssecStatus != "" && o.DnssecStatus != "Unsigned" {
+		row.DNSSEC = o.DnssecStatus
 	}
 	for _, policy := range o.UpdateSecurityPolicies {
-		row.UpdateKeys = append(row.UpdateKeys, policy.TSIGKeyName+" for "+policy.Domain+": "+strings.Join(policy.AllowedTypes, ", "))
+		row.UpdateKeys = append(row.UpdateKeys, policy.TsigKeyName+" for "+policy.Domain+": "+strings.Join(policy.AllowedTypes, ", "))
 	}
-	row.ValidateZone, row.NotifyCatalogServers, row.keys, row.policies = o.ValidateZone, o.NotifySecondaryCatalogsNameServers, o.AvailableTSIGKeyNames, o.UpdateSecurityPolicies
+	row.ValidateZone, row.NotifyCatalogServers, row.keys, row.policies = o.ValidateZone, o.NotifySecondaryCatalogsNameServers, o.AvailableTsigKeyNames, o.UpdateSecurityPolicies
 	for what, overrides := range map[string]bool{"query": o.OverrideCatalogQueryAccess, "transfer": o.OverrideCatalogZoneTransfer, "notify": o.OverrideCatalogNotify} {
 		if overrides {
 			row.OverridesCatalog = append(row.OverridesCatalog, what)
@@ -96,7 +96,7 @@ func zoneSetupOf(ctx context.Context, srv *servers.Server, zone string) (*zoneSe
 	}
 	slices.Sort(row.OverridesCatalog)
 
-	at, err := srv.Client.RecordsAt(ctx, zones[i].Name, zones[i].Name)
+	at, err := recordsAt(ctx, srv, zones[i].Name, zones[i].Name)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +169,7 @@ func registerZoneSetupTools(r *registry) {
 		}{
 			{"type", func(s *zoneSetup) string { return s.Type }},
 			{"catalog", func(s *zoneSetup) string { return s.Catalog }},
-			{"serial", func(s *zoneSetup) string { return strconv.FormatUint(uint64(s.Serial), 10) }},
+			{"serial", func(s *zoneSetup) string { return strconv.Itoa(s.Serial) }},
 			{"soa_primary", func(s *zoneSetup) string { return s.SOAPrimary }},
 			{"name_servers", func(s *zoneSetup) string { return strings.Join(s.NameServers, " ") }},
 			{"query", func(s *zoneSetup) string { return s.Query + " " + strings.Join(s.QueryNetworks, " ") }},
@@ -214,7 +214,7 @@ func registerZoneSetupTools(r *registry) {
 		if err != nil {
 			return nil, zoneExportOut{}, err
 		}
-		text, err := srv.Client.ExportZone(ctx, zone)
+		text, err := fileText(srv.API.ExportZone(ctx, technitium.ExportZoneOptions{Zone: zone}))
 		if err != nil {
 			return nil, zoneExportOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
@@ -246,15 +246,13 @@ func (r *registry) holderOf(ctx context.Context, server, zone string) (*servers.
 
 	var own, copies []*servers.Server
 	var failed []string
-	for _, a := range ask(ctx, r.servers.Every(), func(ctx context.Context, srv *servers.Server) ([]technitium.Zone, error) {
-		return srv.Client.Zones(ctx, technitium.ZoneFilter{})
-	}) {
+	for _, a := range ask(ctx, r.servers.Every(), zonesOf) {
 		if a.Err != nil {
 			failed = append(failed, a.Server.Name+": "+a.Err.Error())
 
 			continue
 		}
-		if i := slices.IndexFunc(a.Value, func(z technitium.Zone) bool { return sameName(z.Name, zone) }); i >= 0 && isCopy(a.Value[i].Type) {
+		if i := slices.IndexFunc(a.Value, func(z technitium.ZoneInfo) bool { return sameName(z.Name, zone) }); i >= 0 && isCopy(a.Value[i].Type) {
 			copies = append(copies, a.Server)
 		} else if i >= 0 {
 			own = append(own, a.Server)

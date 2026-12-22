@@ -12,6 +12,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/katbyte/go-kt/httpc"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
@@ -24,9 +26,23 @@ const (
 
 // Server is one configured server.
 type Server struct {
-	// Name is what the operator called it: ns1, ns2
-	Name   string
-	Client *technitium.Client
+	// Name is what the operator called it: ns1, ns2; URL the address it was given, which its web console answers on
+	Name string
+	URL  string
+	// API is the client to the server's API
+	API *technitium.Client
+}
+
+// Option is how every server's clients are made: WithLog traces what they send.
+type Option func(*options)
+
+type options struct {
+	log httpc.Logger
+}
+
+// WithLog traces every call each server's clients make.
+func WithLog(log httpc.Logger) Option {
+	return func(o *options) { o.log = log }
 }
 
 // Set is the configured servers, in the order given.
@@ -47,8 +63,17 @@ var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 //
 // Every server's client is made with the options given: a logger for its
 // traffic, say.
-func New(serverSettings, tokenSettings []string, opts ...technitium.Option) (*Set, error) {
+func New(serverSettings, tokenSettings []string, opts ...Option) (*Set, error) {
 	type named struct{ name, value string }
+
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	var apiOpts []client.Option
+	if o.log != nil {
+		apiOpts = append(apiOpts, client.WithLog(o.log))
+	}
 
 	given := entries(serverSettings)
 	urls := make([]named, 0, len(given))
@@ -95,11 +120,11 @@ func New(serverSettings, tokenSettings []string, opts ...technitium.Option) (*Se
 		if token == "" {
 			return nil, fmt.Errorf("server %s has no API token: give --token (TECHNITIUM_TOKEN) one for it as %s=<token>, or one token alone for every server", srv.Name, srv.Name)
 		}
-		client, err := technitium.New(urls[i].value, token, opts...)
+		api, err := technitium.New(urls[i].value, token, apiOpts...)
 		if err != nil {
 			return nil, fmt.Errorf("server %s: %w", srv.Name, err)
 		}
-		srv.Client = client
+		srv.URL, srv.API = strings.TrimRight(urls[i].value, "/"), api
 	}
 
 	return set, nil

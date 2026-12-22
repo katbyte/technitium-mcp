@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -35,9 +36,8 @@ func sameName(a, b string) bool {
 type zoneOn struct {
 	Server       string   `json:"server"`
 	Type         string   `json:"type"                    jsonschema:"Primary, Secondary, Stub, Forwarder, SecondaryForwarder, Catalog or SecondaryCatalog"`
-	Serial       uint32   `json:"serial"                  jsonschema:"the zone's SOA serial on this server"`
+	Serial       int      `json:"serial"                  jsonschema:"the zone's SOA serial on this server"`
 	Disabled     bool     `json:"disabled,omitempty"`
-	Internal     bool     `json:"internal,omitempty"      jsonschema:"a zone the server made for itself and keeps"`
 	DNSSEC       string   `json:"dnssec,omitempty"        jsonschema:"how the zone is signed; absent for an unsigned zone"`
 	Catalog      string   `json:"catalog,omitempty"       jsonschema:"the catalog zone this one is a member of"`
 	Modified     string   `json:"modified,omitempty"      jsonschema:"when a record in the zone last changed on this server, in UTC"`
@@ -49,10 +49,10 @@ type zoneOn struct {
 	Error        string   `json:"error,omitempty"         jsonschema:"why the zone's records could not be counted on this server"`
 }
 
-func zoneOnOf(server string, z *technitium.Zone) zoneOn {
-	on := zoneOn{Server: server, Type: z.Type, Serial: z.SOASerial, Disabled: z.Disabled, Internal: z.Internal, Catalog: z.Catalog, Modified: utc(z.LastModified), Expiry: utc(z.Expiry), Expired: z.IsExpired, SyncFailed: z.SyncFailed}
+func zoneOnOf(server string, z *technitium.ZoneInfo) zoneOn {
+	on := zoneOn{Server: server, Type: z.Type, Serial: z.SoaSerial, Disabled: z.Disabled, Catalog: z.Catalog, Modified: utc(z.LastModified), Expiry: utc(z.Expiry), Expired: z.IsExpired, SyncFailed: z.SyncFailed}
 	if z.Signed() {
-		on.DNSSEC = z.DNSSECStatus
+		on.DNSSEC = z.DnssecStatus
 	}
 	if z.NotifyFailed {
 		on.NotifyFailed = append([]string{}, z.NotifyFailedFor...)
@@ -185,11 +185,124 @@ type zoneFound struct {
 	near []string
 }
 
+// zonesOf is every zone a server holds that its token may see, in one answer.
+func zonesOf(ctx context.Context, srv *servers.Server) ([]technitium.ZoneInfo, error) {
+	listed, err := client.Record(srv.API.ListZones(ctx))
+
+	return listed.Zones, err
+}
+
+// zoneRecords is every record in a zone a server holds.
+func zoneRecords(ctx context.Context, srv *servers.Server, zone string) (technitium.GetRecordsAnswer, error) {
+	return client.Record(srv.API.GetRecords(ctx, technitium.GetRecordsOptions{Domain: zone, Zone: zone, ListZone: new(true)}))
+}
+
+// recordsAt is the records at one name, in the zone named or, with none named, in the closest zone the server holds for it.
+func recordsAt(ctx context.Context, srv *servers.Server, name, zone string) (technitium.GetRecordsAnswer, error) {
+	return client.Record(srv.API.GetRecords(ctx, technitium.GetRecordsOptions{Domain: name, Zone: zone}))
+}
+
+// zoneOptions reads how a zone is served and copied, with the catalogs it could join and the transfer keys it could name.
+func zoneOptions(ctx context.Context, srv *servers.Server, zone string) (*technitium.GetZoneOptionsAnswer, error) {
+	o, err := client.Record(srv.API.GetZoneOptions(ctx, technitium.GetZoneOptionsOptions{Zone: zone, IncludeAvailableCatalogZoneNames: new(true), IncludeAvailableTsigKeyNames: new(true)}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &o, nil
+}
+
+// maxFile is the most of a file a call answers with that is read whole: a zone of a few hundred thousand records fits.
+const maxFile = 64 << 20
+
+// file is what a call that answers with a file gives back.
+type file interface {
+	Bytes(limit int64) ([]byte, error)
+}
+
+// fileBytes is a file a call answered with, read whole: a call the server refused is the refusal, which it sends in the file's place.
+func fileBytes(answer file, err error) ([]byte, error) {
+	if err != nil {
+		return nil, err
+	}
+
+	return answer.Bytes(maxFile)
+}
+
+// fileText is a file a call answered with, read whole as text.
+func fileText(answer file, err error) (string, error) {
+	raw, err := fileBytes(answer, err)
+
+	return string(raw), err
+}
+
+// settingsOf reads how a server is set up.
+func settingsOf(ctx context.Context, srv *servers.Server) (*technitium.DnsSettings, error) {
+	read, err := client.Record(srv.API.GetDNSSettings(ctx))
+	if err != nil {
+		return nil, err
+	}
+
+	return &read, nil
+}
+
+// allSettings reads every setting a server has, by the names it gives them, with nothing secret among them. They are read as sent, so a setting
+// a server older than it does not have is not there.
+func allSettings(ctx context.Context, srv *servers.Server) (map[string]any, error) {
+	var read map[string]any
+	if _, err := srv.API.GetDNSSettings(client.AnswerInto(ctx, &read)); err != nil {
+		return nil, err
+	}
+
+	return technitium.SettingsValues(read)
+}
+
+// setSettings changes settings by the names the server gives them, and gives every setting back as the server has it now. A setting the server
+// passed over, being older than it, is an error, and the rest are set.
+func setSettings(ctx context.Context, srv *servers.Server, values map[string]string) (map[string]any, error) {
+	options, err := technitium.SettingsOptions(values)
+	if err != nil {
+		return nil, err
+	}
+	var set map[string]any
+	if _, err := srv.API.SetDNSSettings(client.AnswerInto(ctx, &set), options); err != nil {
+		return nil, err
+	}
+	after, err := technitium.SettingsValues(set)
+	if err != nil {
+		return nil, err
+	}
+
+	return after, technitium.PassedOver(values, after)
+}
+
+// tsigKeyNames are the names of the transfer keys a server has.
+func tsigKeyNames(ctx context.Context, srv *servers.Server) ([]string, error) {
+	keys, err := client.Record(srv.API.GetTSIGKeyNames(ctx))
+
+	return keys.TsigKeyNames, err
+}
+
+// setTSIGKeys leaves a server with the transfer keys it has changed as change says, read with their secrets and written back whole.
+func setTSIGKeys(ctx context.Context, srv *servers.Server, change func([]technitium.DnsSettingsTsigKeys) ([]technitium.DnsSettingsTsigKeys, error)) error {
+	settings, err := settingsOf(ctx, srv)
+	if err != nil {
+		return err
+	}
+	keys, err := change(settings.TsigKeys)
+	if err != nil {
+		return err
+	}
+	_, err = srv.API.SetDNSSettings(ctx, technitium.TSIGKeysOptions(keys))
+
+	return err
+}
+
 // readZone reads a zone's records from one server, having first asked
 // whether it holds the zone at all: the API's own answer for a zone it lacks
 // is an error in words, which could not be told from any other.
 func readZone(ctx context.Context, srv *servers.Server, zone string) (zoneFound, error) {
-	zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+	zones, err := zonesOf(ctx, srv)
 	if err != nil {
 		return zoneFound{}, err
 	}
@@ -208,7 +321,7 @@ func readZone(ctx context.Context, srv *servers.Server, zone string) (zoneFound,
 		return found, nil
 	}
 
-	read, err := srv.Client.ZoneRecords(ctx, zone)
+	read, err := zoneRecords(ctx, srv, zone)
 	if err != nil {
 		return zoneFound{}, err
 	}
@@ -221,12 +334,11 @@ func registerZoneTools(r *registry) {
 	type zoneListIn struct {
 		serverArg
 
-		Name     string `json:"name,omitempty"     jsonschema:"keep the zones whose name matches: with a * (any run of characters) or a ? (any one) the whole name must match, as in *.arpa; without either the text may be anywhere in the name"`
-		Type     string `json:"type,omitempty"     jsonschema:"keep the zones of one type on at least one server: Primary, Secondary, Stub, Forwarder, SecondaryForwarder, Catalog or SecondaryCatalog"`
-		Internal bool   `json:"internal,omitempty" jsonschema:"also list the zones a server makes for itself (localhost and the loopback reverse zones), left out by default"`
-		Counts   bool   `json:"counts,omitempty"   jsonschema:"also count each zone's records on each server, which reads every zone listed whole"`
-		Limit    int    `json:"limit,omitempty"    jsonschema:"the most zones to list (default 200, at most 1000)"`
-		Offset   int    `json:"offset,omitempty"   jsonschema:"how many matching zones to pass over first, to read on from a limit"`
+		Name   string `json:"name,omitempty"   jsonschema:"keep the zones whose name matches: with a * (any run of characters) or a ? (any one) the whole name must match, as in *.arpa; without either the text may be anywhere in the name"`
+		Type   string `json:"type,omitempty"   jsonschema:"keep the zones of one type on at least one server: Primary, Secondary, Stub, Forwarder, SecondaryForwarder, Catalog or SecondaryCatalog"`
+		Counts bool   `json:"counts,omitempty" jsonschema:"also count each zone's records on each server, which reads every zone listed whole"`
+		Limit  int    `json:"limit,omitempty"  jsonschema:"the most zones to list (default 200, at most 1000)"`
+		Offset int    `json:"offset,omitempty" jsonschema:"how many matching zones to pass over first, to read on from a limit"`
 	}
 	type zoneListOut struct {
 		Zones []zoneRow `json:"zones" jsonschema:"one row a zone name, with the zone as each server holds it"`
@@ -248,9 +360,7 @@ func registerZoneTools(r *registry) {
 			return nil, zoneListOut{}, fmt.Errorf("type %q is no zone type: it is one of %s", in.Type, strings.Join(technitium.ZoneTypes, ", "))
 		}
 
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) ([]technitium.Zone, error) {
-			return srv.Client.Zones(ctx, technitium.ZoneFilter{})
-		})
+		answers := ask(ctx, picked, zonesOf)
 		failed, err := failures(answers)
 		if err != nil {
 			return nil, zoneListOut{}, err
@@ -266,7 +376,7 @@ func registerZoneTools(r *registry) {
 			out.Asked = append(out.Asked, a.Server.Name)
 			for i := range a.Value {
 				z := &a.Value[i]
-				if (z.Internal && !in.Internal) || !name.matches(z.Name) {
+				if !name.matches(z.Name) {
 					continue
 				}
 				key := strings.ToLower(z.Name)
@@ -443,7 +553,7 @@ type zoneCopy struct {
 	records []technitium.Record
 	// zone is the zone as the server lists it, when it was read from a
 	// listing
-	zone technitium.Zone
+	zone technitium.ZoneInfo
 }
 
 // merged is one record as the servers read hold it: the row a tool gives,
@@ -485,20 +595,20 @@ func mergeRecords(held []zoneCopy, filter recordFilter, details bool) (out []mer
 				continue
 			}
 			set := optionsOf(rec)
-			key := recordKey{name: strings.ToLower(rec.Name), recordType: rec.Type, value: rec.Value(), comment: rec.Comments, ttl: rec.TTL, expiry: rec.ExpiryTTL, disabled: rec.Disabled, options: fmt.Sprint(set)}
+			key := recordKey{name: strings.ToLower(rec.Name), recordType: rec.Type, value: rec.Value(), comment: rec.Comments, ttl: rec.Ttl, expiry: rec.ExpiryTtl, disabled: rec.Disabled, options: fmt.Sprint(set)}
 			if len(copies) > 0 {
 				key.comment, key.expiry = "", 0
 			}
 			row := rows[key]
 			if row == nil {
-				row = &merged{Name: rec.Name, Type: rec.Type, TTL: rec.TTL, Value: key.value, Disabled: rec.Disabled, Options: set, record: rec}
+				row = &merged{Name: rec.Name, Type: rec.Type, TTL: rec.Ttl, Value: key.value, Disabled: rec.Disabled, Options: set, record: rec}
 				rows[key] = row
 			}
 			if row.Comment == "" {
 				row.Comment = rec.Comments
 			}
 			if row.Expiry == 0 {
-				row.Expiry = rec.ExpiryTTL
+				row.Expiry = rec.ExpiryTtl
 			}
 			// a server holding the same record twice is one row still
 			if !slices.Contains(row.servers, server) {
@@ -549,7 +659,7 @@ func countRecords(ctx context.Context, set *servers.Set, rows []*zoneRow) {
 				if on.Server != srv.Name {
 					continue
 				}
-				read, err := srv.Client.ZoneRecords(ctx, row.Zone)
+				read, err := zoneRecords(ctx, srv, row.Zone)
 				if err != nil {
 					on.Error = err.Error()
 
@@ -579,4 +689,14 @@ func ordinal(n int) string {
 	}
 
 	return strconv.Itoa(n) + suffix
+}
+
+// ifSet is v to send, or nil for the zero value, which sends nothing and leaves the server's own as it is.
+func ifSet[T comparable](v T) *T {
+	var zero T
+	if v == zero {
+		return nil
+	}
+
+	return &v
 }

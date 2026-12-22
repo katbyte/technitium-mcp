@@ -157,8 +157,7 @@ const (
 	dockZones = `{"zones":[
 		{"name":"example.com","type":"Primary","lastModified":"2026-10-09T22:35:28.1319161Z","disabled":false,"soaSerial":7,"dnssecStatus":"Unsigned","notifyFailed":true,"notifyFailedFor":["10.0.0.3"]},
 		{"name":"example.net","type":"Primary","lastModified":"2026-10-09T22:35:28Z","disabled":false,"soaSerial":3,"dnssecStatus":"SignedWithNSEC"},
-		{"name":"van.example.com","type":"Primary","disabled":true,"soaSerial":1,"dnssecStatus":"Unsigned"},
-		{"name":"localhost","type":"Primary","internal":true,"soaSerial":1,"dnssecStatus":"Unsigned"}
+		{"name":"van.example.com","type":"Primary","disabled":true,"soaSerial":1,"dnssecStatus":"Unsigned"}
 	]}`
 	rpiZones = `{"zones":[
 		{"name":"EXAMPLE.com","type":"Secondary","lastModified":"2026-10-08T00:00:00Z","disabled":false,"soaSerial":6,"dnssecStatus":"Unsigned","expiry":"2026-10-16T00:00:00Z","isExpired":false,"syncFailed":true},
@@ -184,7 +183,7 @@ func TestZoneList(t *testing.T) {
 		names = append(names, acctest.Str(row["zone"]))
 	}
 	// in the order a zone tree reads: by label from the right, a subdomain
-	// straight after its parent, and the servers' own zones left out
+	// straight after its parent
 	if want := []string{"0.0.10.in-addr.arpa", "example.com", "van.example.com", "example.net"}; !slices.Equal(names, want) {
 		t.Fatalf("zones = %v, want %v", names, want)
 	}
@@ -272,9 +271,6 @@ func TestZoneList(t *testing.T) {
 	}
 	if msg := suite.CallErr(t, "zone_list", map[string]any{"type": "slave"}); !strings.Contains(msg, "Primary, Secondary") {
 		t.Errorf("a type that is none = %q, want the ones there are", msg)
-	}
-	if got := suite.Call(t, "zone_list", map[string]any{"internal": true}); acctest.Num(t, got["total"], "total") != 5 {
-		t.Errorf("with the servers' own zones, total = %v", got["total"])
 	}
 
 	// one server named: its zones, and nothing called missing on a server

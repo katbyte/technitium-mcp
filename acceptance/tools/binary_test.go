@@ -96,7 +96,7 @@ func firstServer(t *testing.T) (address, token string) {
 		}
 	}
 
-	return mustClient(t, world.First).BaseURL(), token
+	return world.URL(world.First), token
 }
 
 // serverEnv is the environment a client would give the binary: the first

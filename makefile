@@ -150,9 +150,6 @@ zizmor: $(ZIZMOR) ## Audit GitHub workflows for security issues with zizmor
 	@echo "==> Auditing workflows with zizmor..."
 	@$(ZIZMOR) .
 
-apicheck: ## Report how much of the Technitium API sdk/technitium covers, held against the vendored api-defs document
-	@go test -count=1 -run 'TestAPI' -v ./sdk/technitium/ | grep -v '^=== \|^--- PASS\|^PASS\|^ok '
-
 typos: $(TYPOS) ## Check spelling in code and docs with typos (config in .typos.toml)
 	@echo "==> Checking spelling with typos..."
 	@$(TYPOS) || \
@@ -288,6 +285,6 @@ testenv-up: ## Start two throwaway Technitium servers and print the environment 
 testenv-down: ## Remove the throwaway Technitium servers
 	@.scripts/testenv.sh down
 
-check-all: build test testacc lint actionlint yamllint shellcheck typos markdownlint depscheck apicheck ## Run build + tests (incl. live) + all linters + depscheck
+check-all: build test testacc lint actionlint yamllint shellcheck typos markdownlint depscheck ## Run build + tests (incl. live) + all linters + depscheck
 
-.PHONY: default all help fmt goimports build docker lint lint-fix actionlint yamllint shellcheck zizmor typos typos-fix markdownlint apicheck depscheck check-all install tools test test-acceptance-sdk test-acceptance-tools testacc testacc-sdk testacc-tools cover cover-sdk cover-tools cover-html testenv-up testenv-down
+.PHONY: default all help fmt goimports build docker lint lint-fix actionlint yamllint shellcheck zizmor typos typos-fix markdownlint depscheck check-all install tools test test-acceptance-sdk test-acceptance-tools testacc testacc-sdk testacc-tools cover cover-sdk cover-tools cover-html testenv-up testenv-down

@@ -75,8 +75,8 @@ func auditServers(a *audited) []finding {
 				continue
 			}
 			primary := zone.copies[slices.IndexFunc(zone.copies, func(o zoneCopy) bool { return o.server == primaries[0] })]
-			if c.zone.SOASerial != primary.zone.SOASerial {
-				found = append(found, finding{Problem: "copy_behind", Zone: zone.name, Servers: []string{c.server}, Detail: fmt.Sprintf("%s holds %s at serial %d and its primary %s is at %d", c.server, zone.name, c.zone.SOASerial, primary.server, primary.zone.SOASerial), Fix: "a copy catches up by itself within its refresh time; one that stays behind has failed to transfer"})
+			if c.zone.SoaSerial != primary.zone.SoaSerial {
+				found = append(found, finding{Problem: "copy_behind", Zone: zone.name, Servers: []string{c.server}, Detail: fmt.Sprintf("%s holds %s at serial %d and its primary %s is at %d", c.server, zone.name, c.zone.SoaSerial, primary.server, primary.zone.SoaSerial), Fix: "a copy catches up by itself within its refresh time; one that stays behind has failed to transfer"})
 			}
 		}
 
@@ -117,7 +117,7 @@ func (a *audited) missingFix(zone *inventoryZone, missing []string) string {
 			}
 			follows := true
 			for _, m := range missing {
-				if !slices.ContainsFunc(a.inv.catalogs[m], func(z technitium.Zone) bool {
+				if !slices.ContainsFunc(a.inv.catalogs[m], func(z technitium.ZoneInfo) bool {
 					return sameName(z.Name, catalog.Name) && z.Type == technitium.ZoneSecondaryCatalog
 				}) {
 					follows = false
@@ -454,8 +454,8 @@ func ttlOutliers(z *viewZone) []finding {
 	total := 0
 	for _, records := range z.records {
 		for _, rec := range records {
-			if _, isAddr := rec.Address(); (isAddr || rec.Type == "CNAME") && rec.TTL > 0 {
-				counts[rec.TTL]++
+			if _, isAddr := rec.Address(); (isAddr || rec.Type == "CNAME") && rec.Ttl > 0 {
+				counts[rec.Ttl]++
 				total++
 			}
 		}
@@ -475,12 +475,12 @@ func ttlOutliers(z *viewZone) []finding {
 	for _, name := range sortedNames(z) {
 		for _, rec := range z.records[name] {
 			_, isAddr := rec.Address()
-			apart := rec.TTL >= usual*ttlApart || rec.TTL*ttlApart <= usual
+			apart := rec.Ttl >= usual*ttlApart || rec.Ttl*ttlApart <= usual
 			// a TTL under a minute or over a week is said for itself already
-			if (!isAddr && rec.Type != "CNAME") || !apart || rec.TTL < ttlShort || rec.TTL > ttlLong {
+			if (!isAddr && rec.Type != "CNAME") || !apart || rec.Ttl < ttlShort || rec.Ttl > ttlLong {
 				continue
 			}
-			found = append(found, finding{Problem: "ttl_outlier", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s at %s has a TTL of %d seconds, where %d of the zone's %d such records have %d", rec.Type, name, rec.TTL, counts[usual], total, usual), Fix: "set it to " + strconv.Itoa(usual) + " unless it is meant: a TTL lowered for a change and never raised again is the usual cause"})
+			found = append(found, finding{Problem: "ttl_outlier", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s at %s has a TTL of %d seconds, where %d of the zone's %d such records have %d", rec.Type, name, rec.Ttl, counts[usual], total, usual), Fix: "set it to " + strconv.Itoa(usual) + " unless it is meant: a TTL lowered for a change and never raised again is the usual cause"})
 		}
 	}
 
@@ -591,11 +591,11 @@ func auditNaming(a *audited) []finding {
 							found = append(found, finding{Problem: "space", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s of the %s record at %s has %s: %q", what, rec.Type, name, strings.ReplaceAll(strings.Join(problems, ", "), "_", " "), whitespace.Visible(text, whitespace.Name)), Fix: fmt.Sprintf("it should read %q", whitespace.Fixed(text, whitespace.Name))})
 						}
 					}
-					if rec.Type != "SOA" && rec.TTL > 0 && rec.TTL < ttlShort {
-						found = append(found, finding{Problem: "ttl_short", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s at %s has a TTL of %d seconds: every client asks again within the minute", rec.Type, name, rec.TTL), Fix: "raise it once the record has stopped changing"})
+					if rec.Type != "SOA" && rec.Ttl > 0 && rec.Ttl < ttlShort {
+						found = append(found, finding{Problem: "ttl_short", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s at %s has a TTL of %d seconds: every client asks again within the minute", rec.Type, name, rec.Ttl), Fix: "raise it once the record has stopped changing"})
 					}
-					if rec.Type != "SOA" && rec.TTL > ttlLong {
-						found = append(found, finding{Problem: "ttl_long", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s at %s has a TTL of %s: a change to it is not seen until that has passed", rec.Type, name, days(rec.TTL)), Fix: "lower it well before the record next changes"})
+					if rec.Type != "SOA" && rec.Ttl > ttlLong {
+						found = append(found, finding{Problem: "ttl_long", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s at %s has a TTL of %s: a change to it is not seen until that has passed", rec.Type, name, days(rec.Ttl)), Fix: "lower it well before the record next changes"})
 					}
 				}
 				if holdsAddress {
@@ -659,8 +659,8 @@ func auditState(a *audited) []finding {
 					if rec.Disabled {
 						found = append(found, finding{Problem: "record_disabled", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s %s at %s is disabled: the server holds it and does not answer with it", rec.Type, rec.Value(), name), Fix: "enable it with record_set, or delete it"})
 					}
-					if rec.ExpiryTTL > 0 {
-						found = append(found, finding{Problem: "record_expires", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s %s at %s deletes itself %s after its last change", rec.Type, rec.Value(), name, days(rec.ExpiryTTL)), Fix: "nothing, if that is meant"})
+					if rec.ExpiryTtl > 0 {
+						found = append(found, finding{Problem: "record_expires", Zone: z.name, Name: name, Detail: fmt.Sprintf("the %s %s at %s deletes itself %s after its last change", rec.Type, rec.Value(), name, days(rec.ExpiryTtl)), Fix: "nothing, if that is meant"})
 					}
 				}
 			}

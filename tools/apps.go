@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -25,7 +26,7 @@ type appRow struct {
 
 func appRowOf(app *technitium.App) appRow {
 	row := appRow{Name: app.Name, Version: app.Version, Does: []string{}, LogsHere: app.LogsQueries()}
-	for _, part := range app.Parts {
+	for _, part := range app.DnsApps {
 		row.Does = append(row.Does, part.ClassPath)
 	}
 
@@ -34,7 +35,7 @@ func appRowOf(app *technitium.App) appRow {
 
 // installedOn is an app as a server has it installed, nil when it has not.
 func installedOn(ctx context.Context, srv *servers.Server, name string) (*technitium.App, error) {
-	apps, err := srv.Client.Apps(ctx)
+	apps, err := appsOf(ctx, srv)
 	if err != nil {
 		return nil, err
 	}
@@ -47,13 +48,78 @@ func installedOn(ctx context.Context, srv *servers.Server, name string) (*techni
 
 // storeOf is what the store offers as a server sees it, or why the server
 // could not ask.
-func storeOf(ctx context.Context, srv *servers.Server) (store []technitium.StoreApp, unreached string) {
-	store, err := srv.Client.StoreApps(ctx)
+func storeOf(ctx context.Context, srv *servers.Server) (store []technitium.ListStoreAppsAnswerStoreApps, unreached string) {
+	store, err := storeApps(ctx, srv)
 	if err != nil {
 		return nil, "the store could not be asked: " + err.Error()
 	}
 
 	return store, ""
+}
+
+// appsOf lists the apps a server has installed.
+func appsOf(ctx context.Context, srv *servers.Server) ([]technitium.App, error) {
+	listed, err := client.Record(srv.API.ListApps(ctx))
+
+	return listed.Apps, err
+}
+
+// storeApps lists what the app store offers, as a server sees it.
+func storeApps(ctx context.Context, srv *servers.Server) ([]technitium.ListStoreAppsAnswerStoreApps, error) {
+	listed, err := client.Record(srv.API.ListStoreApps(ctx))
+
+	return listed.StoreApps, err
+}
+
+// appConfig reads an app's configuration, "" for an app that has none.
+func appConfig(ctx context.Context, srv *servers.Server, name string) (string, error) {
+	got, err := client.Record(srv.API.GetAppConfig(ctx, technitium.GetAppConfigOptions{Name: name}))
+
+	return got.Config, err
+}
+
+// installApp installs an app on a server, or updates the one it has, from its zip file or from the https:// address the server fetches it from.
+func installApp(ctx context.Context, srv *servers.Server, name string, zip []byte, from string, update bool) (*technitium.App, error) {
+	var app *technitium.App
+	switch {
+	case zip != nil:
+		body, contentType, err := technitium.FormFile(name+".zip", zip)
+		if err != nil {
+			return nil, err
+		}
+		if update {
+			got, err := client.Record(srv.API.UpdateApp(ctx, body, contentType, technitium.UpdateAppOptions{Name: name}))
+			if err != nil {
+				return nil, err
+			}
+			app = got.UpdatedApp
+		} else {
+			got, err := client.Record(srv.API.InstallApp(ctx, body, contentType, technitium.InstallAppOptions{Name: name}))
+			if err != nil {
+				return nil, err
+			}
+			app = got.InstalledApp
+		}
+	case !strings.HasPrefix(from, "https://"):
+		return nil, fmt.Errorf("%q: an app is fetched from an https:// address", from)
+	case update:
+		got, err := client.Record(srv.API.DownloadAndUpdateApp(ctx, technitium.DownloadAndUpdateAppOptions{Name: name, Url: from}))
+		if err != nil {
+			return nil, err
+		}
+		app = got.UpdatedApp
+	default:
+		got, err := client.Record(srv.API.DownloadAndInstallApp(ctx, technitium.DownloadAndInstallAppOptions{Name: name, Url: from}))
+		if err != nil {
+			return nil, err
+		}
+		app = got.InstalledApp
+	}
+	if app == nil {
+		return nil, errors.New("the server said ok and did not say what it installed")
+	}
+
+	return app, nil
 }
 
 func registerAppTools(r *registry) {
@@ -88,7 +154,7 @@ func registerAppTools(r *registry) {
 		}
 		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (appsOn, error) {
 			row := appsOn{Server: srv.Name, Installed: []appRow{}}
-			apps, err := srv.Client.Apps(ctx)
+			apps, err := appsOf(ctx, srv)
 			if err != nil {
 				return row, err
 			}
@@ -186,15 +252,15 @@ func registerAppTools(r *registry) {
 		case from != "":
 			source = from
 		default:
-			store, storeErr := srv.Client.StoreApps(ctx)
+			store, storeErr := storeApps(ctx, srv)
 			if storeErr != nil {
 				return nil, appInstallOut{}, fmt.Errorf("%s could not ask the store for the app: %w. Give the app's url, or its zip file by path", srv.Name, storeErr)
 			}
-			i := slices.IndexFunc(store, func(a technitium.StoreApp) bool { return strings.EqualFold(a.Name, name) })
+			i := slices.IndexFunc(store, func(a technitium.ListStoreAppsAnswerStoreApps) bool { return strings.EqualFold(a.Name, name) })
 			if i < 0 {
 				return nil, appInstallOut{}, fmt.Errorf("the store has no app named %q: app_list with store lists what it offers", name)
 			}
-			name, from = store[i].Name, store[i].URL
+			name, from = store[i].Name, store[i].Url
 			if installed != nil && installed.Version == store[i].Version {
 				row := appRowOf(installed)
 
@@ -209,17 +275,7 @@ func registerAppTools(r *registry) {
 			name, verb = installed.Name, "updated the app %s on %s from %s, keeping its configuration"
 		}
 		if done.did(verb, name, srv.Name, source) {
-			var app *technitium.App
-			switch {
-			case file != nil && installed != nil:
-				app, err = srv.Client.UpdateApp(ctx, name, file)
-			case file != nil:
-				app, err = srv.Client.InstallApp(ctx, name, file)
-			case installed != nil:
-				app, err = srv.Client.UpdateAppFrom(ctx, name, from)
-			default:
-				app, err = srv.Client.InstallAppFrom(ctx, name, from)
-			}
+			app, err := installApp(ctx, srv, name, file, from, installed != nil)
 			if err != nil {
 				return nil, appInstallOut{}, fmt.Errorf("installing %s: %w", name, err)
 			}
@@ -268,7 +324,7 @@ func registerAppTools(r *registry) {
 			if err != nil || installed == nil {
 				return read{missing: installed == nil}, err
 			}
-			text, err := srv.Client.AppConfig(ctx, installed.Name)
+			text, err := appConfig(ctx, srv, installed.Name)
 
 			return read{text: text}, err
 		})
@@ -336,7 +392,7 @@ func registerAppTools(r *registry) {
 		if installed == nil {
 			return nil, appConfigSetOut{}, fmt.Errorf("%s has no app named %s installed: app_list names its apps", srv.Name, name)
 		}
-		before, err := srv.Client.AppConfig(ctx, installed.Name)
+		before, err := appConfig(ctx, srv, installed.Name)
 		if err != nil {
 			return nil, appConfigSetOut{}, fmt.Errorf("reading the app's configuration: %w", err)
 		}
@@ -353,10 +409,14 @@ func registerAppTools(r *registry) {
 		out.Changed = true
 		done := &changes{dry: in.DryRun}
 		if done.did("set the configuration of the app %s on %s, %d characters in place of %d", installed.Name, srv.Name, len(in.Config), len(before)) {
-			if err := srv.Client.SetAppConfig(ctx, installed.Name, in.Config); err != nil {
+			options, err := technitium.AppConfigOptions(installed.Name, in.Config)
+			if err == nil {
+				_, err = srv.API.SetAppConfig(ctx, options)
+			}
+			if err != nil {
 				return nil, appConfigSetOut{}, fmt.Errorf("writing the configuration: %w", err)
 			}
-			after, err := srv.Client.AppConfig(ctx, installed.Name)
+			after, err := appConfig(ctx, srv, installed.Name)
 			if err != nil {
 				return nil, appConfigSetOut{}, fmt.Errorf("the configuration was written and could not be read back: %w", err)
 			}
@@ -413,7 +473,7 @@ func registerAppTools(r *registry) {
 		}
 		done := &changes{dry: in.DryRun}
 		if done.did("uninstalled the app %s %s from %s", installed.Name, installed.Version, srv.Name) {
-			if err := srv.Client.UninstallApp(ctx, installed.Name); err != nil {
+			if _, err := srv.API.UninstallApp(ctx, technitium.UninstallAppOptions{Name: installed.Name}); err != nil {
 				return nil, appDeleteOut{}, fmt.Errorf("uninstalling %s: %w", installed.Name, err)
 			}
 			if still, err := installedOn(ctx, srv, installed.Name); err == nil && still != nil {

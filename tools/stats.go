@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -92,7 +93,7 @@ func percent(part, whole int) *float64 {
 // the length asked for.
 func statsRowOf(ctx context.Context, srv *servers.Server, window technitium.StatsWindow, top int) (statsRow, error) {
 	row := statsRow{Server: srv.Name}
-	stats, err := srv.Client.Stats(ctx, window)
+	stats, err := statsOf(ctx, srv, window)
 	if err != nil {
 		return row, err
 	}
@@ -105,24 +106,21 @@ func statsRowOf(ctx context.Context, srv *servers.Server, window technitium.Stat
 		lists = []string{technitium.TopClients, technitium.TopDomains, technitium.TopBlockedDomains}
 	}
 	for _, list := range lists {
-		more, err := srv.Client.TopStats(ctx, window, list, top)
+		options, err := window.TopOptions(list, top)
 		if err != nil {
 			return row, err
 		}
-		switch list {
-		case technitium.TopClients:
-			stats.TopClients = more.TopClients
-		case technitium.TopDomains:
-			stats.TopDomains = more.TopDomains
-		default:
-			stats.TopBlockedDomains = more.TopBlockedDomains
+		more, err := client.Record(srv.API.GetTopStats(ctx, options))
+		if err != nil {
+			return row, err
 		}
+		stats.WithTop(more)
 	}
 
-	n := stats.Totals
-	row.Queries, row.Clients, row.NoError, row.NxDomain, row.ServerFailure, row.Refused = n.Queries, n.Clients, n.NoError, n.NxDomain, n.ServerFailure, n.Refused
-	row.Authoritative, row.Recursive, row.Cached, row.Blocked, row.Dropped, row.Zones, row.CachedEntries = n.Authoritative, n.Recursive, n.Cached, n.Blocked, n.Dropped, n.Zones, n.CachedEntries
-	row.NxDomainPercent, row.ServerFailurePercent, row.BlockedPercent = percent(n.NxDomain, n.Queries), percent(n.ServerFailure, n.Queries), percent(n.Blocked, n.Queries)
+	n := stats.Stats
+	row.Queries, row.Clients, row.NoError, row.NxDomain, row.ServerFailure, row.Refused = n.TotalQueries, n.TotalClients, n.TotalNoError, n.TotalNxDomain, n.TotalServerFailure, n.TotalRefused
+	row.Authoritative, row.Recursive, row.Cached, row.Blocked, row.Dropped, row.Zones, row.CachedEntries = n.TotalAuthoritative, n.TotalRecursive, n.TotalCached, n.TotalBlocked, n.TotalDropped, n.Zones, n.CachedEntries
+	row.NxDomainPercent, row.ServerFailurePercent, row.BlockedPercent = percent(n.TotalNxDomain, n.TotalQueries), percent(n.TotalServerFailure, n.TotalQueries), percent(n.TotalBlocked, n.TotalQueries)
 	for i, c := range stats.TopClients {
 		if i < top {
 			row.TopClients = append(row.TopClients, statClient{Address: c.Name, Name: c.Domain, Queries: c.Hits, RateLimited: c.RateLimited})
@@ -146,6 +144,23 @@ func statsRowOf(ctx context.Context, srv *servers.Server, window technitium.Stat
 	}
 
 	return row, nil
+}
+
+// statsOf reads a server's counts over a window, with the ten that lead each list.
+func statsOf(ctx context.Context, srv *servers.Server, window technitium.StatsWindow) (*technitium.GetStatsAnswer, error) {
+	options, err := window.Options()
+	if err != nil {
+		return nil, err
+	}
+	stats, err := client.Record(srv.API.GetStats(ctx, options))
+	if err == nil && stats.Stats == nil {
+		err = errors.New("dashboard/stats/get: the server said ok and gave no counts")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &stats, nil
 }
 
 // when reads a time a window is given by: a whole time in UTC or with its

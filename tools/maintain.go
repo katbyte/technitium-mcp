@@ -116,6 +116,24 @@ func zipEntries(data []byte) ([]string, error) {
 // hold: it answers with an error, and then will not start again. 15.6.0 does not, and nor does 15.6.1 when the accounts are restored with the zones.
 const restoreBreaksVersion = "15.6.1"
 
+// restore puts the parts of a backup asked for back on a server, with deleteExisting deleting what it has of them that the backup has not.
+func restore(ctx context.Context, srv *servers.Server, items technitium.BackupItems, deleteExisting bool, file []byte) error {
+	if !technitium.IsZip(file) {
+		return errors.New("settings/restore: a backup is a zip file, and what was given is not one")
+	}
+	options, err := items.RestoreOptions(deleteExisting)
+	if err != nil {
+		return err
+	}
+	body, contentType, err := technitium.FormFile("backup.zip", file)
+	if err != nil {
+		return err
+	}
+	_, err = srv.API.RestoreSettings(ctx, body, contentType, options)
+
+	return err
+}
+
 // restoreWouldStopTheServer refuses a restore of zones that would leave the server unable to start, naming the zones and the two ways round it.
 func restoreWouldStopTheServer(ctx context.Context, srv *servers.Server, backup []byte) error {
 	inBackup := zonesInBackup(backup)
@@ -123,7 +141,7 @@ func restoreWouldStopTheServer(ctx context.Context, srv *servers.Server, backup 
 		return nil
 	}
 
-	settings, err := srv.Client.AllSettings(ctx)
+	settings, err := allSettings(ctx, srv)
 	if err != nil {
 		return fmt.Errorf("reading %s's version before restoring zones onto it: %w", srv.Name, err)
 	}
@@ -131,12 +149,12 @@ func restoreWouldStopTheServer(ctx context.Context, srv *servers.Server, backup 
 		return nil
 	}
 
-	held, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+	held, err := zonesOf(ctx, srv)
 	if err != nil {
 		return fmt.Errorf("reading the zones %s holds before restoring zones onto it: %w", srv.Name, err)
 	}
 	missing := slices.DeleteFunc(inBackup, func(zone string) bool {
-		return slices.ContainsFunc(held, func(z technitium.Zone) bool { return strings.EqualFold(z.Name, zone) })
+		return slices.ContainsFunc(held, func(z technitium.ZoneInfo) bool { return strings.EqualFold(z.Name, zone) })
 	})
 	if len(missing) == 0 {
 		return nil
@@ -188,9 +206,7 @@ func registerMaintainTools(r *registry) {
 		if err != nil {
 			return nil, settingsGetOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (map[string]any, error) {
-			return srv.Client.AllSettings(ctx)
-		})
+		answers := ask(ctx, picked, allSettings)
 		failed, err := failures(answers)
 		if err != nil {
 			return nil, settingsGetOut{}, err
@@ -263,23 +279,24 @@ func registerMaintainTools(r *registry) {
 			return nil, settingsSetOut{}, errors.New("which settings: give each by the name settings_get gives it, with its new value")
 		}
 		want := map[string]string{}
+		known := technitium.SettingNames()
 		for name, value := range in.Settings {
 			name = strings.TrimSpace(name)
-			i := slices.IndexFunc(technitium.SettingNames, func(known string) bool { return strings.EqualFold(known, name) })
+			i := slices.IndexFunc(known, func(known string) bool { return strings.EqualFold(known, name) })
 			switch {
 			case i < 0:
 				return nil, settingsSetOut{}, fmt.Errorf("there is no setting named %q: settings_get lists them, and takes a pattern to find one by", name)
-			case technitium.SettingNames[i] == "tsigKeys":
+			case known[i] == "tsigKeys":
 				return nil, settingsSetOut{}, errors.New("the transfer keys are set as one list with their secrets, which are never read back: tsig_key_set adds or changes one and tsig_key_delete takes one away, leaving the rest as they are")
 			default:
-				want[technitium.SettingNames[i]] = strings.TrimSpace(value)
+				want[known[i]] = strings.TrimSpace(value)
 			}
 		}
 		srv, err := r.servers.One(in.Server)
 		if err != nil {
 			return nil, settingsSetOut{}, err
 		}
-		before, err := srv.Client.AllSettings(ctx)
+		before, err := allSettings(ctx, srv)
 		if err != nil {
 			return nil, settingsSetOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
@@ -316,7 +333,7 @@ func registerMaintainTools(r *registry) {
 			out.Note = "a setting among these restarts part of the server, which for a moment answers nothing; one that changes where the console answers leaves this tool configured with the old address"
 		}
 		if out.Changed && !in.DryRun {
-			after, err := srv.Client.SetSettings(ctx, change)
+			after, err := setSettings(ctx, srv, change)
 			if err != nil {
 				return nil, settingsSetOut{}, fmt.Errorf("setting them: %w", err)
 			}
@@ -368,7 +385,7 @@ func registerMaintainTools(r *registry) {
 		if err != nil {
 			return nil, tsigKeyOut{}, err
 		}
-		keys, err := srv.Client.TSIGKeyNames(ctx)
+		keys, err := tsigKeyNames(ctx, srv)
 		if err != nil {
 			return nil, tsigKeyOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
@@ -387,10 +404,13 @@ func registerMaintainTools(r *registry) {
 			out.Note = "the server made the key's secret up: it is read from the web console's Settings, TSIG, to give the other end"
 		}
 		if done.did(verb, name, algorithm, srv.Name) {
-			if err := srv.Client.SetTSIGKey(ctx, name, strings.TrimSpace(in.SharedSecret), algorithm); err != nil {
+			err := setTSIGKeys(ctx, srv, func(keys []technitium.DnsSettingsTsigKeys) ([]technitium.DnsSettingsTsigKeys, error) {
+				return technitium.WithTSIGKey(keys, name, strings.TrimSpace(in.SharedSecret), algorithm)
+			})
+			if err != nil {
 				return nil, tsigKeyOut{}, fmt.Errorf("setting the key: %w", err)
 			}
-			if out.Keys, err = srv.Client.TSIGKeyNames(ctx); err != nil {
+			if out.Keys, err = tsigKeyNames(ctx, srv); err != nil {
 				return nil, tsigKeyOut{}, fmt.Errorf("the key was set and the keys could not be read back: %w", err)
 			}
 			if !slices.ContainsFunc(out.Keys, func(k string) bool { return sameName(k, name) }) {
@@ -423,7 +443,7 @@ func registerMaintainTools(r *registry) {
 		if err != nil {
 			return nil, tsigKeyOut{}, err
 		}
-		keys, err := srv.Client.TSIGKeyNames(ctx)
+		keys, err := tsigKeyNames(ctx, srv)
 		if err != nil {
 			return nil, tsigKeyOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
@@ -440,10 +460,15 @@ func registerMaintainTools(r *registry) {
 		out.Changed = true
 		done := &changes{dry: in.DryRun}
 		if done.did("removed the transfer key %s from %s", name, srv.Name) {
-			if err := srv.Client.DeleteTSIGKey(ctx, name); err != nil {
+			err := setTSIGKeys(ctx, srv, func(keys []technitium.DnsSettingsTsigKeys) ([]technitium.DnsSettingsTsigKeys, error) {
+				kept, _ := technitium.WithoutTSIGKey(keys, name)
+
+				return kept, nil
+			})
+			if err != nil {
 				return nil, tsigKeyOut{}, fmt.Errorf("taking the key away: %w", err)
 			}
-			if out.Keys, err = srv.Client.TSIGKeyNames(ctx); err != nil {
+			if out.Keys, err = tsigKeyNames(ctx, srv); err != nil {
 				return nil, tsigKeyOut{}, fmt.Errorf("the key was taken away and the keys could not be read back: %w", err)
 			}
 			if out.Keys == nil {
@@ -490,7 +515,11 @@ func registerMaintainTools(r *registry) {
 		} else if !strings.HasSuffix(strings.ToLower(path), ".zip") {
 			return nil, backupOut{}, fmt.Errorf("%s is no folder that is there, and a file is named ending .zip", path)
 		}
-		data, err := srv.Client.Backup(ctx, items)
+		options, err := items.BackupOptions()
+		if err != nil {
+			return nil, backupOut{}, err
+		}
+		data, err := fileBytes(srv.API.BackupSettings(ctx, options))
 		if err != nil {
 			return nil, backupOut{}, fmt.Errorf("backing up %s: %w", srv.Name, err)
 		}
@@ -564,7 +593,7 @@ func registerMaintainTools(r *registry) {
 			how = "writing over what it has of them and deleting what the backup has not"
 		}
 		if done.did("restored %s on %s from %s, %s", strings.Join(parts, ", "), srv.Name, filepath.Base(in.Path), how) {
-			if _, err := srv.Client.Restore(ctx, items, in.DeleteExisting, data); err != nil {
+			if err := restore(ctx, srv, items, in.DeleteExisting, data); err != nil {
 				if technitium.IsInvalidToken(err) {
 					out.Changes = done.said
 					out.Note = "the backup was restored, and with it the accounts and tokens it held: the token this tool is configured with is no longer taken on the server"

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
@@ -23,16 +24,16 @@ type setupRead struct {
 	name string
 	// options are each zone's, by the zone's name; a zone whose options
 	// would not be read has none
-	options map[string]*technitium.ZoneOptions
+	options map[string]*technitium.GetZoneOptionsAnswer
 	// cluster is how the server stands in a cluster, nil when it would not say
-	cluster *technitium.Cluster
+	cluster *technitium.ClusterState
 
 	// read for the audit of what is left open; nil or empty for what would
 	// not be read, which unread says
-	settings        *technitium.Settings
-	sessions        []technitium.OpenSession
+	settings        *technitium.DnsSettings
+	sessions        []technitium.UserSessionDetails
 	defaultPassword bool
-	update          *technitium.Update
+	update          *technitium.CheckForUpdateAnswer
 	unread          []string
 }
 
@@ -43,14 +44,14 @@ type setupRead struct {
 func (a *audited) readSetup(ctx context.Context, picked []*servers.Server, security bool) {
 	a.setup = map[string]*setupRead{}
 	for _, answer := range ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (setupRead, error) {
-		out := setupRead{options: map[string]*technitium.ZoneOptions{}}
-		status, err := srv.Client.Status(ctx)
+		out := setupRead{options: map[string]*technitium.GetZoneOptionsAnswer{}}
+		status, err := client.Record(srv.API.Status(ctx))
 		if err != nil {
 			return setupRead{}, err
 		}
 		out.name, out.defaultPassword = cleanName(status.Server), status.HasDefaultCredentials
 		// how the server stands in a cluster names the cluster's other nodes, which are servers too, read here or not
-		if state, err := srv.Client.ClusterState(ctx); err == nil {
+		if state, err := clusterState(ctx, srv); err == nil {
 			out.cluster = state
 		}
 		for _, zone := range a.inv.zones {
@@ -58,7 +59,7 @@ func (a *audited) readSetup(ctx context.Context, picked []*servers.Server, secur
 				if zone.copies[i].server != srv.Name {
 					continue
 				}
-				if o, err := srv.Client.ZoneOptions(ctx, zone.copies[i].zone.Name); err == nil {
+				if o, err := zoneOptions(ctx, srv, zone.copies[i].zone.Name); err == nil {
 					out.options[cleanName(zone.name)] = o
 				} else {
 					out.unread = append(out.unread, "the options of "+zone.name+" ("+err.Error()+")")
@@ -69,15 +70,15 @@ func (a *audited) readSetup(ctx context.Context, picked []*servers.Server, secur
 			return out, nil
 		}
 
-		if out.settings, err = srv.Client.Settings(ctx); err != nil {
+		if out.settings, err = settingsOf(ctx, srv); err != nil {
 			out.unread = append(out.unread, "its settings ("+err.Error()+")")
 		}
-		if out.sessions, err = srv.Client.Sessions(ctx); err != nil {
+		if out.sessions, err = sessionsOf(ctx, srv); err != nil {
 			out.unread = append(out.unread, "its sessions and tokens ("+err.Error()+")")
 		}
 		// whether a newer version is out is the server's to ask, of its maker: one that cannot is not said to be behind
-		if update, err := srv.Client.CheckForUpdate(ctx); err == nil {
-			out.update = update
+		if update, err := client.Record(srv.API.CheckForUpdate(ctx)); err == nil {
+			out.update = &update
 		}
 
 		return out, nil
@@ -287,17 +288,17 @@ func auditSecurity(a *audited) []finding {
 			if s.Recursion == technitium.PolicyAllow {
 				found = append(found, finding{Problem: "recursion_open", Detail: "the server resolves any name for anyone who can reach it: reached from outside, it can be used to flood others with answers they did not ask for", Fix: "resolve for private networks alone, or for the networks named, in the server's settings under Recursion"})
 			}
-			if !s.WebServiceEnableTLS {
+			if !s.WebServiceEnableTls {
 				found = append(found, finding{Problem: "console_plain", Detail: "the web console and the API answer over plain HTTP alone: a password or a token sent to it crosses the network in the clear", Fix: "turn on HTTPS for the web service in the server's settings, or reach it only over a network you trust"})
 			}
 		}
-		if u := setup.update; u != nil && u.Available {
+		if u := setup.update; u != nil && u.UpdateAvailable {
 			found = append(found, finding{Problem: "update_available", Detail: fmt.Sprintf("version %s is out and the server runs %s", u.UpdateVersion, u.CurrentVersion), Fix: "update the server: " + u.ChangeLogLink})
 		}
 		for i := range setup.sessions {
 			s := &setup.sessions[i]
-			if seen, ok := technitium.ParseTime(s.LastSeen); ok && s.Type == technitium.SessionAPIToken && !s.IsCurrentSession && time.Since(seen) > tokenIdle {
-				found = append(found, finding{Problem: "token_unused", Name: s.TokenName, Detail: fmt.Sprintf("the API token %q of %s was last used on %s, %d days ago: a token does not expire, and one nobody uses is a way in nobody watches", s.TokenName, s.Username, seen.UTC().Format(time.DateOnly), int(time.Since(seen).Hours()/24)), Fix: "delete it, in the console under Administration, Sessions, unless something still needs it"})
+			if seen := s.LastSeen; known(seen) && s.Type == technitium.SessionAPIToken && !s.IsCurrentSession && time.Since(seen.Time) > tokenIdle {
+				found = append(found, finding{Problem: "token_unused", Name: s.TokenName, Detail: fmt.Sprintf("the API token %q of %s was last used on %s, %d days ago: a token does not expire, and one nobody uses is a way in nobody watches", s.TokenName, s.Username, seen.UTC().Format(time.DateOnly), int(time.Since(seen.Time).Hours()/24)), Fix: "delete it, in the console under Administration, Sessions, unless something still needs it"})
 			}
 		}
 

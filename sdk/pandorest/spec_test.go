@@ -12,8 +12,11 @@ import (
 const sessionGet = "user/session/get"
 
 // anything answers every call with a record of no declared fields, so the rest of the document can be held without the source.
-func anything(string) (*openapi.Schema, error) {
-	return &openapi.Schema{Type: "object"}, nil
+var anything = reader{
+	answers: func(string, map[string]*openapi.Schema) (*openapi.Schema, error) {
+		return &openapi.Schema{Type: "object"}, nil
+	},
+	takes: func(string) map[string]taken { return nil },
 }
 
 // Every call of the vendored document is an operation, named for its title, sent as a GET when it only reads and as a POST with its parameters in a

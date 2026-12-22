@@ -9,10 +9,67 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+// addRecord adds a record on a server.
+func addRecord(ctx context.Context, srv *servers.Server, rec technitium.NewRecord) error {
+	options, err := rec.Options()
+	if err != nil {
+		return err
+	}
+	_, err = srv.API.AddRecord(ctx, options)
+
+	return err
+}
+
+// updateRecord changes one record in place. A record the server does not hold is refused in the server's words about the zone: it is the
+// record that is not there.
+func updateRecord(ctx context.Context, srv *servers.Server, zone string, current *technitium.Record, want technitium.RecordUpdate) error {
+	options, err := want.Options(zone, current)
+	if err != nil {
+		return err
+	}
+	_, err = srv.API.UpdateRecord(ctx, options)
+
+	return err
+}
+
+// updateSOA sets what a zone's SOA record says.
+func updateSOA(ctx context.Context, srv *servers.Server, zone string, current *technitium.Record, soa technitium.SOA) (*technitium.Record, error) {
+	options, err := soa.Options(zone, current)
+	if err != nil {
+		return nil, err
+	}
+
+	return updated(client.Record(srv.API.UpdateRecord(ctx, options)))
+}
+
+// updated is the record a change gave back.
+func updated(answer technitium.UpdateRecordAnswer, err error) (*technitium.Record, error) {
+	if err != nil {
+		return nil, err
+	}
+	if answer.UpdatedRecord == nil {
+		return nil, errors.New("zones/records/update: the server said ok and gave back no record")
+	}
+
+	return answer.UpdatedRecord, nil
+}
+
+// deleteRecord deletes one record from a zone: the one at the name with the type and the data given.
+func deleteRecord(ctx context.Context, srv *servers.Server, zone string, rec *technitium.Record) error {
+	options, err := rec.DeleteOptions(zone, false)
+	if err != nil {
+		return err
+	}
+	_, err = srv.API.DeleteRecord(ctx, options)
+
+	return err
+}
 
 // writeServerArg is the argument every change takes to say which server it is
 // made on.
@@ -36,12 +93,12 @@ func (r *registry) placeFor(ctx context.Context, server, zoneArg, name string) (
 	if err != nil {
 		return place{}, err
 	}
-	zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+	zones, err := zonesOf(ctx, srv)
 	if err != nil {
 		return place{}, fmt.Errorf("%s: %w", srv.Name, err)
 	}
 
-	var held *technitium.Zone
+	var held *technitium.ZoneInfo
 	want := cleanName(zoneArg)
 	for i := range zones {
 		z := &zones[i]
@@ -67,10 +124,8 @@ func (r *registry) placeFor(ctx context.Context, server, zoneArg, name string) (
 	// a copy: say where its records can be changed, if a server here holds it so
 	var own []string
 	others := slices.DeleteFunc(r.servers.Every(), func(o *servers.Server) bool { return o.Name == srv.Name })
-	for _, a := range ask(ctx, others, func(ctx context.Context, o *servers.Server) ([]technitium.Zone, error) {
-		return o.Client.Zones(ctx, technitium.ZoneFilter{})
-	}) {
-		if a.Err == nil && slices.ContainsFunc(a.Value, func(z technitium.Zone) bool { return sameName(z.Name, held.Name) && !isCopy(z.Type) }) {
+	for _, a := range ask(ctx, others, zonesOf) {
+		if a.Err == nil && slices.ContainsFunc(a.Value, func(z technitium.ZoneInfo) bool { return sameName(z.Name, held.Name) && !isCopy(z.Type) }) {
 			own = append(own, a.Server.Name)
 		}
 	}
@@ -95,7 +150,7 @@ func sameValue(a, b string) bool {
 
 // rowOf is a record as a tool gives one.
 func rowOf(rec *technitium.Record) recordRow {
-	return recordRow{Name: rec.Name, Type: rec.Type, TTL: rec.TTL, Value: rec.Value(), Comment: rec.Comments, Disabled: rec.Disabled, Expiry: rec.ExpiryTTL, Options: optionsOf(rec)}
+	return recordRow{Name: rec.Name, Type: rec.Type, TTL: rec.Ttl, Value: rec.Value(), Comment: rec.Comments, Disabled: rec.Disabled, Expiry: rec.ExpiryTtl, Options: optionsOf(rec)}
 }
 
 // rowsAt are the records of a type among a name's, as a tool gives them.
@@ -128,7 +183,7 @@ func (r *registry) planPTR(ctx context.Context, srv *servers.Server, addr netip.
 	if err != nil {
 		return ptrPlan{}, fmt.Errorf("the PTR for %s belongs at %s: %w", addr, name, err)
 	}
-	at, err := srv.Client.RecordsAt(ctx, name, where.zone)
+	at, err := recordsAt(ctx, srv, name, where.zone)
 	if err != nil {
 		return ptrPlan{}, err
 	}
@@ -168,13 +223,13 @@ func (c *changes) did(format string, args ...any) bool {
 func setPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string, ttl int, done *changes) error {
 	if i := slices.IndexFunc(plan.held, func(rec technitium.Record) bool { return sameValue(rec.Target(), host) }); i >= 0 {
 		old := &plan.held[i]
-		if ttl <= 0 || old.TTL == ttl {
+		if ttl <= 0 || old.Ttl == ttl {
 			return nil
 		}
 		want := technitium.UpdateOf(old)
 		want.TTL = ttl
-		if done.did("changed the TTL of the PTR at %s from %d to %d seconds", plan.name, old.TTL, ttl) {
-			if _, err := srv.Client.UpdateRecord(ctx, plan.zone, old, want); err != nil {
+		if done.did("changed the TTL of the PTR at %s from %d to %d seconds", plan.name, old.Ttl, ttl) {
+			if err := updateRecord(ctx, srv, plan.zone, old, want); err != nil {
 				return fmt.Errorf("changing the TTL of the PTR at %s: %w", plan.name, err)
 			}
 		}
@@ -186,7 +241,7 @@ func setPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string,
 		want := technitium.UpdateOf(old)
 		want.Data["ptrName"] = host
 		if done.did("changed the PTR at %s from %s to %s", plan.name, old.Target(), host) {
-			if _, err := srv.Client.UpdateRecord(ctx, plan.zone, old, want); err != nil {
+			if err := updateRecord(ctx, srv, plan.zone, old, want); err != nil {
 				return fmt.Errorf("changing the PTR at %s: %w", plan.name, err)
 			}
 		}
@@ -194,7 +249,7 @@ func setPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string,
 		return nil
 	}
 	if done.did("added PTR %s at %s", host, plan.name) {
-		if _, err := srv.Client.AddRecord(ctx, technitium.NewRecord{Zone: plan.zone, Name: plan.name, Type: "PTR", TTL: ttl, Data: technitium.RData{"ptrName": host}}); err != nil {
+		if err := addRecord(ctx, srv, technitium.NewRecord{Zone: plan.zone, Name: plan.name, Type: "PTR", TTL: ttl, Data: technitium.RData{"ptrName": host}}); err != nil {
 			return fmt.Errorf("adding the PTR at %s: %w", plan.name, err)
 		}
 	}
@@ -211,7 +266,7 @@ func dropPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string
 			continue
 		}
 		if done.did("removed PTR %s at %s", old.Target(), plan.name) {
-			if err := srv.Client.DeleteRecord(ctx, plan.zone, old); err != nil {
+			if err := deleteRecord(ctx, srv, plan.zone, old); err != nil {
 				return fmt.Errorf("removing the PTR at %s: %w", plan.name, err)
 			}
 		}
@@ -234,7 +289,7 @@ func keepOthers(ctx context.Context, srv *servers.Server, zone, name string, oth
 	}
 	if done.dry {
 		for _, was := range others {
-			if ttl != was.TTL && (was.Comments != "" || was.Disabled || was.ExpiryTTL != 0) {
+			if ttl != was.Ttl && (was.Comments != "" || was.Disabled || was.ExpiryTtl != 0) {
 				done.did("kept the comment and state of %s, which the server drops when the TTL its records share changes", recordAt(was))
 			}
 		}
@@ -242,20 +297,20 @@ func keepOthers(ctx context.Context, srv *servers.Server, zone, name string, oth
 		return nil
 	}
 
-	now, err := srv.Client.RecordsAt(ctx, name, zone)
+	now, err := recordsAt(ctx, srv, name, zone)
 	if err != nil {
 		return fmt.Errorf("the record was set, and the others at %s could not be read back to see what they kept: %w", name, err)
 	}
 	for _, was := range others {
 		for i := range now.Records {
 			is := &now.Records[i]
-			if is.Type != was.Type || !sameValue(is.Value(), was.Value()) || (is.Comments == was.Comments && is.Disabled == was.Disabled && is.ExpiryTTL == was.ExpiryTTL) {
+			if is.Type != was.Type || !sameValue(is.Value(), was.Value()) || (is.Comments == was.Comments && is.Disabled == was.Disabled && is.ExpiryTtl == was.ExpiryTtl) {
 				continue
 			}
 			want := technitium.UpdateOf(is)
-			want.Comments, want.Disabled, want.ExpiryTTL = was.Comments, was.Disabled, was.ExpiryTTL
+			want.Comments, want.Disabled, want.ExpiryTTL = was.Comments, was.Disabled, was.ExpiryTtl
 			done.did("kept the comment and state of %s, which the server drops when the TTL its records share changes", recordAt(was))
-			if _, err := srv.Client.UpdateRecord(ctx, zone, is, want); err != nil {
+			if err := updateRecord(ctx, srv, zone, is, want); err != nil {
 				return fmt.Errorf("the record was set, and %s lost its comment or state to it and could not be given them back: %w", recordAt(was), err)
 			}
 		}
@@ -302,14 +357,14 @@ func registerRecordWriteTools(r *registry) {
 		if err != nil {
 			return nil, recordSetOut{}, err
 		}
-		addr, isAddr := (&technitium.Record{Type: recordType, Data: data}).Address()
+		addr, isAddr := data.Address(recordType)
 		if (recordType == "A" || recordType == "AAAA") && (!isAddr || addr.Is4() != (recordType == "A")) {
 			return nil, recordSetOut{}, fmt.Errorf("%q is not an address an %s record holds", in.Value, recordType)
 		}
 		if in.PTR && !isAddr {
 			return nil, recordSetOut{}, fmt.Errorf("ptr is for an A or an AAAA record: a %s has no address to name", recordType)
 		}
-		value := (&technitium.Record{Type: recordType, Data: data}).Value()
+		value := data.Value(recordType)
 		// a forwarder record has no TTL: the server keeps it at 0 whatever it is sent, and a change of it would never be seen to hold
 		if recordType == "FWD" && in.TTL != 0 {
 			return nil, recordSetOut{}, errors.New("a FWD record has no TTL: it is not an answer anyone keeps, and the server holds it at 0. Leave ttl out")
@@ -326,7 +381,7 @@ func registerRecordWriteTools(r *registry) {
 			return nil, recordSetOut{}, err
 		}
 		srv := where.srv
-		at, err := srv.Client.RecordsAt(ctx, name, where.zone)
+		at, err := recordsAt(ctx, srv, name, where.zone)
 		if err != nil {
 			return nil, recordSetOut{}, err
 		}
@@ -420,8 +475,8 @@ func registerRecordWriteTools(r *registry) {
 			if !sameValue(current.Value(), value) {
 				what = append(what, "its value from "+current.Value()+" to "+value)
 			}
-			if want.TTL != current.TTL {
-				what = append(what, fmt.Sprintf("its TTL from %d to %d", current.TTL, want.TTL))
+			if want.TTL != current.Ttl {
+				what = append(what, fmt.Sprintf("its TTL from %d to %d", current.Ttl, want.TTL))
 				if len(others) > 0 && !in.Only {
 					what = append(what, fmt.Sprintf("and with it the TTL of the other %d %s records at the name, which share one", len(others), recordType))
 				}
@@ -444,20 +499,20 @@ func registerRecordWriteTools(r *registry) {
 				}
 			}
 			if len(what) > 0 && done.did("changed the %s record at %s: %s", recordType, name, strings.Join(what, ", ")) {
-				if _, err := srv.Client.UpdateRecord(ctx, where.zone, current, want); err != nil {
+				if err := updateRecord(ctx, srv, where.zone, current, want); err != nil {
 					return nil, recordSetOut{}, err
 				}
 			}
 			// the value was there already, beside the one it was to replace:
 			// that one goes
 			if target != nil && replaced != nil && replaced != target && done.did("removed %s, which %s replaces", recordAt(replaced), value) {
-				if err := srv.Client.DeleteRecord(ctx, where.zone, replaced); err != nil {
+				if err := deleteRecord(ctx, srv, where.zone, replaced); err != nil {
 					return nil, recordSetOut{}, fmt.Errorf("removing %s: %w", recordAt(replaced), err)
 				}
 			}
 		case in.Only && len(sameType) > 0:
 			if done.did("replaced the %d %s records at %s with %s", len(sameType), recordType, name, value) {
-				if _, err := srv.Client.AddRecord(ctx, technitium.NewRecord{Zone: where.zone, Name: name, Type: recordType, TTL: in.TTL, Comments: deref(in.Comment), Data: data, Overwrite: true}); err != nil {
+				if err := addRecord(ctx, srv, technitium.NewRecord{Zone: where.zone, Name: name, Type: recordType, TTL: in.TTL, Comments: deref(in.Comment), Data: data, Overwrite: true}); err != nil {
 					return nil, recordSetOut{}, err
 				}
 			}
@@ -466,14 +521,14 @@ func registerRecordWriteTools(r *registry) {
 			// beside records of its type it takes their TTL unless given one:
 			// they share one, and the server's default would be set on them all
 			if ttl == 0 && len(others) > 0 {
-				ttl = others[0].TTL
+				ttl = others[0].Ttl
 			}
 			added := fmt.Sprintf("added %s %s at %s", recordType, value, name)
-			if len(others) > 0 && ttl != others[0].TTL {
-				added += fmt.Sprintf(", and set the TTL of the other %d %s records there from %d to %d, which share one", len(others), recordType, others[0].TTL, ttl)
+			if len(others) > 0 && ttl != others[0].Ttl {
+				added += fmt.Sprintf(", and set the TTL of the other %d %s records there from %d to %d, which share one", len(others), recordType, others[0].Ttl, ttl)
 			}
 			if done.did("%s", added) {
-				if _, err := srv.Client.AddRecord(ctx, technitium.NewRecord{Zone: where.zone, Name: name, Type: recordType, TTL: ttl, Comments: deref(in.Comment), Data: data}); err != nil {
+				if err := addRecord(ctx, srv, technitium.NewRecord{Zone: where.zone, Name: name, Type: recordType, TTL: ttl, Comments: deref(in.Comment), Data: data}); err != nil {
 					return nil, recordSetOut{}, err
 				}
 			}
@@ -491,7 +546,7 @@ func registerRecordWriteTools(r *registry) {
 					continue
 				}
 				if done.did("removed %s", recordAt(rec)) {
-					if err := srv.Client.DeleteRecord(ctx, where.zone, rec); err != nil {
+					if err := deleteRecord(ctx, srv, where.zone, rec); err != nil {
 						return nil, recordSetOut{}, fmt.Errorf("the record was set, and removing %s failed: %w", recordAt(rec), err)
 					}
 				}
@@ -499,20 +554,23 @@ func registerRecordWriteTools(r *registry) {
 		}
 		// a record added disabled is added and then disabled: the API adds none so
 		if in.Disabled != nil && *in.Disabled && target == nil && replaced == nil {
-			added := &technitium.Record{Name: name, Type: recordType, TTL: ttl, Comments: deref(in.Comment), Data: data}
 			if done.did("disabled it") {
-				now, readErr := srv.Client.RecordsAt(ctx, name, where.zone)
+				now, readErr := recordsAt(ctx, srv, name, where.zone)
 				if readErr != nil {
 					return nil, recordSetOut{}, fmt.Errorf("the record was added, and could not be read back to disable it: %w", readErr)
 				}
+				var added *technitium.Record
 				for i := range now.Records {
 					if now.Records[i].Type == recordType && sameValue(now.Records[i].Value(), value) {
 						added = &now.Records[i]
 					}
 				}
+				if added == nil {
+					return nil, recordSetOut{}, fmt.Errorf("the record was added, and was not there to disable when %s was read back", name)
+				}
 				want := technitium.UpdateOf(added)
 				want.Disabled = true
-				if _, err := srv.Client.UpdateRecord(ctx, where.zone, added, want); err != nil {
+				if err := updateRecord(ctx, srv, where.zone, added, want); err != nil {
 					return nil, recordSetOut{}, fmt.Errorf("the record was added, and disabling it failed: %w", err)
 				}
 			}
@@ -535,7 +593,7 @@ func registerRecordWriteTools(r *registry) {
 
 			return nil, out, nil
 		}
-		after, err := srv.Client.RecordsAt(ctx, name, where.zone)
+		after, err := recordsAt(ctx, srv, name, where.zone)
 		if err != nil {
 			return nil, recordSetOut{}, fmt.Errorf("the change was made, and the records could not be read back: %w", err)
 		}
@@ -582,7 +640,7 @@ func registerRecordWriteTools(r *registry) {
 			return nil, recordDeleteOut{}, err
 		}
 		srv := where.srv
-		at, err := srv.Client.RecordsAt(ctx, name, where.zone)
+		at, err := recordsAt(ctx, srv, name, where.zone)
 		if err != nil {
 			return nil, recordDeleteOut{}, err
 		}
@@ -629,7 +687,7 @@ func registerRecordWriteTools(r *registry) {
 			}
 
 			if done.did("deleted %s", recordAt(rec)) {
-				if err := srv.Client.DeleteRecord(ctx, where.zone, rec); err != nil {
+				if err := deleteRecord(ctx, srv, where.zone, rec); err != nil {
 					return nil, recordDeleteOut{}, fmt.Errorf("deleting %s: %w (deleted before it: %d)", recordAt(rec), err, len(out.Deleted))
 				}
 			}
@@ -663,7 +721,7 @@ func registerRecordWriteTools(r *registry) {
 		}
 		out.Changes = append([]string{}, done.said...)
 
-		left, err := srv.Client.RecordsAt(ctx, name, where.zone)
+		left, err := recordsAt(ctx, srv, name, where.zone)
 		switch {
 		case err == nil:
 			out.Left = rowsAt(left.Records, recordType)

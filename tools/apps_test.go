@@ -8,12 +8,12 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // What the store offers: a newer Split Horizon than dock has, the log app in
 // the version dock has, and an app nobody has installed.
-const storeApps = `{"storeApps":[{"name":"Split Horizon","version":"1.1","description":"Different answers for public and private networks.","url":"https://download.example.org/SplitHorizonApp.zip","size":"11 KB","installed":true,"installedVersion":"1.0","updateAvailable":true},{"name":"Query Logs (Sqlite)","version":"8","url":"https://download.example.org/QueryLogsSqliteApp.zip","size":"1 MB","installed":true,"installedVersion":"8","updateAvailable":false},{"name":"Wild IP","version":"1.0","description":"Answers for an address written in a name.","url":"https://download.example.org/WildIpApp.zip","size":"9 KB","installed":false}]}`
+const storeJSON = `{"storeApps":[{"name":"Split Horizon","version":"1.1","description":"Different answers for public and private networks.","url":"https://download.example.org/SplitHorizonApp.zip","size":"11 KB","installed":true,"installedVersion":"1.0","updateAvailable":true},{"name":"Query Logs (Sqlite)","version":"8","url":"https://download.example.org/QueryLogsSqliteApp.zip","size":"1 MB","installed":true,"installedVersion":"8","updateAvailable":false},{"name":"Wild IP","version":"1.0","description":"Answers for an address written in a name.","url":"https://download.example.org/WildIpApp.zip","size":"9 KB","installed":false}]}`
 
 // appsPair is the pair with two apps on dock, none on rpi, and a store only
 // dock can reach.
@@ -23,7 +23,7 @@ func appsPair(t *testing.T) *pair {
 	p := newPair(t)
 	p.dock.Answer("apps/list", `{"apps":[`+appJSON("Query Logs (Sqlite)", "8", true)+`,`+appJSON("Split Horizon", "1.0", false)+`]}`)
 	p.rpi.Answer("apps/list", `{"apps":[]}`)
-	p.dock.Answer("apps/listStoreApps", storeApps)
+	p.dock.Answer("apps/listStoreApps", storeJSON)
 	p.rpi.Fail("apps/listStoreApps", "error", "Could not reach the app store.")
 	p.both("apps/downloadAndInstall", `{"installedApp":`+appJSON("Wild IP", "1.0", false)+`}`)
 	p.both("apps/downloadAndUpdate", `{"updatedApp":`+appJSON("Split Horizon", "1.1", false)+`}`)

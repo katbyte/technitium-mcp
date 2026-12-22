@@ -5,6 +5,7 @@ package technitium_test
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,9 +15,152 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
+
+// logFiles are the server's own log files, the newest first.
+func logFiles(ctx context.Context, c *technitium.Client) ([]technitium.ListLogsAnswerLogFiles, error) {
+	listed, err := client.Record(c.ListLogs(ctx))
+
+	return listed.LogFiles, err
+}
+
+// downloadLog is a log file as text, or its first megabytes when limit is more than 0.
+func downloadLog(ctx context.Context, c *technitium.Client, name string, limit int) (string, error) {
+	options := technitium.DownloadLogOptions{FileName: name}
+	if limit > 0 {
+		options.Limit = new(limit)
+	}
+	text, err := testenv.File(c.DownloadLog(ctx, options))
+
+	return string(text), err
+}
+
+// importNames adds names to a server's blocked list, or with allowed its allowed list.
+func importNames(ctx context.Context, c *technitium.Client, allowed bool, names []string) error {
+	var err error
+	if allowed {
+		_, err = c.ImportAllowedZones(ctx, technitium.ImportAllowedZonesOptions{AllowedZones: strings.Join(names, ",")})
+	} else {
+		_, err = c.ImportBlockedZones(ctx, technitium.ImportBlockedZonesOptions{BlockedZones: strings.Join(names, ",")})
+	}
+
+	return err
+}
+
+// flushNames empties a server's blocked list, or with allowed its allowed list.
+func flushNames(ctx context.Context, c *technitium.Client, allowed bool) error {
+	var err error
+	if allowed {
+		_, err = c.FlushAllowedZone(ctx)
+	} else {
+		_, err = c.FlushBlockedZone(ctx)
+	}
+
+	return err
+}
+
+// backup is a backup of the parts of a server asked for, as a zip file.
+func backup(ctx context.Context, c *technitium.Client, items technitium.BackupItems) ([]byte, error) {
+	options, err := items.BackupOptions()
+	if err != nil {
+		return nil, err
+	}
+	return testenv.File(c.BackupSettings(ctx, options))
+}
+
+// restore puts the parts of a backup asked for back on a server.
+func restore(ctx context.Context, c *technitium.Client, items technitium.BackupItems, deleteExisting bool, file []byte) (technitium.DnsSettings, error) {
+	options, err := items.RestoreOptions(deleteExisting)
+	if err != nil {
+		return technitium.DnsSettings{}, err
+	}
+	body, contentType, err := technitium.FormFile("backup.zip", file)
+	if err != nil {
+		return technitium.DnsSettings{}, err
+	}
+
+	return client.Record(c.RestoreSettings(ctx, body, contentType, options))
+}
+
+// setSettings changes settings by the names the server gives them, and gives every setting back as the server has it now. A setting the
+// server passed over is an error.
+func setSettings(ctx context.Context, c *technitium.Client, values map[string]string) (map[string]any, error) {
+	options, err := technitium.SettingsOptions(values)
+	if err != nil {
+		return nil, err
+	}
+	var set map[string]any
+	if _, err := c.SetDNSSettings(client.AnswerInto(ctx, &set), options); err != nil {
+		return nil, err
+	}
+	after, err := technitium.SettingsValues(set)
+	if err != nil {
+		return nil, err
+	}
+
+	return after, technitium.PassedOver(values, after)
+}
+
+// tsigKeyNames are the names of the transfer keys a server has.
+func tsigKeyNames(ctx context.Context, c *technitium.Client) ([]string, error) {
+	keys, err := client.Record(c.GetTSIGKeyNames(ctx))
+
+	return keys.TsigKeyNames, err
+}
+
+// setTSIGKeyTo gives a server a transfer key with a secret and algorithm of one's own, or changes the one it has of the name.
+func setTSIGKeyTo(ctx context.Context, c *technitium.Client, name, secret, algorithm string) error {
+	settings, err := testenv.Settings(ctx, c)
+	if err != nil {
+		return err
+	}
+	keys, err := technitium.WithTSIGKey(settings.TsigKeys, name, secret, algorithm)
+	if err != nil {
+		return err
+	}
+	_, err = c.SetDNSSettings(ctx, technitium.TSIGKeysOptions(keys))
+
+	return err
+}
+
+// installZip installs an app from its zip file, or with update puts the file in place of the app installed under the name.
+func installZip(ctx context.Context, c *technitium.Client, name string, file []byte, update bool) (*technitium.App, error) {
+	body, contentType, err := technitium.FormFile(name+".zip", file)
+	if err != nil {
+		return nil, err
+	}
+	if update {
+		var got technitium.UpdateAppAnswer
+		got, err = client.Record(c.UpdateApp(ctx, body, contentType, technitium.UpdateAppOptions{Name: name}))
+
+		return got.UpdatedApp, err
+	}
+	got, err := client.Record(c.InstallApp(ctx, body, contentType, technitium.InstallAppOptions{Name: name}))
+
+	return got.InstalledApp, err
+}
+
+// exportQueryLog is a search of an app's log of queries as a CSV file.
+func exportQueryLog(ctx context.Context, c *technitium.Client, q technitium.LogQuery) (string, error) {
+	options, err := q.ExportOptions()
+	if err != nil {
+		return "", err
+	}
+	text, err := testenv.File(c.ExportQueryLogs(ctx, options))
+
+	// the file starts with a mark saying it is UTF-8, which is no part of its first heading
+	return strings.TrimPrefix(string(text), "\ufeff"), err
+}
+
+// uninstall takes an app off a server.
+func uninstall(ctx context.Context, c *technitium.Client, name string) error {
+	_, err := c.UninstallApp(ctx, technitium.UninstallAppOptions{Name: name})
+
+	return err
+}
 
 // The server's own log: a file for today, read whole and in part, and
 // deleted, alone and with every other.
@@ -30,9 +174,9 @@ func TestLogFiles(t *testing.T) {
 
 	// something to be logged: a zone made and deleted is written to today's file
 	zone(t, c, "logged.it.test")
-	var today technitium.LogFile
+	var today technitium.ListLogsAnswerLogFiles
 	if !acctest.EventuallyWithin(30*time.Second, func() bool {
-		files, err := c.LogFiles(ctx)
+		files, err := logFiles(ctx, c)
 		if err != nil || len(files) == 0 {
 			return false
 		}
@@ -45,32 +189,32 @@ func TestLogFiles(t *testing.T) {
 	if _, err := time.Parse("2006-01-02", today.FileName); err != nil || today.Size == "" {
 		t.Errorf("the newest log file = %+v, want one named for a day", today)
 	}
-	text, err := c.DownloadLog(ctx, today.FileName, 0)
+	text, err := downloadLog(ctx, c, today.FileName, 0)
 	if err != nil || !strings.Contains(text, "logged.it.test") {
 		t.Errorf("DownloadLog = %d characters without the zone just made, %v", len(text), err)
 	}
-	if part, err := c.DownloadLog(ctx, today.FileName, 1); err != nil || part == "" {
+	if part, err := downloadLog(ctx, c, today.FileName, 1); err != nil || part == "" {
 		t.Errorf("the first megabyte = %d characters, %v", len(part), err)
 	}
-	if _, err := c.DownloadLog(ctx, "1999-01-01", 0); err == nil {
+	if _, err := downloadLog(ctx, c, "1999-01-01", 0); err == nil {
 		t.Error("a log file that is not there was read")
 	}
 
 	// a log file that is not there is deleted without a word
-	if err := c.DeleteLog(ctx, "1999-01-01"); err != nil {
+	if _, err := c.DeleteLog(ctx, technitium.DeleteLogOptions{Log: "1999-01-01"}); err != nil {
 		t.Errorf("deleting a log file that is not there = %v: the server now says so", err)
 	}
-	if err := c.DeleteLog(ctx, today.FileName); err != nil {
+	if _, err := c.DeleteLog(ctx, technitium.DeleteLogOptions{Log: today.FileName}); err != nil {
 		t.Errorf("DeleteLog = %v", err)
 	}
 	// the server begins the day's file again as soon as it has something to write, which deleting one is
-	if again, err := c.DownloadLog(ctx, today.FileName, 0); err == nil && strings.Contains(again, "logged.it.test") {
+	if again, err := downloadLog(ctx, c, today.FileName, 0); err == nil && strings.Contains(again, "logged.it.test") {
 		t.Error("the log file that was deleted still has what was in it")
 	}
-	if err := c.DeleteAllLogs(ctx); err != nil {
+	if _, err := c.DeleteAllLogs(ctx); err != nil {
 		t.Errorf("DeleteAllLogs = %v", err)
 	}
-	if files, err := c.LogFiles(ctx); err != nil || len(files) > 1 {
+	if files, err := logFiles(ctx, c); err != nil || len(files) > 1 {
 		t.Errorf("after every log file was deleted there are %+v, %v", files, err)
 	}
 }
@@ -84,10 +228,10 @@ func TestQueryLogExport(t *testing.T) {
 	ctx := t.Context()
 	z := "export-" + string(world.Topology) + ".it.test"
 	zone(t, c, z)
-	if _, err := c.AddRecord(ctx, technitium.NewRecord{Zone: z, Name: "www." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.8.8.1"}}); err != nil {
+	if err := testenv.AddRecord(ctx, c, technitium.NewRecord{Zone: z, Name: "www." + z, Type: "A", Data: technitium.RData{"ipAddress": "10.8.8.1"}}); err != nil {
 		t.Fatal(err)
 	}
-	apps, err := c.Apps(ctx)
+	apps, err := appsOf(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,13 +244,13 @@ func TestQueryLogExport(t *testing.T) {
 	if q.App == "" {
 		t.Fatalf("no app keeps a log of queries among %+v: .scripts/testenv.sh installs one", apps)
 	}
-	if _, err := c.Resolve(ctx, technitium.ResolveQuery{Via: "127.0.0.1", Name: "www." + z, Type: "A"}); err != nil {
+	if _, err := resolve(ctx, c, technitium.ResolveQuery{Via: "127.0.0.1", Name: "www." + z, Type: "A"}); err != nil {
 		t.Fatal(err)
 	}
 
 	var csv string
 	if !acctest.EventuallyWithin(time.Minute, func() bool {
-		csv, err = c.ExportQueryLog(ctx, q)
+		csv, err = exportQueryLog(ctx, c, q)
 
 		return err == nil && strings.Contains(csv, "www."+z)
 	}) {
@@ -116,7 +260,7 @@ func TestQueryLogExport(t *testing.T) {
 	if len(lines) < 2 || !strings.HasPrefix(lines[0], "RowNumber,Timestamp,ClientIpAddress,") || !strings.Contains(lines[0], ",Domain,Type,") || !strings.Contains(lines[1], "www."+z) || !strings.Contains(lines[1], "A 10.8.8.1") {
 		t.Errorf("the export = %q, want a line of headings and the query under it", csv)
 	}
-	if _, err := c.ExportQueryLog(ctx, technitium.LogQuery{App: "No Such App", ClassPath: "No.Such"}); err == nil {
+	if _, err := exportQueryLog(ctx, c, technitium.LogQuery{App: "No Such App", ClassPath: "No.Such"}); err == nil {
 		t.Error("the log of an app that is not installed was exported")
 	}
 }
@@ -130,66 +274,69 @@ func TestQueryLogExport(t *testing.T) {
 func TestListsImportedAndFlushed(t *testing.T) {
 	c := first(t)
 	ctx := t.Context()
-	blockedBefore, err := c.BlockedNames(ctx)
+	blockedBefore, err := testenv.Blocked(ctx, c, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	allowedBefore, err := c.AllowedNames(ctx)
+	allowedBefore, err := testenv.Blocked(ctx, c, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_ = c.FlushBlocked(noCancel(t))
-		_ = c.FlushAllowed(noCancel(t))
+		_ = flushNames(noCancel(t), c, false)
+		_ = flushNames(noCancel(t), c, true)
 		if len(blockedBefore) > 0 {
-			_ = c.ImportBlocked(noCancel(t), blockedBefore)
+			_ = importNames(noCancel(t), c, false, blockedBefore)
 		}
 		if len(allowedBefore) > 0 {
-			_ = c.ImportAllowed(noCancel(t), allowedBefore)
+			_ = importNames(noCancel(t), c, true, allowedBefore)
 		}
 	})
 
-	if err := c.ImportBlocked(ctx, []string{"ads.listed.example", "track.listed.example", "ads.listed.example"}); err != nil {
-		t.Fatalf("ImportBlocked = %v", err)
+	if err := importNames(ctx, c, false, []string{"ads.listed.example", "track.listed.example", "ads.listed.example"}); err != nil {
+		t.Fatalf("ImportBlockedZones = %v", err)
 	}
-	if err := c.ImportAllowed(ctx, []string{"good.listed.example"}); err != nil {
-		t.Fatalf("ImportAllowed = %v", err)
+	if err := importNames(ctx, c, true, []string{"good.listed.example"}); err != nil {
+		t.Fatalf("ImportAllowedZones = %v", err)
 	}
-	if names, err := c.BlockedNames(ctx); err != nil || !slices.Contains(names, "ads.listed.example") || !slices.Contains(names, "track.listed.example") || len(names) != len(blockedBefore)+2 {
+	if names, err := testenv.Blocked(ctx, c, false); err != nil || !slices.Contains(names, "ads.listed.example") || !slices.Contains(names, "track.listed.example") || len(names) != len(blockedBefore)+2 {
 		t.Errorf("the blocked names once two were imported = %v, %v", names, err)
 	}
 
 	// as a tree: the names under a name that are listed or lead to listed names, each written whole, and at a listed name the records it is answered with
 	isSOA := func(r technitium.Record) bool { return r.Type == "SOA" }
-	under, err := c.BlockedUnder(ctx, "listed.example")
-	if err != nil || under.Domain != "listed.example" || !slices.Equal(under.Zones, []string{"ads.listed.example", "track.listed.example"}) || len(under.Records) != 0 {
-		t.Errorf("BlockedUnder = %+v, %v", under, err)
+	blockedUnder := func(name string) (technitium.ListBlockedZonesAnswer, error) {
+		return client.Record(c.ListBlockedZones(ctx, technitium.ListBlockedZonesOptions{Domain: name}))
 	}
-	at, err := c.BlockedUnder(ctx, "ads.listed.example")
+	under, err := blockedUnder("listed.example")
+	if err != nil || under.Domain != "listed.example" || !slices.Equal(under.Zones, []string{"ads.listed.example", "track.listed.example"}) || len(under.Records) != 0 {
+		t.Errorf("the blocked names under listed.example = %+v, %v", under, err)
+	}
+	at, err := blockedUnder("ads.listed.example")
 	if err != nil || at.Domain != "ads.listed.example" || len(at.Zones) != 0 || !slices.ContainsFunc(at.Records, isSOA) {
 		t.Errorf("at a blocked name = %+v, %v", at, err)
 	}
 	// asked for a name that only leads on to one other, the server answers for the first place below it where there is more: from the root that is where the test's names part, when nothing else is listed
-	if root, err := c.BlockedUnder(ctx, ""); err != nil || (len(blockedBefore) == 0 && root.Domain != "listed.example") {
+	if root, err := blockedUnder(""); err != nil || (len(blockedBefore) == 0 && root.Domain != "listed.example") {
 		t.Errorf("the root of the blocked names = %+v, %v", root, err)
 	}
-	if allowed, err := c.AllowedUnder(ctx, "listed.example"); err != nil || (len(allowedBefore) == 0 && (allowed.Domain != "good.listed.example" || !slices.ContainsFunc(allowed.Records, isSOA))) {
-		t.Errorf("AllowedUnder = %+v, %v", allowed, err)
+	if allowed, err := client.Record(c.ListAllowedZones(ctx, technitium.ListAllowedZonesOptions{Domain: "listed.example"})); err != nil || (len(allowedBefore) == 0 && (allowed.Domain != "good.listed.example" || !slices.ContainsFunc(allowed.Records, isSOA))) {
+		t.Errorf("the allowed names under listed.example = %+v, %v", allowed, err)
 	}
 
-	if err := c.FlushBlocked(ctx); err != nil {
-		t.Errorf("FlushBlocked = %v", err)
+	if err := flushNames(ctx, c, false); err != nil {
+		t.Errorf("FlushBlockedZone = %v", err)
 	}
-	if names, err := c.BlockedNames(ctx); err != nil || len(names) != 0 {
+	if names, err := testenv.Blocked(ctx, c, false); err != nil || len(names) != 0 {
 		t.Errorf("the blocked names once flushed = %v, %v", names, err)
 	}
-	if names, err := c.AllowedNames(ctx); err != nil || !slices.Contains(names, "good.listed.example") {
+	if names, err := testenv.Blocked(ctx, c, true); err != nil || !slices.Contains(names, "good.listed.example") {
 		t.Errorf("flushing the blocked names took the allowed ones too: %v, %v", names, err)
 	}
-	if err := c.FlushAllowed(ctx); err != nil {
-		t.Errorf("FlushAllowed = %v", err)
+	if err := flushNames(ctx, c, true); err != nil {
+		t.Errorf("FlushAllowedZone = %v", err)
 	}
-	if names, err := c.AllowedNames(ctx); err != nil || len(names) != 0 {
+	if names, err := testenv.Blocked(ctx, c, true); err != nil || len(names) != 0 {
 		t.Errorf("the allowed names once flushed = %v, %v", names, err)
 	}
 }
@@ -204,32 +351,33 @@ func TestMetricsAndStatsDeleted(t *testing.T) {
 	c := first(t)
 	ctx := t.Context()
 
-	if err := c.HealthCheck(ctx, "", ""); err != nil {
+	if _, err := c.HealthCheck(ctx); err != nil {
 		t.Errorf("HealthCheck = %v", err)
 	}
-	if err := c.HealthCheck(ctx, "localhost", "AAAA"); err != nil {
+	if _, err := c.HealthCheck(ctx, technitium.HealthCheckOptions{Domain: "localhost", Type: "AAAA"}); err != nil {
 		t.Errorf("HealthCheck for a name and a type = %v", err)
 	}
 
-	got, err := c.Metrics(ctx)
+	got, err := client.Record(c.GetMetricsJSON(ctx))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if started, ok := technitium.ParseTime(got.UpSince); !ok || time.Since(started) < 0 || got.UptimeSeconds <= 0 {
-		t.Errorf("Metrics = %+v, want a server that started a while ago", got)
+	if started := got.Uptimestamp; started.IsZero() || time.Since(started.Time) < 0 || got.UptimeSeconds <= 0 {
+		t.Errorf("GetMetricsJSON = %+v, want a server that started a while ago", got)
 	}
-	text, err := c.MetricsText(ctx)
+	raw, err := testenv.File(c.GetMetricsPrometheusTextFormat(ctx))
+	text := string(raw)
 	// the counters are named queries_total and so on, where the API document shows total_queries
 	if err != nil || !strings.Contains(text, "uptime_seconds ") || !strings.Contains(text, "queries_total ") || !strings.Contains(text, "# TYPE ") {
-		t.Errorf("MetricsText = %q, %v", text, err)
+		t.Errorf("GetMetricsPrometheusTextFormat = %q, %v", text, err)
 	}
 
-	if err := c.DeleteAllStats(ctx); err != nil {
+	if _, err := c.DeleteAllStats(ctx); err != nil {
 		t.Fatalf("DeleteAllStats = %v", err)
 	}
-	stats, err := c.Stats(ctx, technitium.StatsWindow{Type: "LastDay"})
-	if err != nil || stats.Totals.Queries > 5 {
-		t.Errorf("a day's statistics once all were deleted = %+v, %v", stats.Totals, err)
+	stats, err := statsOf(ctx, c, technitium.StatsWindow{Type: "LastDay"})
+	if err != nil || stats.Stats.TotalQueries > 5 {
+		t.Errorf("a day's statistics once all were deleted = %+v, %v", stats, err)
 	}
 }
 
@@ -244,20 +392,21 @@ func TestAppsInstalledAndRemoved(t *testing.T) {
 	ctx := t.Context()
 	const name = "What Is My Dns"
 
-	store, err := c.StoreApps(ctx)
+	listed, err := client.Record(c.ListStoreApps(ctx))
 	if err != nil {
-		t.Fatalf("StoreApps = %v: the server asks its maker's site for the list", err)
+		t.Fatalf("ListStoreApps = %v: the server asks its maker's site for the list", err)
 	}
-	i := slices.IndexFunc(store, func(a technitium.StoreApp) bool { return a.Name == name })
-	if i < 0 || store[i].Version == "" || store[i].Size == "" || !strings.HasPrefix(store[i].URL, "https://") || store[i].Installed {
+	store := listed.StoreApps
+	i := slices.IndexFunc(store, func(a technitium.ListStoreAppsAnswerStoreApps) bool { return a.Name == name })
+	if i < 0 || store[i].Version == "" || store[i].Size == "" || !strings.HasPrefix(store[i].Url, "https://") || store[i].Installed {
 		t.Fatalf("the store's %s = %+v among %d apps", name, store, len(store))
 	}
-	if !slices.ContainsFunc(store, func(a technitium.StoreApp) bool { return a.Installed && a.InstalledVersion != "" }) {
+	if !slices.ContainsFunc(store, func(a technitium.ListStoreAppsAnswerStoreApps) bool { return a.Installed && a.InstalledVersion != "" }) {
 		t.Errorf("no app in the store is said to be installed, and .scripts/testenv.sh installs one: %+v", store)
 	}
 	installed := func() *technitium.App {
 		t.Helper()
-		apps, listErr := c.Apps(ctx)
+		apps, listErr := appsOf(ctx, c)
 		if listErr != nil {
 			t.Fatal(listErr)
 		}
@@ -267,64 +416,52 @@ func TestAppsInstalledAndRemoved(t *testing.T) {
 
 		return nil
 	}
-	_ = c.UninstallApp(ctx, name)
-	t.Cleanup(func() { _ = c.UninstallApp(noCancel(t), name) })
+	_ = uninstall(ctx, c, name)
+	t.Cleanup(func() { _ = uninstall(noCancel(t), c, name) })
 
 	// the server fetches it itself
-	app, err := c.InstallAppFrom(ctx, name, store[i].URL)
-	if err != nil || app.Name != name || app.Version != store[i].Version || len(app.Parts) == 0 || installed() == nil {
-		t.Fatalf("InstallAppFrom = %+v, %v", app, err)
+	fetched, err := client.Record(c.DownloadAndInstallApp(ctx, technitium.DownloadAndInstallAppOptions{Name: name, Url: store[i].Url}))
+	if app := fetched.InstalledApp; err != nil || app == nil || app.Name != name || app.Version != store[i].Version || len(app.DnsApps) == 0 || installed() == nil {
+		t.Fatalf("DownloadAndInstallApp = %+v, %v", fetched, err)
 	}
-	if _, err := c.InstallAppFrom(ctx, name, store[i].URL); err == nil {
+	if _, err := c.DownloadAndInstallApp(ctx, technitium.DownloadAndInstallAppOptions{Name: name, Url: store[i].Url}); err == nil {
 		t.Error("an app was installed twice")
 	}
-	if app, err = c.UpdateAppFrom(ctx, name, store[i].URL); err != nil || app.Name != name {
-		t.Errorf("UpdateAppFrom = %+v, %v", app, err)
+	if updated, err := client.Record(c.DownloadAndUpdateApp(ctx, technitium.DownloadAndUpdateAppOptions{Name: name, Url: store[i].Url})); err != nil || updated.UpdatedApp == nil || updated.UpdatedApp.Name != name {
+		t.Errorf("DownloadAndUpdateApp = %+v, %v", updated, err)
 	}
 
 	// its configuration is text of its own, written and read back
-	if err := c.SetAppConfig(ctx, name, `{"made":"by the SDK suite"}`); err != nil {
-		t.Errorf("SetAppConfig = %v", err)
-	}
-	if config, err := c.AppConfig(ctx, name); err != nil || !strings.Contains(config, "by the SDK suite") {
-		t.Errorf("the configuration read back = %q, %v", config, err)
-	}
-
-	if err := c.UninstallApp(ctx, name); err != nil || installed() != nil {
-		t.Errorf("UninstallApp = %v, and the app is %+v", err, installed())
-	}
-	// an app that is not installed is uninstalled without a word
-	if err := c.UninstallApp(ctx, name); err != nil {
-		t.Errorf("uninstalling an app that is not installed = %v: the server now says so", err)
-	}
-
-	// and from its zip file, sent to the server
-	appZip := fetch(t, store[i].URL)
-	if app, err = c.InstallApp(ctx, name, appZip); err != nil || app.Name != name || app.Version != store[i].Version || installed() == nil {
-		t.Fatalf("InstallApp = %+v, %v", app, err)
-	}
-	if app, err = c.UpdateApp(ctx, name, appZip); err != nil || app.Name != name {
-		t.Errorf("UpdateApp = %+v, %v", app, err)
-	}
-	if _, err := c.UpdateApp(ctx, "Not Installed", appZip); err == nil {
-		t.Error("an app that is not installed was updated")
-	}
-	// what is no zip file is not sent at all: the server keeps what it is sent as an app before it finds it cannot read it, and the folder it leaves stops another server joining its cluster (api-defs/README.md)
-	if _, err := c.InstallApp(ctx, "Not An App", []byte("not a zip file")); err == nil || installedNamed(t, c, "Not An App") {
-		t.Errorf("something that is no zip file was installed as an app: %v", err)
-	}
-}
-
-// installedNamed reports whether the server lists an app under a name.
-func installedNamed(t *testing.T, c *technitium.Client, name string) bool {
-	t.Helper()
-
-	apps, err := c.Apps(t.Context())
+	config, err := technitium.AppConfigOptions(name, `{"made":"by the SDK suite"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := c.SetAppConfig(ctx, config); err != nil {
+		t.Errorf("SetAppConfig = %v", err)
+	}
+	if config, err := appConfig(ctx, c, name); err != nil || !strings.Contains(config, "by the SDK suite") {
+		t.Errorf("the configuration read back = %q, %v", config, err)
+	}
 
-	return slices.ContainsFunc(apps, func(a technitium.App) bool { return a.Name == name })
+	if err := uninstall(ctx, c, name); err != nil || installed() != nil {
+		t.Errorf("UninstallApp = %v, and the app is %+v", err, installed())
+	}
+	// an app that is not installed is uninstalled without a word
+	if err := uninstall(ctx, c, "Not Installed"); err != nil {
+		t.Errorf("uninstalling an app that is not installed = %v: the server now says so", err)
+	}
+
+	// and from its zip file, sent to the server. What is no zip file is refused by app_install before it is sent, which the tools' own suite checks
+	appZip := fetch(t, store[i].Url)
+	if app, err := installZip(ctx, c, name, appZip, false); err != nil || app == nil || app.Name != name || app.Version != store[i].Version || installed() == nil {
+		t.Fatalf("InstallApp = %+v, %v", app, err)
+	}
+	if app, err := installZip(ctx, c, name, appZip, true); err != nil || app == nil || app.Name != name {
+		t.Errorf("UpdateApp = %+v, %v", app, err)
+	}
+	if _, err := installZip(ctx, c, "Not Installed", appZip, true); err == nil {
+		t.Error("an app that is not installed was updated")
+	}
 }
 
 // fetch reads what is at an address.
@@ -372,7 +509,7 @@ func TestAllSettings(t *testing.T) {
 	c := first(t)
 	ctx := t.Context()
 
-	before, err := c.AllSettings(ctx)
+	before, err := testenv.AllSettings(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,7 +523,7 @@ func TestAllSettings(t *testing.T) {
 	}
 	// the settings this client names are ones the server has, but for the few it takes and never gives back under the same name - the two certificate passwords and the proxy, which it gives as one thing - and any a later version than its own brought
 	var lacking []string
-	for _, name := range technitium.SettingNames {
+	for _, name := range technitium.SettingNames() {
 		_, has := before[name]
 		neverRead := slices.Contains(technitium.SettingsNeverRead, name)
 		if has && neverRead {
@@ -408,7 +545,7 @@ func TestAllSettings(t *testing.T) {
 
 	// one it lacks, the server says ok to and passes over, which the client makes an error
 	for _, name := range lacking {
-		if _, err := c.SetSettings(ctx, map[string]string{name: "true"}); err == nil || !strings.Contains(err.Error(), "said ok and has no setting named "+name) {
+		if _, err := setSettings(ctx, c, map[string]string{name: "true"}); err == nil || !strings.Contains(err.Error(), "said ok and has no setting named "+name) {
 			t.Errorf("SetSettings with %s, which version %v lacks = %v", name, before["version"], err)
 		}
 	}
@@ -418,36 +555,36 @@ func TestAllSettings(t *testing.T) {
 		t.Fatalf("cachePrefetchTrigger = %v, want a number", before["cachePrefetchTrigger"])
 	}
 	t.Cleanup(func() {
-		_, _ = c.SetSettings(noCancel(t), map[string]string{"cachePrefetchTrigger": "9", "serveStaleTtl": "259200"})
-		_ = c.DeleteTSIGKey(noCancel(t), "it-key.test")
+		_, _ = setSettings(noCancel(t), c, map[string]string{"cachePrefetchTrigger": "9", "serveStaleTtl": "259200"})
+		_ = testenv.DeleteTSIGKey(noCancel(t), c, "it-key.test")
 	})
-	after, err := c.SetSettings(ctx, map[string]string{"cachePrefetchTrigger": "11", "serveStaleTtl": "86400"})
+	after, err := setSettings(ctx, c, map[string]string{"cachePrefetchTrigger": "11", "serveStaleTtl": "86400"})
 	if err != nil {
 		t.Fatalf("SetSettings = %v", err)
 	}
 	if after["cachePrefetchTrigger"] != float64(11) || was == 11 || after["serveStaleTtl"] != float64(86400) || after["dnsServerDomain"] != before["dnsServerDomain"] {
 		t.Errorf("after two settings were set = trigger %v (was %v), stale %v", after["cachePrefetchTrigger"], was, after["serveStaleTtl"])
 	}
-	if _, err := c.SetSettings(ctx, map[string]string{"noSuchSetting": "1"}); err == nil {
+	if _, err := setSettings(ctx, c, map[string]string{"noSuchSetting": "1"}); err == nil {
 		t.Error("a setting that is not one was set")
 	}
 
 	// a transfer key added beside the ones there are - a cluster has one of its own - then changed, and taken away
-	keysBefore, err := c.TSIGKeyNames(ctx)
+	keysBefore, err := tsigKeyNames(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if clustered := world.Topology == testenv.Cluster; (len(keysBefore) > 0) != clustered {
 		t.Errorf("the keys before one was added = %v in the %s topology: only a cluster has one of its own", keysBefore, world.Topology)
 	}
-	if err := c.SetTSIGKey(ctx, "it-key.test", "aXQtc2VjcmV0LWl0LXNlY3JldA==", ""); err != nil {
-		t.Fatalf("SetTSIGKey = %v", err)
+	if err := setTSIGKeyTo(ctx, c, "it-key.test", "aXQtc2VjcmV0LWl0LXNlY3JldA==", ""); err != nil {
+		t.Fatalf("a transfer key added = %v", err)
 	}
-	names, err := c.TSIGKeyNames(ctx)
+	names, err := tsigKeyNames(ctx, c)
 	if err != nil || !slices.Contains(names, "it-key.test") || len(names) != len(keysBefore)+1 {
-		t.Errorf("TSIGKeyNames = %v, %v, beside the %v there were", names, err, keysBefore)
+		t.Errorf("GetTSIGKeyNames = %v, %v, beside the %v there were", names, err, keysBefore)
 	}
-	now, err := c.AllSettings(ctx)
+	now, err := testenv.AllSettings(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -461,21 +598,24 @@ func TestAllSettings(t *testing.T) {
 	if !isList || added["algorithmName"] != "hmac-sha256" || len(added) != 2 {
 		t.Errorf("the keys as they are read back = %v, want the new one by its name and algorithm and no more", now["tsigKeys"])
 	}
-	if err := c.SetTSIGKey(ctx, "it-key.test", "Y2hhbmdlZC1jaGFuZ2VkLWNoYW5nZWQ=", "hmac-sha512"); err != nil {
+	if err := setTSIGKeyTo(ctx, c, "it-key.test", "Y2hhbmdlZC1jaGFuZ2VkLWNoYW5nZWQ=", "hmac-sha512"); err != nil {
 		t.Errorf("the key changed = %v", err)
 	}
-	if typed, err := c.Settings(ctx); err != nil || !slices.ContainsFunc(typed.TSIGKeys, func(k technitium.TSIGKey) bool { return k.Name == "it-key.test" && k.Algorithm == "hmac-sha512" }) || len(typed.TSIGKeys) != len(keysBefore)+1 {
-		t.Errorf("the settings read by type have the keys %+v, %v", typed.TSIGKeys, err)
+	changed := func(k technitium.DnsSettingsTsigKeys) bool {
+		return k.KeyName == "it-key.test" && k.AlgorithmName == "hmac-sha512"
 	}
-	if err := c.DeleteTSIGKey(ctx, "it-key.test"); err != nil {
-		t.Errorf("DeleteTSIGKey = %v", err)
+	if typed, err := testenv.Settings(ctx, c); err != nil || !slices.ContainsFunc(typed.TsigKeys, changed) || len(typed.TsigKeys) != len(keysBefore)+1 {
+		t.Errorf("the settings read by type have the keys %+v, %v", typed.TsigKeys, err)
 	}
-	if names, err = c.TSIGKeyNames(ctx); err != nil || !slices.Equal(names, keysBefore) {
+	if err := testenv.DeleteTSIGKey(ctx, c, "it-key.test"); err != nil {
+		t.Errorf("a transfer key taken away = %v", err)
+	}
+	if names, err = tsigKeyNames(ctx, c); err != nil || !slices.Equal(names, keysBefore) {
 		t.Errorf("the keys once the new one was taken away = %v, %v, want %v", names, err, keysBefore)
 	}
 	// the key a cluster's own catalog is transferred with is not the server's to lose
 	if len(keysBefore) > 0 {
-		if err := c.DeleteTSIGKey(ctx, keysBefore[0]); err == nil || !strings.Contains(err.Error(), "Cannot remove TSIG key") {
+		if err := testenv.DeleteTSIGKey(ctx, c, keysBefore[0]); err == nil || !strings.Contains(err.Error(), "Cannot remove TSIG key") {
 			t.Errorf("the cluster's own key taken away = %v", err)
 		}
 	}
@@ -491,8 +631,8 @@ func TestBackupAndRestore(t *testing.T) {
 	ctx := t.Context()
 	const kept, lost = "kept.backup.example", "lost.backup.example"
 	t.Cleanup(func() {
-		_ = c.UnallowName(noCancel(t), kept)
-		_ = c.UnallowName(noCancel(t), lost)
+		_ = unallow(noCancel(t), c, kept)
+		_ = unallow(noCancel(t), c, lost)
 	})
 
 	// a backup is of what the server has written to disk, and it writes a change to a list a few seconds after it is made: one taken at once does not have the name just allowed
@@ -511,40 +651,40 @@ func TestBackupAndRestore(t *testing.T) {
 
 		return 0
 	}
-	empty, err := c.Backup(ctx, technitium.BackupItems{AllowedZones: true, DNSSettings: true})
+	empty, err := backup(ctx, c, technitium.BackupItems{AllowedZones: true, DNSSettings: true})
 	if err != nil || !bytes.HasPrefix(empty, []byte("PK")) {
-		t.Fatalf("Backup = %d bytes, %v", len(empty), err)
+		t.Fatalf("BackupSettings = %d bytes, %v", len(empty), err)
 	}
-	if err := c.AllowName(ctx, kept); err != nil {
+	if err := allow(ctx, c, kept); err != nil {
 		t.Fatal(err)
 	}
-	var backup []byte
+	var taken []byte
 	if !acctest.EventuallyWithin(time.Minute, func() bool {
-		backup, err = c.Backup(ctx, technitium.BackupItems{AllowedZones: true, DNSSettings: true})
+		taken, err = backup(ctx, c, technitium.BackupItems{AllowedZones: true, DNSSettings: true})
 
-		return err == nil && allowedIn(backup) > allowedIn(empty)
+		return err == nil && allowedIn(taken) > allowedIn(empty)
 	}) {
 		t.Fatalf("the name just allowed never reached a backup: %v", err)
 	}
-	if whole, err := c.Backup(ctx, technitium.Everything()); err != nil || len(whole) <= len(backup) {
-		t.Errorf("a backup of everything = %d bytes beside %d for two parts, %v", len(whole), len(backup), err)
+	if whole, err := backup(ctx, c, technitium.Everything()); err != nil || len(whole) <= len(taken) {
+		t.Errorf("a backup of everything = %d bytes beside %d for two parts, %v", len(whole), len(taken), err)
 	}
 
 	// what changed after the backup is undone by restoring it: the name added is gone, the name removed is back
-	if err := c.AllowName(ctx, lost); err != nil {
+	if err := allow(ctx, c, lost); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.UnallowName(ctx, kept); err != nil {
+	if err := unallow(ctx, c, kept); err != nil {
 		t.Fatal(err)
 	}
-	settings, err := c.Restore(ctx, technitium.BackupItems{AllowedZones: true}, true, backup)
-	if err != nil || settings.Domain != world.Domain(world.First) {
-		t.Fatalf("Restore = %+v, %v", settings, err)
+	settings, err := restore(ctx, c, technitium.BackupItems{AllowedZones: true}, true, taken)
+	if err != nil || settings.DnsServerDomain != world.Domain(world.First) {
+		t.Fatalf("RestoreSettings = %+v, %v", settings, err)
 	}
-	if names, err := c.AllowedNames(ctx); err != nil || !slices.Contains(names, kept) || slices.Contains(names, lost) {
+	if names, err := testenv.Blocked(ctx, c, true); err != nil || !slices.Contains(names, kept) || slices.Contains(names, lost) {
 		t.Errorf("the allowed names once the backup was restored = %v, %v", names, err)
 	}
-	if _, err := c.Restore(ctx, technitium.BackupItems{AllowedZones: true}, false, []byte("not a zip file")); err == nil {
+	if _, err := restore(ctx, c, technitium.BackupItems{AllowedZones: true}, false, []byte("not a zip file")); err == nil {
 		t.Error("something that is no backup was restored")
 	}
 }
@@ -558,11 +698,11 @@ func TestOnNode(t *testing.T) {
 	ctx := t.Context()
 	if world.Topology != testenv.Cluster {
 		// a server in no cluster passes the node over without a word and answers for itself
-		other := c.OnNode("ns9.nowhere.test")
-		through, err := other.Apps(ctx)
-		mine, mineErr := c.Apps(ctx)
-		if err != nil || mineErr != nil || len(through) == 0 || len(through) != len(mine) || other.Node() != "ns9.nowhere.test" {
-			t.Errorf("a server in no cluster asked for the apps of the node %s = %d beside its own %d, %v: it answered for itself when this was written", other.Node(), len(through), len(mine), err)
+		const nowhere = "ns9.nowhere.test"
+		through, err := client.Record(c.ListApps(ctx, technitium.ListAppsOptions{Node: nowhere}))
+		mine, mineErr := appsOf(ctx, c)
+		if err != nil || mineErr != nil || len(through.Apps) == 0 || len(through.Apps) != len(mine) {
+			t.Errorf("a server in no cluster asked for the apps of the node %s = %d beside its own %d, %v: it answered for itself when this was written", nowhere, len(through.Apps), len(mine), err)
 		}
 
 		return
@@ -570,19 +710,23 @@ func TestOnNode(t *testing.T) {
 
 	// asked of the primary for the secondary, the settings name the secondary
 	second := world.Domain(world.Second)
-	through := c.OnNode(second)
-	stats, err := through.Stats(ctx, technitium.StatsWindow{Type: "LastHour"})
-	if err != nil {
-		t.Fatalf("the secondary's statistics through the primary = %v", err)
-	}
-	direct, err := server(t, world.Second).Stats(ctx, technitium.StatsWindow{Type: "LastHour"})
+	window, err := technitium.StatsWindow{Type: "LastHour"}.Options()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stats.Totals.Zones != direct.Totals.Zones || through.Node() != second {
-		t.Errorf("the secondary's zones counted through the primary = %d and asked of it = %d", stats.Totals.Zones, direct.Totals.Zones)
+	direct, err := client.Record(server(t, world.Second).GetStats(ctx, window))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err := c.OnNode("ns9."+testenv.ClusterDomain).Zones(ctx, technitium.ZoneFilter{}); err == nil {
+	window.Node = second
+	stats, err := client.Record(c.GetStats(ctx, window))
+	if err != nil {
+		t.Fatalf("the secondary's statistics through the primary = %v", err)
+	}
+	if stats.Stats == nil || direct.Stats == nil || stats.Stats.Zones != direct.Stats.Zones {
+		t.Errorf("the secondary's zones counted through the primary = %+v and asked of it = %+v", stats.Stats, direct.Stats)
+	}
+	if _, err := c.ListZones(ctx, technitium.ListZonesOptions{Node: "ns9." + testenv.ClusterDomain}); err == nil {
 		t.Error("a call was passed on to a node the cluster does not have")
 	}
 }

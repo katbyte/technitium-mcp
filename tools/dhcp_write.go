@@ -29,7 +29,7 @@ type reservationRow struct {
 	Comment         string `json:"comment,omitempty"`
 }
 
-func reservationRowOf(scope string, r *technitium.Reservation) *reservationRow {
+func reservationRowOf(scope string, r *technitium.GetDHCPScopeAnswerReservedLeases) *reservationRow {
 	return &reservationRow{Scope: scope, HardwareAddress: r.HardwareAddress, Address: r.Address, HostName: r.HostName, Comment: r.Comments}
 }
 
@@ -155,7 +155,7 @@ func (h *dhcpHeld) mayReserve(server string, s *dhcpScope, key string, addr neti
 // reservation, when the scope has it do so. A name the server holds no zone
 // for has none.
 func dhcpRecords(ctx context.Context, srv *servers.Server, host string, addr netip.Addr) ([]technitium.Record, error) {
-	zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+	zones, err := zonesOf(ctx, srv)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +172,7 @@ func dhcpRecords(ctx context.Context, srv *servers.Server, host string, addr net
 		if at.name == "" || closest == "" {
 			continue
 		}
-		read, err := srv.Client.RecordsAt(ctx, at.name, closest)
+		read, err := recordsAt(ctx, srv, at.name, closest)
 		if err != nil {
 			return nil, err
 		}
@@ -209,7 +209,7 @@ func rowsOfRecords(records []technitium.Record) []recordRow {
 }
 
 // leaseOf is the lease a machine holds in a scope, nil when it holds none.
-func (h *dhcpHeld) leaseOf(scope, key string) *technitium.Lease {
+func (h *dhcpHeld) leaseOf(scope, key string) *technitium.ListDHCPLeasesAnswerLeases {
 	for i := range h.leases {
 		if strings.EqualFold(h.leases[i].Scope, scope) && macKey(h.leases[i].HardwareAddress) == key {
 			return &h.leases[i]
@@ -267,7 +267,7 @@ func registerDHCPWriteTools(r *registry) {
 
 		// what is asked for, over what is there
 		existing := s.reservation(key)
-		want := technitium.Reservation{HardwareAddress: mac}
+		want := technitium.GetDHCPScopeAnswerReservedLeases{HardwareAddress: mac}
 		if existing != nil {
 			want = *existing
 		}
@@ -300,7 +300,7 @@ func registerDHCPWriteTools(r *registry) {
 
 		// the name the server records for it, in a scope that has it do so
 		var host string
-		if s.details.DNSUpdates && s.details.DomainName != "" && want.HostName != "" {
+		if s.details.DnsUpdates && s.details.DomainName != "" && want.HostName != "" {
 			host = hostIn(want.HostName, s.details.DomainName)
 		}
 		if want.HostName != "" && host == "" {
@@ -321,17 +321,17 @@ func registerDHCPWriteTools(r *registry) {
 		done := &changes{dry: in.DryRun}
 		out.Changed = true
 		if existing != nil && done.did("removed the reservation of %s for %s in scope %s, to set it again as asked: the server changes none in place", existing.Address, machine(mac, existing.HostName), scope) {
-			if err := srv.Client.RemoveReservation(ctx, scope, mac); err != nil {
+			if _, err := srv.API.RemoveReservedLease(ctx, technitium.RemoveReservedLeaseOptions{Name: scope, HardwareAddress: mac}); err != nil {
 				return nil, dhcpReservationSetOut{}, fmt.Errorf("removing the reservation there to set it again: %w. Nothing was changed", err)
 			}
 		}
 		if done.did("reserved %s for %s in scope %s", want.Address, machine(mac, want.HostName), scope) {
-			if err := srv.Client.AddReservation(ctx, scope, want); err != nil {
+			if err := reserve(ctx, srv, scope, want); err != nil {
 				if existing == nil {
 					return nil, dhcpReservationSetOut{}, fmt.Errorf("reserving %s for %s: %w. Nothing was changed", want.Address, mac, err)
 				}
 				// the old one is gone by now: put it back rather than leave the machine with none
-				if backErr := srv.Client.AddReservation(ctx, scope, *existing); backErr != nil {
+				if backErr := reserve(ctx, srv, scope, *existing); backErr != nil {
 					return nil, dhcpReservationSetOut{}, fmt.Errorf("reserving %s for %s: %w; and the reservation of %s it had, removed to make way, could not be put back: %w. The machine has no reservation now", want.Address, mac, err, existing.Address, backErr)
 				}
 
@@ -351,7 +351,7 @@ func registerDHCPWriteTools(r *registry) {
 			return nil, out, nil
 		}
 
-		after, err := srv.Client.Scope(ctx, scope)
+		after, err := scopeOf(ctx, srv, scope)
 		if err != nil {
 			return nil, dhcpReservationSetOut{}, fmt.Errorf("the change was made, and the scope could not be read back: %w", err)
 		}
@@ -402,7 +402,7 @@ func registerDHCPWriteTools(r *registry) {
 		}
 
 		var s *dhcpScope
-		var going *technitium.Reservation
+		var going *technitium.GetDHCPScopeAnswerReservedLeases
 		var matched []string
 		for i := range held.scopes {
 			if strings.TrimSpace(in.Scope) != "" && held.scope(in.Scope) != &held.scopes[i] {
@@ -443,7 +443,7 @@ func registerDHCPWriteTools(r *registry) {
 
 		done := &changes{dry: in.DryRun}
 		if done.did("removed the reservation of %s for %s in scope %s", going.Address, machine(going.HardwareAddress, going.HostName), scope) {
-			if err := srv.Client.RemoveReservation(ctx, scope, going.HardwareAddress); err != nil {
+			if _, err := srv.API.RemoveReservedLease(ctx, technitium.RemoveReservedLeaseOptions{Name: scope, HardwareAddress: going.HardwareAddress}); err != nil {
 				return nil, dhcpReservationDeleteOut{}, fmt.Errorf("removing the reservation: %w. Nothing was removed", err)
 			}
 		}
@@ -458,7 +458,7 @@ func registerDHCPWriteTools(r *registry) {
 			return nil, out, nil
 		}
 
-		after, err := srv.Client.Scope(ctx, scope)
+		after, err := scopeOf(ctx, srv, scope)
 		if err != nil {
 			return nil, dhcpReservationDeleteOut{}, fmt.Errorf("the reservation was removed, and the scope could not be read back: %w", err)
 		}
@@ -512,7 +512,7 @@ func registerDHCPWriteTools(r *registry) {
 			return nil, dhcpLeaseDeleteOut{}, fmt.Errorf("%s has no scope named %s: it has %s", srv.Name, in.Scope, held.scopeNames())
 		}
 
-		var going *technitium.Lease
+		var going *technitium.ListDHCPLeasesAnswerLeases
 		var matched []string
 		for i := range held.leases {
 			l := &held.leases[i]
@@ -534,7 +534,7 @@ func registerDHCPWriteTools(r *registry) {
 		leased, _ := ipv4(going.Address)
 
 		out := dhcpLeaseDeleteOut{Server: srv.Name, Scope: scope, Removed: leaseRow{Server: srv.Name, Scope: scope, Type: going.Type, Address: going.Address, HardwareAddress: going.HardwareAddress, HostName: going.HostName, Obtained: utc(going.LeaseObtained), Expires: utc(going.LeaseExpires)}}
-		var reservation *technitium.Reservation
+		var reservation *technitium.GetDHCPScopeAnswerReservedLeases
 		if s := held.scope(scope); s != nil {
 			reservation = s.reservation(mac)
 		}
@@ -546,7 +546,7 @@ func registerDHCPWriteTools(r *registry) {
 
 		done := &changes{dry: in.DryRun}
 		if done.did("had %s forget the lease of %s to %s in scope %s", srv.Name, going.Address, machine(going.HardwareAddress, going.HostName), scope) {
-			if err := srv.Client.RemoveLease(ctx, scope, going.HardwareAddress); err != nil {
+			if _, err := srv.API.RemoveDHCPLease(ctx, technitium.RemoveDHCPLeaseOptions{Name: scope, HardwareAddress: going.HardwareAddress}); err != nil {
 				return nil, dhcpLeaseDeleteOut{}, fmt.Errorf("forgetting the lease: %w. Nothing was changed", err)
 			}
 		}
@@ -576,7 +576,7 @@ func registerDHCPWriteTools(r *registry) {
 		if s := now.scope(scope); reservation != nil && s != nil {
 			if s.reservation(mac) == nil {
 				done.did("put back the reservation of %s for the machine, which the server dropped with its lease", reservation.Address)
-				if err := srv.Client.AddReservation(ctx, scope, *reservation); err != nil {
+				if err := reserve(ctx, srv, scope, *reservation); err != nil {
 					return nil, dhcpLeaseDeleteOut{}, fmt.Errorf("the lease was forgotten and the server dropped the machine's reservation with it, which could not be put back: %w. It was %+v", err, *reservation)
 				}
 			}

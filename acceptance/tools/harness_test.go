@@ -223,16 +223,16 @@ func makeFixtures(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if _, err := c.CreateZone(ctx, shared); err != nil {
+		if err := testenv.CreateZone(ctx, c, shared); err != nil {
 			return fmt.Errorf("%s: creating %s: %w", name, sharedZone, err)
 		}
 	}
 	for _, zone := range ownZones {
-		if _, err := first.CreateZone(ctx, technitium.NewZone{Name: zone, Type: technitium.ZonePrimary}); err != nil {
+		if err := testenv.CreateZone(ctx, first, technitium.NewZone{Name: zone, Type: technitium.ZonePrimary}); err != nil {
 			return fmt.Errorf("%s: creating %s: %w", world.First, zone, err)
 		}
 	}
-	if _, err := first.CreateZone(ctx, technitium.NewZone{Name: writeZone, Type: technitium.ZonePrimary, Catalog: shared.Catalog}); err != nil {
+	if err := testenv.CreateZone(ctx, first, technitium.NewZone{Name: writeZone, Type: technitium.ZonePrimary, Catalog: shared.Catalog}); err != nil {
 		return fmt.Errorf("%s: creating %s: %w", world.First, writeZone, err)
 	}
 	if !alone() {
@@ -240,22 +240,22 @@ func makeFixtures(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if _, err := second.CreateZone(ctx, technitium.NewZone{Name: cacheZone, Type: technitium.ZonePrimary}); err != nil {
+		if err := testenv.CreateZone(ctx, second, technitium.NewZone{Name: cacheZone, Type: technitium.ZonePrimary}); err != nil {
 			return fmt.Errorf("%s: creating %s: %w", world.Second, cacheZone, err)
 		}
 		for _, rec := range []technitium.NewRecord{
 			{Zone: cacheZone, Name: "a." + cacheZone, Type: "A", TTL: 600, Data: technitium.RData{"ipAddress": "10.5.5.5"}},
 			{Zone: cacheZone, Name: "c." + cacheZone, Type: "CNAME", TTL: 600, Data: technitium.RData{"cname": "a." + cacheZone}},
 		} {
-			if _, err := second.AddRecord(ctx, rec); err != nil {
+			if err := testenv.AddRecord(ctx, second, rec); err != nil {
 				return fmt.Errorf("%s: adding %s: %w", world.Second, rec.Name, err)
 			}
 		}
-		if _, err := first.CreateZone(ctx, technitium.NewZone{Name: cacheZone, Type: technitium.ZoneForwarder, Forwarder: world.Address(world.Second)}); err != nil {
+		if err := testenv.CreateZone(ctx, first, technitium.NewZone{Name: cacheZone, Type: technitium.ZoneForwarder, Forwarder: world.Address(world.Second)}); err != nil {
 			return fmt.Errorf("%s: creating the forwarder for %s: %w", world.First, cacheZone, err)
 		}
 	}
-	if _, err := first.AddRecord(ctx, technitium.NewRecord{Zone: reverseZone, Name: "4." + reverseZone, Type: "PTR", Data: technitium.RData{"ptrName": "emby.van." + sharedZone}}); err != nil {
+	if err := testenv.AddRecord(ctx, first, technitium.NewRecord{Zone: reverseZone, Name: "4." + reverseZone, Type: "PTR", Data: technitium.RData{"ptrName": "emby.van." + sharedZone}}); err != nil {
 		return fmt.Errorf("%s: adding the PTR: %w", world.First, err)
 	}
 
@@ -269,7 +269,7 @@ func makeFixtures(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
-			if _, err := c.AddRecord(ctx, technitium.NewRecord{Zone: sharedZone, Name: f.name, Type: f.recordType, TTL: f.ttl, Comments: f.comment, Data: f.data}); err != nil {
+			if err := testenv.AddRecord(ctx, c, technitium.NewRecord{Zone: sharedZone, Name: f.name, Type: f.recordType, TTL: f.ttl, Comments: f.comment, Data: f.data}); err != nil {
 				return fmt.Errorf("%s: adding the %s at %s: %w", name, f.recordType, f.name, err)
 			}
 		}
@@ -306,11 +306,11 @@ func holdsCopy(ctx context.Context, zone string) bool {
 	if err != nil {
 		return false
 	}
-	serial := func(c *technitium.Client) (uint32, bool) {
-		zones, err := c.Zones(ctx, technitium.ZoneFilter{})
+	serial := func(c *technitium.Client) (int, bool) {
+		zones, err := testenv.Zones(ctx, c)
 		for i := range zones {
 			if zones[i].Name == zone && !zones[i].SyncFailed {
-				return zones[i].SOASerial, err == nil
+				return zones[i].SoaSerial, err == nil
 			}
 		}
 
@@ -336,26 +336,26 @@ func waitForCopy(ctx context.Context) error {
 
 	var last string
 	if acctest.EventuallyWithin(2*time.Minute, func() bool {
-		want, err := first.ZoneRecords(ctx, sharedZone)
+		want, err := testenv.RecordsAt(ctx, first, sharedZone, sharedZone, true)
 		if err != nil {
 			last = err.Error()
 
 			return false
 		}
-		zones, err := second.Zones(ctx, technitium.ZoneFilter{})
-		if err != nil || !slices.ContainsFunc(zones, func(z technitium.Zone) bool { return z.Name == sharedZone && !z.SyncFailed }) {
+		zones, err := testenv.Zones(ctx, second)
+		if err != nil || !slices.ContainsFunc(zones, func(z technitium.ZoneInfo) bool { return z.Name == sharedZone && !z.SyncFailed }) {
 			last = fmt.Sprintf("%s does not hold the zone yet (%v)", world.Second, err)
 
 			return false
 		}
-		got, err := second.ZoneRecords(ctx, sharedZone)
+		got, err := testenv.RecordsAt(ctx, second, sharedZone, sharedZone, true)
 		if err != nil {
 			last = err.Error()
 
 			return false
 		}
-		last = fmt.Sprintf("%s holds %d records and %s holds %d", world.First, len(want.Records), world.Second, len(got.Records))
-		if len(got.Records) != len(want.Records) {
+		last = fmt.Sprintf("%s holds %d records and %s holds %d", world.First, len(want), world.Second, len(got))
+		if len(got) != len(want) {
 			return false
 		}
 		last = fmt.Sprintf("%s does not hold %s at %s's serial yet", world.Second, writeZone, world.First)
@@ -376,7 +376,7 @@ func removeFixtures(ctx context.Context) error {
 	// the scope first, while the zones its records are in are still there
 	if first, err := world.Client(world.First); err != nil {
 		errs = append(errs, err)
-	} else if err := first.DeleteScope(ctx, dhcpScope); err != nil {
+	} else if _, err := first.DeleteDHCPScope(ctx, technitium.DeleteDHCPScopeOptions{Name: dhcpScope}); err != nil {
 		errs = append(errs, fmt.Errorf("%s: deleting the scope %s: %w", world.First, dhcpScope, err))
 	}
 	if err := removeBlocking(ctx); err != nil {
@@ -384,10 +384,11 @@ func removeFixtures(ctx context.Context) error {
 	}
 	for _, srv := range world.Set.Every() {
 		// a scope that is not there is nothing to delete, and the server says so of none
-		errs = append(errs, srv.Client.DeleteScope(ctx, guestScope))
+		_, err := srv.API.DeleteDHCPScope(ctx, technitium.DeleteDHCPScopeOptions{Name: guestScope})
+		errs = append(errs, err)
 	}
 	for _, srv := range world.Set.Every() {
-		held, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+		held, err := testenv.Zones(ctx, srv.API)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", srv.Name, err))
 
@@ -399,7 +400,7 @@ func removeFixtures(ctx context.Context) error {
 			if !slices.Contains(leftZones, held[i].Name) && (!ours || (held[i].Type != technitium.ZonePrimary && held[i].Type != technitium.ZoneForwarder)) {
 				continue
 			}
-			if err := srv.Client.DeleteZone(ctx, held[i].Name); err != nil {
+			if err := testenv.DeleteZone(ctx, srv.API, held[i].Name); err != nil {
 				errs = append(errs, fmt.Errorf("%s: deleting %s: %w", srv.Name, held[i].Name, err))
 			}
 		}
@@ -414,9 +415,9 @@ func removeFixtures(ctx context.Context) error {
 		return err
 	}
 	if !acctest.EventuallyWithin(2*time.Minute, func() bool {
-		zones, err := second.Zones(ctx, technitium.ZoneFilter{})
+		zones, err := testenv.Zones(ctx, second)
 
-		return err == nil && !slices.ContainsFunc(zones, func(z technitium.Zone) bool { return z.Name == sharedZone || z.Name == writeZone })
+		return err == nil && !slices.ContainsFunc(zones, func(z technitium.ZoneInfo) bool { return z.Name == sharedZone || z.Name == writeZone })
 	}) {
 		return fmt.Errorf("%s and %s were deleted on %s and %s still holds a copy", sharedZone, writeZone, world.First, world.Second)
 	}

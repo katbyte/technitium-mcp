@@ -40,13 +40,13 @@ func (o *outside) resolves() bool { return o.err == "" && len(o.addresses) > 0 }
 func askOutside(ctx context.Context, srv *servers.Server, resolvers []string, name, recordType string) outside {
 	var out outside
 	for _, resolver := range resolvers {
-		res, err := srv.Client.Resolve(ctx, technitium.ResolveQuery{Via: resolver, Name: name, Type: recordType})
+		res, err := resolve(ctx, srv, technitium.ResolveQuery{Via: resolver, Name: name, Type: recordType})
 		if err != nil {
 			out.err = err.Error()
 
 			continue
 		}
-		out = outside{result: res.RCode}
+		out = outside{result: res.RCODE}
 		for i := range res.Answer {
 			if addr, ok := res.Answer[i].Address(); ok {
 				out.addresses = append(out.addresses, addr.String())
@@ -272,7 +272,7 @@ func registerSplitAudit(r *registry) {
 					continue
 				}
 				twin := strings.TrimSuffix(n.name, m.zone) + m.other
-				res, err := asker.Client.Resolve(ctx, technitium.ResolveQuery{Name: twin})
+				res, err := resolve(ctx, asker, technitium.ResolveQuery{Name: twin})
 				if err != nil {
 					out.Note = note(out.Note, fmt.Sprintf("%s could not be resolved: %s", twin, err))
 
@@ -288,7 +288,7 @@ func registerSplitAudit(r *registry) {
 				switch {
 				case slices.Equal(ends, n.ends):
 				case len(ends) == 0:
-					say(n, finding{Problem: "mirror_differs", Zone: n.zone, Name: n.name, Detail: fmt.Sprintf("%s ends at %s, and %s, which is meant to answer alike, ends nowhere when %s is asked (%s)", n.name, strings.Join(n.ends, ", "), twin, asker.Name, res.RCode), Fix: "give " + twin + " the same record, or take the mirror as not covering this name"})
+					say(n, finding{Problem: "mirror_differs", Zone: n.zone, Name: n.name, Detail: fmt.Sprintf("%s ends at %s, and %s, which is meant to answer alike, ends nowhere when %s is asked (%s)", n.name, strings.Join(n.ends, ", "), twin, asker.Name, res.RCODE), Fix: "give " + twin + " the same record, or take the mirror as not covering this name"})
 				default:
 					say(n, finding{Problem: "mirror_differs", Zone: n.zone, Name: n.name, Detail: fmt.Sprintf("%s ends at %s, and %s, which is meant to answer alike, ends at %s when %s is asked", n.name, strings.Join(n.ends, ", "), twin, strings.Join(ends, ", "), asker.Name), Fix: "set the two alike"})
 				}

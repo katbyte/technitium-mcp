@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 // morePair is zonePair with what the calls on a whole zone answer.
@@ -128,8 +128,8 @@ func TestZoneImport(t *testing.T) {
 	}
 	out := suite.Call(t, "zone_import", map[string]any{"server": "dock", "zone": "example.com", "zone_file": file})
 	asked := p.dock.Last("zones/import")
-	if string(asked.File) != file || len(asked.Params) != 1 || asked.Params.Get("zone") != "example.com" || acctest.Num(t, out["records"], "records") != 4 {
-		t.Errorf("imported = %v, sent %q with %v", out, asked.File, asked.Params)
+	if asked.Params.Get("records") != file || len(asked.Params) != 2 || asked.Params.Get("zone") != "example.com" || acctest.Num(t, out["records"], "records") != 4 {
+		t.Errorf("imported = %v, sent %v", out, asked.Params)
 	}
 	kept := suite.Call(t, "zone_import", map[string]any{"server": "dock", "zone": "example.com", "zone_file": file, "keep_existing": true, "overwrite_soa_serial": true})
 	if asked = p.dock.Last("zones/import"); asked.Params.Get("overwrite") != "false" || asked.Params.Get("overwriteSoaSerial") != "true" || asked.Params.Has("overwriteZone") || !strings.HasSuffix(acctest.Strs(t, kept["changes"], "changes")[0], "beside the records it has") {

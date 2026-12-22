@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/pandorest/client"
+	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
@@ -48,24 +50,24 @@ func TestJourneySetupAndTeardown(t *testing.T) {
 	var trigger string
 	remove := func() {
 		if trigger != "" {
-			_, _ = c.SetSettings(ctx, map[string]string{"cachePrefetchTrigger": trigger})
+			_ = testenv.SetSettings(ctx, c, map[string]string{"cachePrefetchTrigger": trigger})
 		}
 		for _, srv := range world.Set.Every() {
 			for _, zone := range []string{setupJourneyForward, setupJourneyReverse, setupJourneyZone} {
-				_ = srv.Client.DeleteZone(ctx, zone)
+				_ = testenv.DeleteZone(ctx, srv.API, zone)
 			}
 		}
-		_ = c.DeleteScope(ctx, setupJourneyScope)
-		_ = c.UnblockName(ctx, setupJourneyBlocked)
-		_ = c.UnallowName(ctx, setupJourneyAllowed)
-		_ = c.DeleteUser(ctx, setupJourneyUser)
-		_ = c.DeleteGroup(ctx, setupJourneyGroup)
-		_ = c.DeleteTSIGKey(ctx, setupJourneyKey)
+		_ = testenv.DeleteScope(ctx, c, setupJourneyScope)
+		_, _ = c.DeleteBlockedZone(ctx, technitium.DeleteBlockedZoneOptions{Domain: setupJourneyBlocked})
+		_, _ = c.DeleteAllowedZone(ctx, technitium.DeleteAllowedZoneOptions{Domain: setupJourneyAllowed})
+		_, _ = c.DeleteUser(ctx, technitium.DeleteUserOptions{User: setupJourneyUser})
+		_, _ = c.DeleteGroup(ctx, technitium.DeleteGroupOptions{Group: setupJourneyGroup})
+		_ = testenv.DeleteTSIGKey(ctx, c, setupJourneyKey)
 	}
 	remove()
 	t.Cleanup(remove)
 	before := heldByServer(t, c)
-	settings, err := c.AllSettings(t.Context())
+	settings, err := testenv.AllSettings(t.Context(), c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +107,7 @@ func TestJourneySetupAndTeardown(t *testing.T) {
 		scope["dns_servers"] = dns
 	}
 	suite.Call(t, "dhcp_scope_set", on(scope))
-	if scopes, err := c.Scopes(t.Context()); err != nil || !slices.ContainsFunc(scopes, func(s technitium.Scope) bool { return s.Name == setupJourneyScope }) {
+	if scopes, err := client.Record(c.ListDHCPScopes(t.Context())); err != nil || !slices.ContainsFunc(scopes.Scopes, func(s technitium.ListDHCPScopesAnswerScopes) bool { return s.Name == setupJourneyScope }) {
 		t.Fatalf("the server's scopes = %v, %v", scopes, err)
 	}
 
@@ -120,10 +122,10 @@ func TestJourneySetupAndTeardown(t *testing.T) {
 	// a setting, and the zone signed
 	suite.Call(t, "settings_set", on(map[string]any{"settings": map[string]string{"cachePrefetchTrigger": "11"}}))
 	suite.Call(t, "dnssec_sign", on(map[string]any{"zone": setupJourneyZone, "nx_proof": "NSEC3"}))
-	if users, err := c.Users(t.Context()); err != nil || !slices.ContainsFunc(users, func(u technitium.User) bool { return u.Username == setupJourneyUser }) {
+	if users, err := client.Record(c.ListUsers(t.Context())); err != nil || !slices.ContainsFunc(users.Users, func(u technitium.UserDetails) bool { return u.Username == setupJourneyUser }) {
 		t.Fatalf("the server's accounts = %v, %v", users, err)
 	}
-	if keys, err := c.TSIGKeyNames(t.Context()); err != nil || !slices.Contains(keys, setupJourneyKey) {
+	if keys, err := client.Record(c.GetTSIGKeyNames(t.Context())); err != nil || !slices.Contains(keys.TsigKeyNames, setupJourneyKey) {
 		t.Fatalf("the server's transfer keys = %v, %v", keys, err)
 	}
 

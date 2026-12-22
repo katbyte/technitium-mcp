@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -26,37 +27,72 @@ const (
 
 // dhcpScope is a scope as a server holds it: how it is listed, and whole.
 type dhcpScope struct {
-	listed  technitium.Scope
-	details *technitium.ScopeDetails
+	listed  technitium.ListDHCPScopesAnswerScopes
+	details *technitium.GetDHCPScopeAnswer
 }
 
 // dhcpHeld is one server's DHCP: its scopes and the leases machines hold.
 type dhcpHeld struct {
 	scopes []dhcpScope
-	leases []technitium.Lease
+	leases []technitium.ListDHCPLeasesAnswerLeases
 }
 
 // readDHCP reads a server's DHCP whole: every scope with its reservations,
 // and every lease.
 func readDHCP(ctx context.Context, srv *servers.Server) (dhcpHeld, error) {
-	listed, err := srv.Client.Scopes(ctx)
+	listed, err := scopesOf(ctx, srv)
 	if err != nil {
 		return dhcpHeld{}, err
 	}
 
 	out := dhcpHeld{scopes: make([]dhcpScope, 0, len(listed))}
 	for i := range listed {
-		details, scopeErr := srv.Client.Scope(ctx, listed[i].Name)
+		details, scopeErr := scopeOf(ctx, srv, listed[i].Name)
 		if scopeErr != nil {
 			return dhcpHeld{}, scopeErr
 		}
 		out.scopes = append(out.scopes, dhcpScope{listed: listed[i], details: details})
 	}
-	if out.leases, err = srv.Client.Leases(ctx); err != nil {
+	if out.leases, err = leasesOf(ctx, srv); err != nil {
 		return dhcpHeld{}, err
 	}
 
 	return out, nil
+}
+
+// scopesOf lists a server's DHCP scopes.
+func scopesOf(ctx context.Context, srv *servers.Server) ([]technitium.ListDHCPScopesAnswerScopes, error) {
+	listed, err := client.Record(srv.API.ListDHCPScopes(ctx))
+
+	return listed.Scopes, err
+}
+
+// scopeOf reads one DHCP scope whole.
+func scopeOf(ctx context.Context, srv *servers.Server, name string) (*technitium.GetDHCPScopeAnswer, error) {
+	scope, err := client.Record(srv.API.GetDHCPScope(ctx, technitium.GetDHCPScopeOptions{Name: name}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &scope, nil
+}
+
+// leasesOf lists every lease a server's scopes have given.
+func leasesOf(ctx context.Context, srv *servers.Server) ([]technitium.ListDHCPLeasesAnswerLeases, error) {
+	listed, err := client.Record(srv.API.ListDHCPLeases(ctx))
+
+	return listed.Leases, err
+}
+
+// reserve keeps an address for one machine in a scope.
+func reserve(ctx context.Context, srv *servers.Server, scope string, r technitium.GetDHCPScopeAnswerReservedLeases) error {
+	options, err := technitium.ReservationOptions(scope, r)
+	if err != nil {
+		return err
+	}
+	_, err = srv.API.AddReservedLease(ctx, options)
+
+	return err
 }
 
 // scope is the scope of a name among a server's, nil when it has none.
@@ -215,7 +251,7 @@ func (s *dhcpScope) size() int {
 
 // reservation is the address a scope keeps for a machine, nil when it keeps
 // none.
-func (s *dhcpScope) reservation(key string) *technitium.Reservation {
+func (s *dhcpScope) reservation(key string) *technitium.GetDHCPScopeAnswerReservedLeases {
 	if s.details == nil {
 		return nil
 	}
@@ -252,7 +288,7 @@ func byDHCP(comment string) (string, bool) {
 }
 
 // lasts is how long a scope's leases run, as 1d, 12h or 1d 6h 30m.
-func lasts(d *technitium.ScopeDetails) string {
+func lasts(d *technitium.GetDHCPScopeAnswer) string {
 	var parts []string
 	for _, part := range []struct {
 		n    int
@@ -327,11 +363,11 @@ type genericOption struct {
 
 // scopeMoreOf is the rest of a scope's options, nil when none is set to
 // anything but what a new scope has.
-func scopeMoreOf(d *technitium.ScopeDetails) *scopeMore {
-	more := scopeMore{DNSOverwrite: d.DNSOverwriteForDynamicLease, DomainSearch: d.DomainSearchList, NTPServers: d.NTPServers, NTPServerNames: d.NTPServerDomainNames, WINSServers: d.WINSServers, BootServer: d.ServerAddress, BootServerName: d.ServerHostName, BootFile: d.BootFileName, TFTPServers: d.TFTPServerAddresses, CAPWAP: d.CAPWAPAddresses, OfferDelayMS: d.OfferDelayTime, PingCheck: d.PingCheckEnabled, BlockLocalMAC: d.BlockLocallyAdministeredMACAddresses, IgnoreClientID: d.IgnoreClientIdentifierOption}
+func scopeMoreOf(d *technitium.GetDHCPScopeAnswer) *scopeMore {
+	more := scopeMore{DNSOverwrite: d.DnsOverwriteForDynamicLease, DomainSearch: d.DomainSearchList, NTPServers: d.NtpServers, NTPServerNames: d.NtpServerDomainNames, WINSServers: d.WinsServers, BootServer: d.ServerAddress, BootServerName: d.ServerHostName, BootFile: d.BootFileName, TFTPServers: d.TftpServerAddresses, CAPWAP: d.CapwapAcIpAddresses, OfferDelayMS: d.OfferDelayTime, PingCheck: d.PingCheckEnabled, BlockLocalMAC: d.BlockLocallyAdministeredMacAddresses, IgnoreClientID: d.IgnoreClientIdentifierOption}
 	// the TTL of the records and the times of the ping are said only where they mean something
-	if d.DNSUpdates {
-		more.DNSTTL = d.DNSTTL
+	if d.DnsUpdates {
+		more.DNSTTL = d.DnsTtl
 	}
 	if d.PingCheckEnabled {
 		more.PingTimeoutMS, more.PingRetries = d.PingCheckTimeout, d.PingCheckRetries
@@ -353,7 +389,7 @@ func scopeMoreOf(d *technitium.ScopeDetails) *scopeMore {
 }
 
 // routeText is a route as a tool writes one: 198.51.100.0/24 via 192.0.2.2.
-func routeText(route technitium.StaticRoute) string {
+func routeText(route technitium.GetDHCPScopeAnswerStaticRoutes) string {
 	to := route.Destination + " mask " + route.SubnetMask
 	if destination, ok := ipv4(route.Destination); ok {
 		if mask, isMask := ipv4(route.SubnetMask); isMask {
@@ -367,7 +403,7 @@ func routeText(route technitium.StaticRoute) string {
 // scopeRowOf is a scope as dhcp_scopes gives one.
 func scopeRowOf(server string, held *dhcpHeld, s *dhcpScope) scopeRow {
 	d := s.details
-	row := scopeRow{Server: server, Scope: s.listed.Name, Enabled: s.listed.Enabled, Range: s.listed.StartingAddress + "-" + s.listed.EndingAddress, Interface: s.listed.InterfaceAddress, LeaseTime: lasts(d), Domain: d.DomainName, DNSUpdates: d.DNSUpdates, Router: d.RouterAddress, OnlyReserved: d.AllowOnlyReservedLeases, Addresses: s.size(), Reserved: len(d.ReservedLeases)}
+	row := scopeRow{Server: server, Scope: s.listed.Name, Enabled: s.listed.Enabled, Range: s.listed.StartingAddress + "-" + s.listed.EndingAddress, Interface: s.listed.InterfaceAddress, LeaseTime: lasts(d), Domain: d.DomainName, DNSUpdates: d.DnsUpdates, Router: d.RouterAddress, OnlyReserved: d.AllowOnlyReservedLeases, Addresses: s.size(), Reserved: len(d.ReservedLeases)}
 	if network, ok := s.network(); ok {
 		row.Network = network.String()
 	}
@@ -375,10 +411,10 @@ func scopeRowOf(server string, held *dhcpHeld, s *dhcpScope) scopeRow {
 	for _, e := range d.Exclusions {
 		row.Exclusions = append(row.Exclusions, e.StartingAddress+"-"+e.EndingAddress)
 	}
-	if d.UseThisDNSServer {
+	if d.UseThisDnsServer {
 		row.DNSServers = append(row.DNSServers, "this server")
 	}
-	row.DNSServers = append(row.DNSServers, d.DNSServers...)
+	row.DNSServers = append(row.DNSServers, d.DnsServers...)
 
 	// an address is taken when a machine holds it or it is kept for one
 	taken := map[netip.Addr]bool{}

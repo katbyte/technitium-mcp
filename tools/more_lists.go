@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -26,11 +27,48 @@ func listOf(text string) (string, error) {
 
 // namesOn are the names on one of a server's two lists.
 func namesOn(ctx context.Context, srv *servers.Server, list string) ([]string, error) {
-	if list == "allowed" {
-		return srv.Client.AllowedNames(ctx)
+	var text string
+	var err error
+	if list == listAllowed {
+		text, err = fileText(srv.API.ExportAllowedZones(ctx))
+	} else {
+		text, err = fileText(srv.API.ExportBlockedZones(ctx))
+	}
+	if err != nil {
+		return nil, err
 	}
 
-	return srv.Client.BlockedNames(ctx)
+	var out []string
+	for line := range strings.SplitSeq(text, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			out = append(out, line)
+		}
+	}
+
+	return out, nil
+}
+
+// listedAt is where a name stands on one of a server's two lists: the name the answer is for, the names below it, and whether it is listed.
+type listedAt struct {
+	domain string
+	zones  []string
+	listed bool
+}
+
+// listTree reads where a name stands on one of a server's two lists, or with above the names over it.
+func listTree(ctx context.Context, srv *servers.Server, list, name string, above bool) (*listedAt, error) {
+	direction := ""
+	if above {
+		direction = "up"
+	}
+	if list == listAllowed {
+		got, err := client.Record(srv.API.ListAllowedZones(ctx, technitium.ListAllowedZonesOptions{Domain: name, Direction: direction}))
+
+		return &listedAt{domain: got.Domain, zones: got.Zones, listed: len(got.Records) > 0}, err
+	}
+	got, err := client.Record(srv.API.ListBlockedZones(ctx, technitium.ListBlockedZonesOptions{Domain: name, Direction: direction}))
+
+	return &listedAt{domain: got.Domain, zones: got.Zones, listed: len(got.Records) > 0}, err
 }
 
 func registerMoreListTools(r *registry) {
@@ -100,10 +138,10 @@ func registerMoreListTools(r *registry) {
 		out.Changed, out.Total = true, len(before)+len(out.Added)
 		done := &changes{dry: in.DryRun}
 		if done.did("added %d names to the %s names of %s", len(out.Added), list, srv.Name) {
-			if list == "allowed" {
-				err = srv.Client.ImportAllowed(ctx, out.Added)
+			if list == listAllowed {
+				_, err = srv.API.ImportAllowedZones(ctx, technitium.ImportAllowedZonesOptions{AllowedZones: strings.Join(out.Added, ",")})
 			} else {
-				err = srv.Client.ImportBlocked(ctx, out.Added)
+				_, err = srv.API.ImportBlockedZones(ctx, technitium.ImportBlockedZonesOptions{BlockedZones: strings.Join(out.Added, ",")})
 			}
 			if err != nil {
 				return nil, blockImportOut{}, fmt.Errorf("adding the names: %w", err)
@@ -165,10 +203,10 @@ func registerMoreListTools(r *registry) {
 		out.Changed = true
 		done := &changes{dry: in.DryRun}
 		if done.did("emptied the %s names of %s, which held %d", list, srv.Name, len(before)) {
-			if list == "allowed" {
-				err = srv.Client.FlushAllowed(ctx)
+			if list == listAllowed {
+				_, err = srv.API.FlushAllowedZone(ctx)
 			} else {
-				err = srv.Client.FlushBlocked(ctx)
+				_, err = srv.API.FlushBlockedZone(ctx)
 			}
 			if err != nil {
 				return nil, blockFlushOut{}, fmt.Errorf("emptying the list: %w", err)
@@ -213,17 +251,8 @@ func registerMoreListTools(r *registry) {
 		if err != nil {
 			return nil, blockTreeOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.Listed, error) {
-			switch {
-			case in.Above && list == "allowed":
-				return srv.Client.AllowedAbove(ctx, under)
-			case in.Above:
-				return srv.Client.BlockedAbove(ctx, under)
-			case list == "allowed":
-				return srv.Client.AllowedUnder(ctx, under)
-			default:
-				return srv.Client.BlockedUnder(ctx, under)
-			}
+		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*listedAt, error) {
+			return listTree(ctx, srv, list, under, in.Above)
 		})
 		if _, err := failures(answers); err != nil {
 			return nil, blockTreeOut{}, err
@@ -235,8 +264,8 @@ func registerMoreListTools(r *registry) {
 			if a.Err != nil {
 				row.Error = a.Err.Error()
 			} else {
-				row.At, row.Listed = a.Value.Domain, len(a.Value.Records) > 0
-				row.Below = append(row.Below, a.Value.Zones...)
+				row.At, row.Listed = a.Value.domain, a.Value.listed
+				row.Below = append(row.Below, a.Value.zones...)
 			}
 			out.Servers = append(out.Servers, row)
 		}
@@ -271,19 +300,19 @@ func registerMoreListTools(r *registry) {
 		if err != nil {
 			return nil, dhcpScopeDeleteOut{}, err
 		}
-		scopes, err := srv.Client.Scopes(ctx)
+		scopes, err := scopesOf(ctx, srv)
 		if err != nil {
 			return nil, dhcpScopeDeleteOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
-		i := slices.IndexFunc(scopes, func(s technitium.Scope) bool { return strings.EqualFold(s.Name, name) })
+		i := slices.IndexFunc(scopes, func(s technitium.ListDHCPScopesAnswerScopes) bool { return strings.EqualFold(s.Name, name) })
 		if i < 0 {
 			return nil, dhcpScopeDeleteOut{}, fmt.Errorf("%s has no scope named %s: dhcp_scopes names its scopes", srv.Name, name)
 		}
-		detail, err := srv.Client.Scope(ctx, scopes[i].Name)
+		detail, err := scopeOf(ctx, srv, scopes[i].Name)
 		if err != nil {
 			return nil, dhcpScopeDeleteOut{}, fmt.Errorf("reading the scope: %w", err)
 		}
-		leases, err := srv.Client.Leases(ctx)
+		leases, err := leasesOf(ctx, srv)
 		if err != nil {
 			return nil, dhcpScopeDeleteOut{}, fmt.Errorf("reading the leases: %w", err)
 		}
@@ -299,7 +328,7 @@ func registerMoreListTools(r *registry) {
 		}
 		done := &changes{dry: in.DryRun}
 		if done.did("deleted the scope %s on %s with its %d reservations and %d leases", scopes[i].Name, srv.Name, out.Reservations, out.Leases) {
-			if err := srv.Client.DeleteScope(ctx, scopes[i].Name); err != nil {
+			if _, err := srv.API.DeleteDHCPScope(ctx, technitium.DeleteDHCPScopeOptions{Name: scopes[i].Name}); err != nil {
 				return nil, dhcpScopeDeleteOut{}, fmt.Errorf("deleting the scope: %w", err)
 			}
 		}
@@ -338,12 +367,12 @@ func registerMoreListTools(r *registry) {
 		if err != nil {
 			return nil, dhcpLeaseReserveOut{}, err
 		}
-		leases, err := srv.Client.Leases(ctx)
+		leases, err := leasesOf(ctx, srv)
 		if err != nil {
 			return nil, dhcpLeaseReserveOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
 		scope, key := strings.TrimSpace(in.Scope), macKey(want)
-		var found []technitium.Lease
+		var found []technitium.ListDHCPLeasesAnswerLeases
 		for _, l := range leases {
 			if scope != "" && !strings.EqualFold(l.Scope, scope) {
 				continue
@@ -370,14 +399,14 @@ func registerMoreListTools(r *registry) {
 			return nil, out, nil
 		case reserve:
 			if done.did("made the lease of %s to %s in scope %s a reservation", lease.Address, machine(lease.HardwareAddress, lease.HostName), lease.Scope) {
-				if err := srv.Client.ReserveLease(ctx, lease.Scope, lease.HardwareAddress); err != nil {
+				if _, err := srv.API.ConvertToReservedLease(ctx, technitium.ConvertToReservedLeaseOptions{Name: lease.Scope, HardwareAddress: lease.HardwareAddress}); err != nil {
 					return nil, dhcpLeaseReserveOut{}, fmt.Errorf("reserving the lease: %w", err)
 				}
 				out.Type = "Reserved"
 			}
 		default:
 			if done.did("made the reserved lease of %s to %s in scope %s an ordinary one, removing the reservation", lease.Address, machine(lease.HardwareAddress, lease.HostName), lease.Scope) {
-				if err := srv.Client.UnreserveLease(ctx, lease.Scope, lease.HardwareAddress); err != nil {
+				if _, err := srv.API.ConvertToDynamicLease(ctx, technitium.ConvertToDynamicLeaseOptions{Name: lease.Scope, HardwareAddress: lease.HardwareAddress}); err != nil {
 					return nil, dhcpLeaseReserveOut{}, fmt.Errorf("making the lease ordinary: %w", err)
 				}
 				out.Type = "Dynamic"

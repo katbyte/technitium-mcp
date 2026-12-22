@@ -45,9 +45,9 @@ const (
 // blockingHeld is one server's blocking: how it is set, its own two lists,
 // and the zones it holds, which answer before any list is looked at.
 type blockingHeld struct {
-	settings         *technitium.Settings
+	settings         *technitium.DnsSettings
 	blocked, allowed []string
-	zones            []technitium.Zone
+	zones            []technitium.ZoneInfo
 }
 
 // readBlocking reads a server's blocking whole: its lists, and the zones it
@@ -57,7 +57,7 @@ func readBlocking(ctx context.Context, srv *servers.Server) (blockingHeld, error
 	if err != nil {
 		return blockingHeld{}, err
 	}
-	if out.zones, err = srv.Client.Zones(ctx, technitium.ZoneFilter{}); err != nil {
+	if out.zones, err = zonesOf(ctx, srv); err != nil {
 		return blockingHeld{}, err
 	}
 
@@ -69,13 +69,13 @@ func readBlocking(ctx context.Context, srv *servers.Server) (blockingHeld, error
 func readLists(ctx context.Context, srv *servers.Server) (blockingHeld, error) {
 	var out blockingHeld
 	var err error
-	if out.settings, err = srv.Client.Settings(ctx); err != nil {
+	if out.settings, err = settingsOf(ctx, srv); err != nil {
 		return blockingHeld{}, err
 	}
-	if out.blocked, err = srv.Client.BlockedNames(ctx); err != nil {
+	if out.blocked, err = namesOn(ctx, srv, listBlocked); err != nil {
 		return blockingHeld{}, err
 	}
-	if out.allowed, err = srv.Client.AllowedNames(ctx); err != nil {
+	if out.allowed, err = namesOn(ctx, srv, listAllowed); err != nil {
 		return blockingHeld{}, err
 	}
 	for _, list := range [][]string{out.blocked, out.allowed} {
@@ -119,7 +119,7 @@ func listsAfter(ctx context.Context, srv *servers.Server, has func(h *blockingHe
 // secondaryNode reports whether a server is a secondary node of a cluster.
 // One that will not say how it stands is taken to be on its own.
 func secondaryNode(ctx context.Context, srv *servers.Server) bool {
-	state, err := srv.Client.ClusterState(ctx)
+	state, err := clusterState(ctx, srv)
 
 	return err == nil && state.Self() != nil && state.Self().Type == technitium.NodeSecondary
 }
@@ -137,8 +137,8 @@ func viaPrimary(server string, back bool) string {
 // state is how the server's blocking stands - on, off, or paused - and for
 // paused when it comes back on.
 func (h *blockingHeld) state() (state, until string) {
-	if till, ok := technitium.ParseTime(h.settings.TemporaryDisableBlockingTill); ok && till.After(time.Now()) {
-		return blockingPaused, utc(h.settings.TemporaryDisableBlockingTill)
+	if till := h.settings.TemporaryDisableBlockingTill; till.After(time.Now()) {
+		return blockingPaused, utc(till)
 	}
 	if h.settings.EnableBlocking {
 		return blockingOn, ""
@@ -228,8 +228,8 @@ type blockVerdict struct {
 }
 
 // verdictOf weighs a server's answer for a name against its lists.
-func (h *blockingHeld) verdictOf(server, name string, res *technitium.Resolution) blockVerdict {
-	v := blockVerdict{Server: server, Name: name, Answer: res.RCode, Allowed: covering(h.allowed, name)}
+func (h *blockingHeld) verdictOf(server, name string, res *technitium.DnsDatagram) blockVerdict {
+	v := blockVerdict{Server: server, Name: name, Answer: res.RCODE, Allowed: covering(h.allowed, name)}
 	for i := range res.Answer {
 		v.Answer += " " + res.Answer[i].Value()
 	}
@@ -261,7 +261,7 @@ func (h *blockingHeld) verdictOf(server, name string, res *technitium.Resolution
 		v.Why = "the allowed entry " + v.Allowed + " wins over it"
 	case zone != "":
 		v.Why = server + " answers the name from its own zone " + zone + ", and no list is looked at for a name a zone here holds"
-	case res.Authoritative:
+	case res.AuthoritativeAnswer:
 		v.Why = server + " answers for this name itself before any list is looked at, as it does for every name under .test, .invalid and home.arpa"
 	default:
 		v.Why = "the server did not block it and nothing here says why: its lists may have been changed a moment ago"
@@ -291,12 +291,12 @@ type blockingRow struct {
 // names its lists hold is the dashboard's to say, which a token may not read.
 func blockingRowOf(ctx context.Context, srv *servers.Server, h *blockingHeld) blockingRow {
 	s := h.settings
-	row := blockingRow{Server: srv.Name, Answers: s.BlockingType, Lists: s.BlockListURLs, Blocked: len(h.blocked), Allowed: len(h.allowed), Bypass: s.BlockingBypassList}
+	row := blockingRow{Server: srv.Name, Answers: s.BlockingType, Lists: s.BlockListUrls, Blocked: len(h.blocked), Allowed: len(h.allowed), Bypass: s.BlockingBypassList}
 	row.Blocking, row.PausedUntil = h.state()
 	if s.BlockingType == "CustomAddress" {
 		row.Answers += " " + strings.Join(s.CustomBlockingAddresses, ", ")
 	}
-	if len(s.BlockListURLs) == 0 {
+	if len(s.BlockListUrls) == 0 {
 		return row
 	}
 
@@ -304,13 +304,13 @@ func blockingRowOf(ctx context.Context, srv *servers.Server, h *blockingHeld) bl
 	if row.ListsEvery, row.ListsNext = fmt.Sprintf("%dh", s.BlockListUpdateIntervalHours), utc(s.BlockListNextUpdatedOn); row.ListsNext == "" {
 		row.Note = "the lists have not been fetched since they were set, or since a fetch was last asked for: they are due now"
 	}
-	stats, err := srv.Client.Stats(ctx, technitium.StatsWindow{})
+	stats, err := statsOf(ctx, srv, technitium.StatsWindow{})
 	if err != nil {
 		row.Note = note(row.Note, "how many names the lists hold could not be read: "+err.Error())
 
 		return row
 	}
-	row.ListNames = &stats.Totals.BlockListZones
+	row.ListNames = &stats.Stats.BlockListZones
 
 	return row
 }
@@ -393,7 +393,7 @@ func registerBlockingTools(r *registry) {
 			}
 			verdicts := make([]blockVerdict, 0, len(names))
 			for _, name := range names {
-				res, askErr := srv.Client.Resolve(ctx, technitium.ResolveQuery{Name: name})
+				res, askErr := resolve(ctx, srv, technitium.ResolveQuery{Name: name})
 				if askErr != nil {
 					verdicts = append(verdicts, blockVerdict{Server: srv.Name, Name: name, Error: askErr.Error()})
 
@@ -575,11 +575,12 @@ func registerBlockingTools(r *registry) {
 		case "":
 			out.Changed, out.Under = true, under(held.list(list), name)
 			if done.did("added %s to the %s list of %s", name, list, srv.Name) {
-				add := srv.Client.BlockName
 				if list == listAllowed {
-					add = srv.Client.AllowName
+					_, err = srv.API.AllowZone(ctx, technitium.AllowZoneOptions{Domain: name})
+				} else {
+					_, err = srv.API.BlockZone(ctx, technitium.BlockZoneOptions{Domain: name})
 				}
-				if err := add(ctx, name); err != nil {
+				if err != nil {
 					return nil, blockSetOut{}, fmt.Errorf("adding %s to the %s list: %w. Nothing was changed", name, list, err)
 				}
 			}
@@ -608,7 +609,7 @@ func registerBlockingTools(r *registry) {
 		if !shown {
 			return nil, out, nil
 		}
-		res, err := srv.Client.Resolve(ctx, technitium.ResolveQuery{Name: name})
+		res, err := resolve(ctx, srv, technitium.ResolveQuery{Name: name})
 		if err != nil {
 			return nil, blockSetOut{}, fmt.Errorf("the change was made, and the server could not be asked for the name afterwards: %w", err)
 		}
@@ -668,11 +669,12 @@ func registerBlockingTools(r *registry) {
 		out := blockDeleteOut{Server: srv.Name, List: list, Name: name}
 		done := &changes{dry: in.DryRun}
 		if done.did("removed %s from the %s list of %s", name, list, srv.Name) {
-			remove := srv.Client.UnblockName
 			if list == listAllowed {
-				remove = srv.Client.UnallowName
+				_, err = srv.API.DeleteAllowedZone(ctx, technitium.DeleteAllowedZoneOptions{Domain: name})
+			} else {
+				_, err = srv.API.DeleteBlockedZone(ctx, technitium.DeleteBlockedZoneOptions{Domain: name})
 			}
-			if err := remove(ctx, name); err != nil {
+			if err != nil {
 				return nil, blockDeleteOut{}, fmt.Errorf("removing %s from the %s list: %w. Nothing was removed", name, list, err)
 			}
 		}
@@ -694,7 +696,7 @@ func registerBlockingTools(r *registry) {
 		if !shown {
 			return nil, out, nil
 		}
-		res, err := srv.Client.Resolve(ctx, technitium.ResolveQuery{Name: name})
+		res, err := resolve(ctx, srv, technitium.ResolveQuery{Name: name})
 		if err != nil {
 			return nil, blockDeleteOut{}, fmt.Errorf("the entry was removed, and the server could not be asked for the name afterwards: %w", err)
 		}

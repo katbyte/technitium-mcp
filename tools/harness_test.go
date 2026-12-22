@@ -7,7 +7,7 @@ import (
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/technitium-mcp/lib/servers"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

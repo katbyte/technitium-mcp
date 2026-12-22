@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
-	"github.com/katbyte/technitium-mcp/sdk/technitium/technitiumtest"
+	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
 const (
@@ -16,9 +16,9 @@ const (
 	listStats          = `{"stats":{"totalQueries":0,"blockedZones":3,"blockListZones":307447}}`
 )
 
-// answerOf is a server's answer for a name: blocked by what the text says,
+// resolvedJSON is a server's answer for a name: blocked by what the text says,
 // from its own zone with an address, or simply that it does not exist.
-func answerOf(blockedBy, ownAddress string) string {
+func resolvedJSON(blockedBy, ownAddress string) string {
 	switch {
 	case blockedBy != "":
 		return `{"result":{"RCODE":"NxDomain","AuthoritativeAnswer":false,"EDNS":{"Options":[{"Code":"EXTENDED_DNS_ERROR","Data":{"InfoCode":"Blocked","ExtraText":"` + blockedBy + `"}}]},"Answer":[]}}`
@@ -47,16 +47,16 @@ func blockPair(t *testing.T) *pair {
 	p.rpi.Answer("zones/list", `{"zones":[]}`)
 
 	// what each answers when a test does not say otherwise: no such name, and nothing said of a block
-	p.both("dnsClient/resolve", answerOf("", ""))
+	p.both("dnsClient/resolve", resolvedJSON("", ""))
 	for _, name := range []string{"ads.example.net", "x.ads.example.net"} {
-		p.dock.AnswerWhen("dnsClient/resolve", "domain", name, answerOf("source=blocked-zone; domain=ads.example.net", ""))
-		p.rpi.AnswerWhen("dnsClient/resolve", "domain", name, answerOf("source=blocked-zone; domain=ads.example.net", ""))
+		p.dock.AnswerWhen("dnsClient/resolve", "domain", name, resolvedJSON("source=blocked-zone; domain=ads.example.net", ""))
+		p.rpi.AnswerWhen("dnsClient/resolve", "domain", name, resolvedJSON("source=blocked-zone; domain=ads.example.net", ""))
 	}
-	p.rpi.AnswerWhen("dnsClient/resolve", "domain", "good.ads.example.net", answerOf("source=blocked-zone; domain=ads.example.net", ""))
-	p.dock.AnswerWhen("dnsClient/resolve", "domain", "held.example.com", answerOf("", "10.0.0.4"))
+	p.rpi.AnswerWhen("dnsClient/resolve", "domain", "good.ads.example.net", resolvedJSON("source=blocked-zone; domain=ads.example.net", ""))
+	p.dock.AnswerWhen("dnsClient/resolve", "domain", "held.example.com", resolvedJSON("", "10.0.0.4"))
 	p.dock.AnswerWhen("dnsClient/resolve", "domain", "ads.blocked.test", `{"result":{"RCODE":"NxDomain","AuthoritativeAnswer":true,"EDNS":{"Options":[]},"Answer":[]}}`)
 	for _, server := range []*technitiumtest.Server{p.dock, p.rpi} {
-		server.AnswerWhen("dnsClient/resolve", "domain", "list.example.org", answerOf("source=block-list-zone; blockListUrl=https://lists.example.org/ads.txt; domain=example.org", ""))
+		server.AnswerWhen("dnsClient/resolve", "domain", "list.example.org", resolvedJSON("source=block-list-zone; blockListUrl=https://lists.example.org/ads.txt; domain=example.org", ""))
 		for _, path := range []string{"blocked/add", "blocked/delete", "allowed/add", "allowed/delete"} {
 			server.Answer(path, `{}`)
 		}
@@ -138,7 +138,7 @@ func TestBlockCheck(t *testing.T) {
 
 	// blocking off, and paused: the entry is there and does nothing
 	p.dock.Answer("settings/get", `{"enableBlocking":false,"blockingType":"NxDomain"}`)
-	p.dock.AnswerWhen("dnsClient/resolve", "domain", "ads.example.net", answerOf("", ""))
+	p.dock.AnswerWhen("dnsClient/resolve", "domain", "ads.example.net", resolvedJSON("", ""))
 	off := acctest.Rows(t, suite.Call(t, "block_check", map[string]any{"names": []string{"ads.example.net"}, "server": "dock"})["checks"], "checks")
 	if len(off) != 1 || acctest.BoolOf(off[0]["blocked"]) || off[0]["listed"] != "ads.example.net" || off[0]["why"] != "blocking is switched off on dock" {
 		t.Errorf("with blocking off = %v", off)
@@ -260,7 +260,7 @@ func TestBlockSetAndDelete(t *testing.T) {
 	// added, read back, and blocked now
 	p.dock.Then("blocked/add", func(technitiumtest.Request) {
 		p.dock.AnswerText("blocked/export", dockBlocked+"new.example.net\n")
-		p.dock.AnswerWhen("dnsClient/resolve", "domain", "new.example.net", answerOf("source=blocked-zone; domain=new.example.net", ""))
+		p.dock.AnswerWhen("dnsClient/resolve", "domain", "new.example.net", resolvedJSON("source=blocked-zone; domain=new.example.net", ""))
 	})
 	out := suite.Call(t, "block_set", map[string]any{"server": "dock", "name": "New.Example.net."})
 	if out["server"] != "dock" || out["list"] != "blocked" || out["name"] != "new.example.net" || !acctest.BoolOf(out["changed"]) || !slices.Equal(acctest.Strs(t, out["changes"], "changes"), []string{"added new.example.net to the blocked list of dock"}) || out["note"] != nil || out["under"] != nil {
@@ -297,7 +297,7 @@ func TestBlockSetAndDelete(t *testing.T) {
 	p.dock.Then("allowed/add", func(technitiumtest.Request) {
 		p.dock.AnswerText("allowed/export", "good.ads.example.net\nads.example.net\n")
 	})
-	p.dock.AnswerWhen("dnsClient/resolve", "domain", "ads.example.net", answerOf("", ""))
+	p.dock.AnswerWhen("dnsClient/resolve", "domain", "ads.example.net", resolvedJSON("", ""))
 	allowed := suite.Call(t, "block_set", map[string]any{"server": "dock", "name": "ads.example.net", "list": "allowed"})
 	if now := acctest.Object(t, allowed["now"], "now"); allowed["list"] != "allowed" || acctest.BoolOf(now["blocked"]) || now["allowed"] != "ads.example.net" || now["why"] != "the allowed entry ads.example.net wins over it" || !slices.Equal(acctest.Texts(allowed["under"]), []string{"good.ads.example.net"}) {
 		t.Errorf("allowed = %v", allowed)
@@ -306,11 +306,11 @@ func TestBlockSetAndDelete(t *testing.T) {
 		t.Errorf("allowed with %v", asked.Params)
 	}
 	p.dock.AnswerText("allowed/export", "good.ads.example.net\n")
-	p.dock.AnswerWhen("dnsClient/resolve", "domain", "ads.example.net", answerOf("source=blocked-zone; domain=ads.example.net", ""))
+	p.dock.AnswerWhen("dnsClient/resolve", "domain", "ads.example.net", resolvedJSON("source=blocked-zone; domain=ads.example.net", ""))
 
 	// a blocked entry for a name a zone here answers does nothing, which the answer says
 	p.dock.Then("blocked/add", func(technitiumtest.Request) { p.dock.AnswerText("blocked/export", dockBlocked+"www.example.com\n") })
-	p.dock.AnswerWhen("dnsClient/resolve", "domain", "www.example.com", answerOf("", "10.0.0.5"))
+	p.dock.AnswerWhen("dnsClient/resolve", "domain", "www.example.com", resolvedJSON("", "10.0.0.5"))
 	if now := acctest.Object(t, suite.Call(t, "block_set", map[string]any{"server": "dock", "name": "www.example.com"})["now"], "now"); acctest.BoolOf(now["blocked"]) || !strings.Contains(acctest.Str(now["why"]), "dock answers the name from its own zone example.com") {
 		t.Errorf("a blocked entry for a name a zone holds = %v", now)
 	}
@@ -364,7 +364,7 @@ func TestBlockSetAndDelete(t *testing.T) {
 	}
 	// an allowed entry removed: the name is blocked again, which the answer says
 	p.dock.Then("allowed/delete", func(technitiumtest.Request) { p.dock.AnswerText("allowed/export", "") })
-	p.dock.AnswerWhen("dnsClient/resolve", "domain", "good.ads.example.net", answerOf("source=blocked-zone; domain=ads.example.net", ""))
+	p.dock.AnswerWhen("dnsClient/resolve", "domain", "good.ads.example.net", resolvedJSON("source=blocked-zone; domain=ads.example.net", ""))
 	if now := acctest.Object(t, suite.Call(t, "block_delete", map[string]any{"server": "dock", "name": "good.ads.example.net", "list": "allowed"})["now"], "now"); !acctest.BoolOf(now["blocked"]) || now["entry"] != "ads.example.net" || now["allowed"] != nil {
 		t.Errorf("after its allowed entry went = %v", now)
 	}
@@ -390,7 +390,7 @@ func TestBlockSetOnASecondaryNode(t *testing.T) {
 	p.rpi.Then("blocked/export", func(technitiumtest.Request) {
 		if reads.Add(1) == 3 {
 			p.rpi.AnswerText("blocked/export", "ads.example.net\nlate.example.net\n")
-			p.rpi.AnswerWhen("dnsClient/resolve", "domain", "late.example.net", answerOf("source=blocked-zone; domain=late.example.net", ""))
+			p.rpi.AnswerWhen("dnsClient/resolve", "domain", "late.example.net", resolvedJSON("source=blocked-zone; domain=late.example.net", ""))
 		}
 	})
 	reads.Store(-1)

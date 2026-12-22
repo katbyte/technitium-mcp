@@ -1,0 +1,2146 @@
+{
+  "Name": "Administration",
+  "Tag": "Administration",
+  "Operations": [
+    {
+      "Name": "AdministrationCreateAPIToken",
+      "OperationId": "AdministrationCreateAPIToken",
+      "Method": "POST",
+      "Path": "/api/admin/sessions/createToken",
+      "Description": "Create API Token",
+      "Options": [
+        {
+          "Name": "tokenName",
+          "Field": "TokenName",
+          "In": "Form",
+          "Description": "The name of the created token to identify its session.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "The username for the user account for which to generate the API token.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "AdministrationCreateAPITokenAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "CreateGroup",
+      "OperationId": "CreateGroup",
+      "Method": "POST",
+      "Path": "/api/admin/groups/create",
+      "Description": "Create Group",
+      "Options": [
+        {
+          "Name": "description",
+          "Field": "Description",
+          "In": "Form",
+          "Description": "The description text for the group.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "group",
+          "Field": "Group",
+          "In": "Form",
+          "Description": "The name of the group to create.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GroupDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "CreateSSOUser",
+      "OperationId": "CreateSSOUser",
+      "Method": "POST",
+      "Path": "/api/admin/sso/users/create",
+      "Description": "Create SSO User",
+      "Options": [
+        {
+          "Name": "displayName",
+          "Field": "DisplayName",
+          "In": "Form",
+          "Description": "The SSO user account's display name.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "memberOfGroups",
+          "Field": "MemberOfGroups",
+          "In": "Form",
+          "Description": "A list of comma separated group names that the SSO user must be set as a member.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "ssoIdentifier",
+          "Field": "SsoIdentifier",
+          "In": "Form",
+          "Description": "The SSO identifier received from the SSO provider.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "The SSO user account's username.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "CreateUser",
+      "OperationId": "CreateUser",
+      "Method": "POST",
+      "Path": "/api/admin/users/create",
+      "Description": "Create User",
+      "Options": [
+        {
+          "Name": "displayName",
+          "Field": "DisplayName",
+          "In": "Form",
+          "Description": "The display name for the user account.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "pass",
+          "Field": "Pass",
+          "In": "Form",
+          "Description": "A password for the user account.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "A unique username for the user account.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteCluster",
+      "OperationId": "DeleteCluster",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/primary/delete",
+      "Description": "Delete Cluster",
+      "Options": [
+        {
+          "Name": "forceDelete",
+          "Field": "ForceDelete",
+          "In": "Form",
+          "Description": "Set to `true` to cause this Primary node to delete the Cluster for itself even when other Secondary nodes still exist, orphaning them. Default value is `false` when the parameter is missing.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteGroup",
+      "OperationId": "DeleteGroup",
+      "Method": "POST",
+      "Path": "/api/admin/groups/delete",
+      "Description": "Delete Group",
+      "Options": [
+        {
+          "Name": "group",
+          "Field": "Group",
+          "In": "Form",
+          "Description": "The name of the group to delete.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteSecondaryNode",
+      "OperationId": "DeleteSecondaryNode",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/primary/deleteSecondary",
+      "Description": "Delete Secondary Node",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "secondaryNodeId",
+          "Field": "SecondaryNodeId",
+          "In": "Form",
+          "Description": "The Secondary node ID which must be deleted from the Cluster immediately.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteSession",
+      "OperationId": "DeleteSession",
+      "Method": "POST",
+      "Path": "/api/admin/sessions/delete",
+      "Description": "Delete Session",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "partialToken",
+          "Field": "PartialToken",
+          "In": "Form",
+          "Description": "The partial token of the session to delete that was returned by the list of sessions.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteUser",
+      "OperationId": "DeleteUser",
+      "Method": "POST",
+      "Path": "/api/admin/users/delete",
+      "Description": "Delete User",
+      "Options": [
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "The username for the user account to delete.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetClusterState",
+      "OperationId": "GetClusterState",
+      "Method": "GET",
+      "Path": "/api/admin/cluster/state",
+      "Description": "Get Cluster State",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "includeServerIpAddresses",
+          "Field": "IncludeServerIpAddresses",
+          "In": "Query",
+          "Description": "Set to `true` to return a list of static IP addresses configured on the server. Default value is `false` when the parameter is missing.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetGroupDetails",
+      "OperationId": "GetGroupDetails",
+      "Method": "GET",
+      "Path": "/api/admin/groups/get",
+      "Description": "Get Group Details",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "group",
+          "Field": "Group",
+          "In": "Query",
+          "Description": "The name of the group.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "includeUsers",
+          "Field": "IncludeUsers",
+          "In": "Query",
+          "Description": "Set `true` to include a list of users in response.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GroupDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetPermissionDetails",
+      "OperationId": "GetPermissionDetails",
+      "Method": "GET",
+      "Path": "/api/admin/permissions/get",
+      "Description": "Get Permission Details",
+      "Options": [
+        {
+          "Name": "section",
+          "Field": "Section",
+          "In": "Query",
+          "Description": "The name of the section as given in the list of permissions API call.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "includeUsersAndGroups",
+          "Field": "IncludeUsersAndGroups",
+          "In": "Query",
+          "Description": "Set to `true` to include a list of users and groups in the response.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "PermissionDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetSSOConfig",
+      "OperationId": "GetSSOConfig",
+      "Method": "GET",
+      "Path": "/api/admin/sso/get",
+      "Description": "Get SSO Config",
+      "Options": [
+        {
+          "Name": "includeGroups",
+          "Field": "IncludeGroups",
+          "In": "Query",
+          "Description": "Set to `true` to include a list of local groups.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "SsoConfig"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetUserDetails",
+      "OperationId": "GetUserDetails",
+      "Method": "GET",
+      "Path": "/api/admin/users/get",
+      "Description": "Get User Details",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Query",
+          "Description": "The username for the user account.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "includeGroups",
+          "Field": "IncludeGroups",
+          "In": "Query",
+          "Description": "Set `true` to include a list of groups in response.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "InitializeAndJoinCluster",
+      "OperationId": "InitializeAndJoinCluster",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/initJoin",
+      "Description": "Initialize And Join Cluster",
+      "Options": [
+        {
+          "Name": "ignoreCertificateErrors",
+          "Field": "IgnoreCertificateErrors",
+          "In": "Form",
+          "Description": "Set to `true` only when you know that the Primary node web service is using a self-signed TLS certificate and is reachable on a private network.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodeIpAddress",
+          "Field": "PrimaryNodeIpAddress",
+          "In": "Form",
+          "Description": "The IP address of the Primary node in the Cluster. When unspecified, domain name in the Primary node URL will be resolved and used.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodePassword",
+          "Field": "PrimaryNodePassword",
+          "In": "Form",
+          "Description": "The password of the administrator user specified above.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodeTotp",
+          "Field": "PrimaryNodeTotp",
+          "In": "Form",
+          "Description": "The the 6-digit code you see in your authenticator app for the administrator user specified above. Only to be used if the user has 2FA enabled.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodeUrl",
+          "Field": "PrimaryNodeUrl",
+          "In": "Form",
+          "Description": "The web service HTTPS URL of the Primary node in the Cluster.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodeUsername",
+          "Field": "PrimaryNodeUsername",
+          "In": "Form",
+          "Description": "The username of an administrator on the Primary node in the Cluster.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "secondaryNodeIpAddresses",
+          "Field": "SecondaryNodeIpAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of IP addresses of this DNS server that will be accessible by all other DNS Server nodes in the Cluster.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "InitializeCluster",
+      "OperationId": "InitializeCluster",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/init",
+      "Description": "Initialize Cluster",
+      "Options": [
+        {
+          "Name": "clusterDomain",
+          "Field": "ClusterDomain",
+          "In": "Form",
+          "Description": "The fully qualified domain name to be used to identify the new Cluster.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodeIpAddresses",
+          "Field": "PrimaryNodeIpAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of IP addresses of this DNS server that will be accessible by all other DNS Servers to be added later as Secondary nodes.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "JoinCluster",
+      "OperationId": "JoinCluster",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/primary/join",
+      "Description": "Join Cluster",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "secondaryNodeCertificate",
+          "Field": "SecondaryNodeCertificate",
+          "In": "Form",
+          "Description": "The Secondary node's TLS certificate used by the API web service.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "secondaryNodeId",
+          "Field": "SecondaryNodeId",
+          "In": "Form",
+          "Description": "The Secondary node ID that was generated randomly when the server is initializing as a Secondary node.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "secondaryNodeIpAddresses",
+          "Field": "SecondaryNodeIpAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of Secondary node IP addresses.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "secondaryNodeUrl",
+          "Field": "SecondaryNodeUrl",
+          "In": "Form",
+          "Description": "The HTTPS URL of the Secondary node's API web service.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "LeaveCluster",
+      "OperationId": "LeaveCluster",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/secondary/leave",
+      "Description": "Leave Cluster",
+      "Options": [
+        {
+          "Name": "forceLeave",
+          "Field": "ForceLeave",
+          "In": "Form",
+          "Description": "Set to `true` to make this Secondary node to leave the Cluster without informing the Primary node.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListGroups",
+      "OperationId": "ListGroups",
+      "Method": "GET",
+      "Path": "/api/admin/groups/list",
+      "Description": "List Groups",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListGroupsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListPermissions",
+      "OperationId": "ListPermissions",
+      "Method": "GET",
+      "Path": "/api/admin/permissions/list",
+      "Description": "List Permissions",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListPermissionsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListSessions",
+      "OperationId": "ListSessions",
+      "Method": "GET",
+      "Path": "/api/admin/sessions/list",
+      "Description": "List Sessions",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListSessionsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListUsers",
+      "OperationId": "ListUsers",
+      "Method": "GET",
+      "Path": "/api/admin/users/list",
+      "Description": "List Users",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListUsersAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "Notify",
+      "OperationId": "Notify",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/secondary/notify",
+      "Description": "Notify",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodeId",
+          "Field": "PrimaryNodeId",
+          "In": "Form",
+          "Description": "The calling Primary node's ID to allow identification at the Secondary node.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "primaryNodeIpAddresses",
+          "Field": "PrimaryNodeIpAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of the calling Primary node's IP addresses.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "primaryNodeUrl",
+          "Field": "PrimaryNodeUrl",
+          "In": "Form",
+          "Description": "The calling Primary node's API web service URL.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "PromoteToPrimary",
+      "OperationId": "PromoteToPrimary",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/secondary/promote",
+      "Description": "Promote To Primary",
+      "Options": [
+        {
+          "Name": "forceDeletePrimary",
+          "Field": "ForceDeletePrimary",
+          "In": "Form",
+          "Description": "Set to `true` for the current Primary node to be deleted from the Cluster without resyncing complete configuration from it and without inform it.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "RemoveSecondaryNode",
+      "OperationId": "RemoveSecondaryNode",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/primary/removeSecondary",
+      "Description": "Remove Secondary Node",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "secondaryNodeId",
+          "Field": "SecondaryNodeId",
+          "In": "Form",
+          "Description": "The Secondary node ID which needs to be asked to leave the Cluster.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ResyncCluster",
+      "OperationId": "ResyncCluster",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/secondary/resync",
+      "Description": "Resync Cluster",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetClusterOptions",
+      "OperationId": "SetClusterOptions",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/primary/setOptions",
+      "Description": "Set Cluster Options",
+      "Options": [
+        {
+          "Name": "configRefreshIntervalSeconds",
+          "Field": "ConfigRefreshIntervalSeconds",
+          "In": "Form",
+          "Description": "The interval in seconds in which the DNS server must refresh the configuration from the Primary node. The valid range is `30`-`3600` and default value is `900`.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "configRetryIntervalSeconds",
+          "Field": "ConfigRetryIntervalSeconds",
+          "In": "Form",
+          "Description": "The interval in seconds in which the DNS server must retry the configuration refresh process for the Primary node in case of a failure. The valid range is `30`-`3600` and default value is `60`.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "heartbeatRefreshIntervalSeconds",
+          "Field": "HeartbeatRefreshIntervalSeconds",
+          "In": "Form",
+          "Description": "The interval in seconds in which the DNS server must refresh the state of all nodes in the Cluster. The valid range is `10`-`300` and default value is `30`.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "heartbeatRetryIntervalSeconds",
+          "Field": "HeartbeatRetryIntervalSeconds",
+          "In": "Form",
+          "Description": "The interval in seconds in which the DNS server must retry the state refresh process for all nodes in case of a failure. The valid range is `10`-`300` and default value is `10`.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetGroupDetails",
+      "OperationId": "SetGroupDetails",
+      "Method": "POST",
+      "Path": "/api/admin/groups/set",
+      "Description": "Set Group Details",
+      "Options": [
+        {
+          "Name": "description",
+          "Field": "Description",
+          "In": "Form",
+          "Description": "A new group description.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "group",
+          "Field": "Group",
+          "In": "Form",
+          "Description": "The name of the group to update.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "members",
+          "Field": "Members",
+          "In": "Form",
+          "Description": "A comma separated list of usernames to set as the group's members.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newGroup",
+          "Field": "NewGroup",
+          "In": "Form",
+          "Description": "A new group name to rename the group.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GroupDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetPermissionDetails",
+      "OperationId": "SetPermissionDetails",
+      "Method": "POST",
+      "Path": "/api/admin/permissions/set",
+      "Description": "Set Permission Details",
+      "Options": [
+        {
+          "Name": "groupPermissions",
+          "Field": "GroupPermissions",
+          "In": "Form",
+          "Description": "A pipe `|` separated table data with each row containing the group name and boolean values for the view, modify and delete permissions. For example: group1|true|true|true|group2|true|true|false",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "section",
+          "Field": "Section",
+          "In": "Form",
+          "Description": "The name of the section as given in the list of permissions API call.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "userPermissions",
+          "Field": "UserPermissions",
+          "In": "Form",
+          "Description": "A pipe `|` separated table data with each row containing username and boolean values for the view, modify and delete permissions. For example: user1|true|true|true|user2|true|false|false",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "zone",
+          "Field": "Zone",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "PermissionDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetSSOConfig",
+      "OperationId": "SetSSOConfig",
+      "Method": "POST",
+      "Path": "/api/admin/sso/set",
+      "Description": "Set SSO Config",
+      "Options": [
+        {
+          "Name": "ssoAllowSignup",
+          "Field": "SsoAllowSignup",
+          "In": "Form",
+          "Description": "Set to `true` to allow automatically provisioning of user accounts for new users signing in via Single Sign-On (SSO). Keep this option set to `false` if you do not expect new SSO users to sign up.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "ssoAllowSignupOnlyForMappedUsers",
+          "Field": "SsoAllowSignupOnlyForMappedUsers",
+          "In": "Form",
+          "Description": "Set to `true` to allow a new user to sign up via Single Sign-On (SSO) only when the user is a member of at least one Remote Group that is mapped to a Local Group in the Group Map option below. This option allows SSO administrators to restrict SSO users to control who can sign up and get access based on their group memberships.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "ssoAuthority",
+          "Field": "SsoAuthority",
+          "In": "Form",
+          "Description": "The OpenID Connect (OIDC) Authority URL.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "ssoClientId",
+          "Field": "SsoClientId",
+          "In": "Form",
+          "Description": "The OpenID Connect (OIDC) Client ID.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "ssoClientSecret",
+          "Field": "SsoClientSecret",
+          "In": "Form",
+          "Description": "The OpenID Connect (OIDC) Client Secret.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "ssoEnabled",
+          "Field": "SsoEnabled",
+          "In": "Form",
+          "Description": "Set to `true` to allow Single Sign-On (SSO) with OpenID Connect (OIDC).",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "ssoGroupMap",
+          "Field": "SsoGroupMap",
+          "In": "Form",
+          "Description": "A pipe `|` separated table data with each row containing Remote Group name and a corresponding Local Group name. Maps Remote Groups at Single Sign-On (SSO) provider to Local Groups for both new and existing users signed up via Single Sign-On (SSO). A SSO user's group membership will be automatically synced to the mapped Local Groups each time they log in.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ssoMetadataAddress",
+          "Field": "SsoMetadataAddress",
+          "In": "Form",
+          "Description": "The OpenID Connect (OIDC) metadata discovery URL to be used instead of the default one. Configure this option only if the Single Sign-On (SSO) provider uses a different discovery URL.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "ssoScopes",
+          "Field": "SsoScopes",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "SsoConfig"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetSSOUser",
+      "OperationId": "SetSSOUser",
+      "Method": "POST",
+      "Path": "/api/admin/sso/users/set",
+      "Description": "Set SSO User",
+      "Options": [
+        {
+          "Name": "displayName",
+          "Field": "DisplayName",
+          "In": "Form",
+          "Description": "The SSO user account's display name.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "memberOfGroups",
+          "Field": "MemberOfGroups",
+          "In": "Form",
+          "Description": "A list of comma separated group names that the SSO user must be set as a member.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "newUser",
+          "Field": "NewUser",
+          "In": "Form",
+          "Description": "The new username for the SSO user account.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "The SSO user account's username.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "SetUserDetails",
+      "OperationId": "SetUserDetails",
+      "Method": "POST",
+      "Path": "/api/admin/users/set",
+      "Description": "Set User Details",
+      "Options": [
+        {
+          "Name": "disabled",
+          "Field": "Disabled",
+          "In": "Form",
+          "Description": "Set `true` to disable the user account and delete all its active sessions.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "displayName",
+          "Field": "DisplayName",
+          "In": "Form",
+          "Description": "The display name for the user account. For SSO users, the display name is managed by SSO provider and cannot be changed with this API call.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "iterations",
+          "Field": "Iterations",
+          "In": "Form",
+          "Description": "The number of iterations for PBKDF2 SHA256 password hashing. This is only used with the `newPass` option.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "memberOfGroups",
+          "Field": "MemberOfGroups",
+          "In": "Form",
+          "Description": "A list of comma separated group names that the user must be set as a member. For SSO users, the group membership is managed by SSO provider if SSO Group Map was configured and cannot be changed with this API call in that case.",
+          "Type": {
+            "Type": "String"
+          },
+          "SendEmpty": true
+        },
+        {
+          "Name": "newPass",
+          "Field": "NewPass",
+          "In": "Form",
+          "Description": "A new password to reset the user account password. For SSO users, the password is managed by SSO provider and cannot be changed with this API call.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "newUser",
+          "Field": "NewUser",
+          "In": "Form",
+          "Description": "A new username for renaming the username for the user account. For SSO users, the username is managed by SSO provider and cannot be changed with this API call.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "sessionTimeoutSeconds",
+          "Field": "SessionTimeoutSeconds",
+          "In": "Form",
+          "Description": "A session time out value in seconds for the user account.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "totpEnabled",
+          "Field": "TotpEnabled",
+          "In": "Form",
+          "Description": "Set to `false` to disable 2FA for the user account. The parameter cannot have a `true` value. For SSO users, 2FA is managed by SSO provider and cannot be enabled with this API call.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "user",
+          "Field": "User",
+          "In": "Form",
+          "Description": "The username for the user account.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "UserDetails"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "TransferConfig",
+      "OperationId": "TransferConfig",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/primary/transferConfig",
+      "Description": "Transfer Config",
+      "Options": [
+        {
+          "Name": "includeZones",
+          "Field": "IncludeZones",
+          "In": "Form",
+          "Description": "A list of comma separated domain names of the zones that should be included to transfer DNSSEC private keys.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/octet-stream",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdateNodeIPAddresses",
+      "OperationId": "UpdateNodeIPAddresses",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/updateIpAddress",
+      "Description": "Update Node IP Addresses",
+      "Options": [
+        {
+          "Name": "ipAddresses",
+          "Field": "IpAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of IP addresses to be updated for the current node.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdatePrimaryNode",
+      "OperationId": "UpdatePrimaryNode",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/secondary/updatePrimary",
+      "Description": "Update Primary Node",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "primaryNodeIpAddresses",
+          "Field": "PrimaryNodeIpAddresses",
+          "In": "Form",
+          "Description": "The IP address of the Primary node in the Cluster. When unspecified, domain name in the Primary node URL will be resolved and used.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "primaryNodeUrl",
+          "Field": "PrimaryNodeUrl",
+          "In": "Form",
+          "Description": "The web service HTTPS URL of the Primary node in the Cluster.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "UpdateSecondaryNode",
+      "OperationId": "UpdateSecondaryNode",
+      "Method": "POST",
+      "Path": "/api/admin/cluster/primary/updateSecondary",
+      "Description": "Update Secondary Node",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "secondaryNodeCertificate",
+          "Field": "SecondaryNodeCertificate",
+          "In": "Form",
+          "Description": "The web service TLS certificate encoded in Base64 URL format.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "secondaryNodeId",
+          "Field": "SecondaryNodeId",
+          "In": "Form",
+          "Description": "The Secondary node ID that identifies the node.",
+          "Required": true,
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "secondaryNodeIpAddresses",
+          "Field": "SecondaryNodeIpAddresses",
+          "In": "Form",
+          "Description": "A comma separated list of IP addresses of the Secondary node to be updated.",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "CommaSeparated": true
+        },
+        {
+          "Name": "secondaryNodeUrl",
+          "Field": "SecondaryNodeUrl",
+          "In": "Form",
+          "Description": "The HTTPS API web service URL of the Secondary node to be updated.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ClusterState"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "AdministrationCreateAPITokenAnswer",
+      "Fields": [
+        {
+          "Name": "Token",
+          "JsonName": "token",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TokenName",
+          "JsonName": "tokenName",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Username",
+          "JsonName": "username",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ClusterState",
+      "SchemaName": "ClusterState",
+      "Fields": [
+        {
+          "Name": "ClusterDomain",
+          "JsonName": "clusterDomain",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "ClusterInitialized",
+          "JsonName": "clusterInitialized",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ClusterNodes",
+          "JsonName": "clusterNodes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "ClusterStateClusterNodes"
+            }
+          }
+        },
+        {
+          "Name": "ConfigRefreshIntervalSeconds",
+          "JsonName": "configRefreshIntervalSeconds",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "ConfigRetryIntervalSeconds",
+          "JsonName": "configRetryIntervalSeconds",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "DnsServerDomain",
+          "JsonName": "dnsServerDomain",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "HeartbeatRefreshIntervalSeconds",
+          "JsonName": "heartbeatRefreshIntervalSeconds",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "HeartbeatRetryIntervalSeconds",
+          "JsonName": "heartbeatRetryIntervalSeconds",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "ServerIpAddresses",
+          "JsonName": "serverIpAddresses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ClusterStateClusterNodes",
+      "Fields": [
+        {
+          "Name": "ConfigLastSynced",
+          "JsonName": "configLastSynced",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Id",
+          "JsonName": "id",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IpAddresses",
+          "JsonName": "ipAddresses",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastSeen",
+          "JsonName": "lastSeen",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "State",
+          "JsonName": "state",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UpSince",
+          "JsonName": "upSince",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "Url",
+          "JsonName": "url",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Version",
+          "JsonName": "version",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GroupDetails",
+      "SchemaName": "GroupDetails",
+      "Fields": [
+        {
+          "Name": "Description",
+          "JsonName": "description",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Members",
+          "JsonName": "members",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Users",
+          "JsonName": "users",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ListGroupsAnswer",
+      "Fields": [
+        {
+          "Name": "Groups",
+          "JsonName": "groups",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GroupDetails"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListPermissionsAnswer",
+      "Fields": [
+        {
+          "Name": "Permissions",
+          "JsonName": "permissions",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "PermissionDetails"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListSessionsAnswer",
+      "Fields": [
+        {
+          "Name": "Sessions",
+          "JsonName": "sessions",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "UserSessionDetails"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListUsersAnswer",
+      "Fields": [
+        {
+          "Name": "Users",
+          "JsonName": "users",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "UserDetails"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "SsoConfig",
+      "SchemaName": "SsoConfig",
+      "Fields": [
+        {
+          "Name": "LocalGroups",
+          "JsonName": "localGroups",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          }
+        },
+        {
+          "Name": "SsoAllowSignup",
+          "JsonName": "ssoAllowSignup",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoAllowSignupOnlyForMappedUsers",
+          "JsonName": "ssoAllowSignupOnlyForMappedUsers",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoAuthority",
+          "JsonName": "ssoAuthority",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoClientId",
+          "JsonName": "ssoClientId",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoClientSecret",
+          "JsonName": "ssoClientSecret",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "SsoEnabled",
+          "JsonName": "ssoEnabled",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoGroupMap",
+          "JsonName": "ssoGroupMap",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "SsoConfigSsoGroupMap"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoMetadataAddress",
+          "JsonName": "ssoMetadataAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SsoScopes",
+          "JsonName": "ssoScopes",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "SsoConfigSsoGroupMap",
+      "Fields": [
+        {
+          "Name": "LocalGroup",
+          "JsonName": "localGroup",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RemoteGroup",
+          "JsonName": "remoteGroup",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    }
+  ]
+}

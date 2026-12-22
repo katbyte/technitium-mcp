@@ -93,22 +93,22 @@ type scopeMoreIn struct {
 }
 
 // routeOf reads a route written as 198.51.100.0/24 via 192.0.2.2.
-func routeOf(text string) (technitium.StaticRoute, bool) {
+func routeOf(text string) (technitium.GetDHCPScopeAnswerStaticRoutes, bool) {
 	to, via, found := strings.Cut(strings.TrimSpace(text), " via ")
 	network, err := netip.ParsePrefix(strings.TrimSpace(to))
 	router, isAddr := ipv4(via)
 	if !found || err != nil || !network.Addr().Is4() || !isAddr {
-		return technitium.StaticRoute{}, false
+		return technitium.GetDHCPScopeAnswerStaticRoutes{}, false
 	}
 
-	return technitium.StaticRoute{Destination: network.Masked().Addr().String(), SubnetMask: address(^uint32(0) << (32 - network.Bits())).String(), Router: router.String()}, true
+	return technitium.GetDHCPScopeAnswerStaticRoutes{Destination: network.Masked().Addr().String(), SubnetMask: address(^uint32(0) << (32 - network.Bits())).String(), Router: router.String()}, true
 }
 
 // apply puts what was given into the scope to set, and says whether any of
 // it is other than what the scope has; have is nil for a scope being made.
-func (in *scopeMoreIn) apply(want *technitium.NewScope, have *technitium.ScopeDetails) (differs bool, err error) {
+func (in *scopeMoreIn) apply(want *technitium.ScopeChange, have *technitium.GetDHCPScopeAnswer) (differs bool, err error) {
 	if have == nil {
-		have = &technitium.ScopeDetails{}
+		have = &technitium.GetDHCPScopeAnswer{}
 	}
 	want.OfferDelayTime, want.PingCheckTimeout, want.PingCheckRetries, want.DNSTTL = in.OfferDelayMS, in.PingTimeoutMS, in.PingRetries, in.DNSTTL
 	want.PingCheckEnabled, want.DNSOverwriteForDynamicLease, want.BlockLocallyAdministeredMACAddresses, want.IgnoreClientIdentifierOption = in.PingCheck, in.DNSOverwrite, in.BlockLocalMAC, in.IgnoreClientID
@@ -127,7 +127,7 @@ func (in *scopeMoreIn) apply(want *technitium.NewScope, have *technitium.ScopeDe
 		}
 	}
 	if in.StaticRoutes != nil {
-		want.StaticRoutes = []technitium.StaticRoute{}
+		want.StaticRoutes = []technitium.GetDHCPScopeAnswerStaticRoutes{}
 		for _, text := range given(in.StaticRoutes) {
 			route, ok := routeOf(text)
 			if !ok {
@@ -137,32 +137,32 @@ func (in *scopeMoreIn) apply(want *technitium.NewScope, have *technitium.ScopeDe
 		}
 	}
 	if in.VendorInfo != nil {
-		want.VendorInfo = []technitium.VendorInfo{}
+		want.VendorInfo = []technitium.GetDHCPScopeAnswerVendorInfo{}
 		for _, v := range *in.VendorInfo {
-			want.VendorInfo = append(want.VendorInfo, technitium.VendorInfo{Identifier: strings.TrimSpace(v.Identifier), Information: strings.TrimSpace(v.Information)})
+			want.VendorInfo = append(want.VendorInfo, technitium.GetDHCPScopeAnswerVendorInfo{Identifier: strings.TrimSpace(v.Identifier), Information: strings.TrimSpace(v.Information)})
 		}
 	}
 	if in.GenericOptions != nil {
-		want.GenericOptions = []technitium.GenericOption{}
+		want.GenericOptions = []technitium.GetDHCPScopeAnswerGenericOptions{}
 		for _, o := range *in.GenericOptions {
 			if o.Code < 1 || o.Code > 254 {
 				return false, fmt.Errorf("a DHCP option's number is 1 to 254, and %d was given. Nothing was changed", o.Code)
 			}
-			want.GenericOptions = append(want.GenericOptions, technitium.GenericOption{Code: o.Code, Value: strings.TrimSpace(o.Value)})
+			want.GenericOptions = append(want.GenericOptions, technitium.GetDHCPScopeAnswerGenericOptions{Code: o.Code, Value: strings.TrimSpace(o.Value)})
 		}
 	}
 
 	// against what the scope has
-	for given, has := range map[*int]int{in.OfferDelayMS: have.OfferDelayTime, in.PingTimeoutMS: have.PingCheckTimeout, in.PingRetries: have.PingCheckRetries, in.DNSTTL: have.DNSTTL} {
+	for given, has := range map[*int]int{in.OfferDelayMS: have.OfferDelayTime, in.PingTimeoutMS: have.PingCheckTimeout, in.PingRetries: have.PingCheckRetries, in.DNSTTL: have.DnsTtl} {
 		differs = differs || (given != nil && *given != has)
 	}
-	for given, has := range map[*bool]bool{in.PingCheck: have.PingCheckEnabled, in.DNSOverwrite: have.DNSOverwriteForDynamicLease, in.BlockLocalMAC: have.BlockLocallyAdministeredMACAddresses, in.IgnoreClientID: have.IgnoreClientIdentifierOption} {
+	for given, has := range map[*bool]bool{in.PingCheck: have.PingCheckEnabled, in.DNSOverwrite: have.DnsOverwriteForDynamicLease, in.BlockLocalMAC: have.BlockLocallyAdministeredMacAddresses, in.IgnoreClientID: have.IgnoreClientIdentifierOption} {
 		differs = differs || (given != nil && *given != has)
 	}
 	for given, has := range map[*string]string{in.BootServer: have.ServerAddress, in.BootServerName: have.ServerHostName, in.BootFile: have.BootFileName} {
 		differs = differs || (given != nil && *given != has)
 	}
-	for _, lists := range [][2][]string{{want.DomainSearchList, have.DomainSearchList}, {want.WINSServers, have.WINSServers}, {want.NTPServers, have.NTPServers}, {want.NTPServerDomainNames, have.NTPServerDomainNames}, {want.CAPWAPAddresses, have.CAPWAPAddresses}, {want.TFTPServerAddresses, have.TFTPServerAddresses}} {
+	for _, lists := range [][2][]string{{want.DomainSearchList, have.DomainSearchList}, {want.WINSServers, have.WinsServers}, {want.NTPServers, have.NtpServers}, {want.NTPServerDomainNames, have.NtpServerDomainNames}, {want.CAPWAPAddresses, have.CapwapAcIpAddresses}, {want.TFTPServerAddresses, have.TftpServerAddresses}} {
 		differs = differs || (lists[0] != nil && !slices.Equal(lists[0], lists[1]) && len(lists[0])+len(lists[1]) > 0)
 	}
 	differs = differs || (want.StaticRoutes != nil && !slices.Equal(want.StaticRoutes, have.StaticRoutes) && len(want.StaticRoutes)+len(have.StaticRoutes) > 0)
@@ -218,7 +218,7 @@ func registerDHCPScopeTools(r *registry) {
 		done := &changes{dry: in.DryRun}
 
 		// what the scope is to be: what it is, with what was given over it
-		want := technitium.NewScope{Name: name}
+		want := technitium.ScopeChange{Name: name}
 		var wasOn bool
 		exclusions := [][2]string{}
 		if existing != nil {
@@ -296,7 +296,7 @@ func registerDHCPScopeTools(r *registry) {
 			want.DomainName = cleanName(*in.Domain)
 		}
 		want.DNSUpdates, want.UseThisDNSServer, want.AllowOnlyReservedLeases = in.DNSUpdates, in.UseThisDNSServer, in.OnlyReserved
-		var has *technitium.ScopeDetails
+		var has *technitium.GetDHCPScopeAnswer
 		if existing != nil {
 			has = existing.details
 		}
@@ -321,12 +321,9 @@ func registerDHCPScopeTools(r *registry) {
 		if in.Enabled != nil {
 			on = *in.Enabled
 		}
-		planned := &dhcpScope{listed: technitium.Scope{Name: name, StartingAddress: want.StartingAddress, EndingAddress: want.EndingAddress, SubnetMask: want.SubnetMask}, details: &technitium.ScopeDetails{}}
+		planned := &dhcpScope{listed: technitium.ListDHCPScopesAnswerScopes{Name: name, StartingAddress: want.StartingAddress, EndingAddress: want.EndingAddress, SubnetMask: want.SubnetMask}, details: &technitium.GetDHCPScopeAnswer{}}
 		for _, e := range exclusions {
-			planned.details.Exclusions = append(planned.details.Exclusions, struct {
-				StartingAddress string `json:"startingAddress"`
-				EndingAddress   string `json:"endingAddress"`
-			}{e[0], e[1]})
+			planned.details.Exclusions = append(planned.details.Exclusions, technitium.GetDHCPScopeAnswerExclusions{StartingAddress: e[0], EndingAddress: e[1]})
 		}
 		for i := range held.scopes {
 			other := &held.scopes[i]
@@ -361,8 +358,8 @@ func registerDHCPScopeTools(r *registry) {
 			for _, e := range d.Exclusions {
 				had = append(had, [2]string{e.StartingAddress, e.EndingAddress})
 			}
-			same := want.StartingAddress == existing.listed.StartingAddress && want.EndingAddress == existing.listed.EndingAddress && want.SubnetMask == existing.listed.SubnetMask && (in.Exclusions == nil || slices.Equal(exclusions, had)) && (in.Router == nil || want.RouterAddress == d.RouterAddress) && (in.DNSServers == nil || slices.Equal(want.DNSServers, d.DNSServers)) && (in.Domain == nil || want.DomainName == cleanName(d.DomainName))
-			same = same && (want.LeaseTime == 0 || want.LeaseTime == time.Duration(d.LeaseTimeDays*24*60+d.LeaseTimeHours*60+d.LeaseTimeMinutes)*time.Minute) && (in.DNSUpdates == nil || *in.DNSUpdates == d.DNSUpdates) && (in.UseThisDNSServer == nil || *in.UseThisDNSServer == d.UseThisDNSServer) && (in.OnlyReserved == nil || *in.OnlyReserved == d.AllowOnlyReservedLeases)
+			same := want.StartingAddress == existing.listed.StartingAddress && want.EndingAddress == existing.listed.EndingAddress && want.SubnetMask == existing.listed.SubnetMask && (in.Exclusions == nil || slices.Equal(exclusions, had)) && (in.Router == nil || want.RouterAddress == d.RouterAddress) && (in.DNSServers == nil || slices.Equal(want.DNSServers, d.DnsServers)) && (in.Domain == nil || want.DomainName == cleanName(d.DomainName))
+			same = same && (want.LeaseTime == 0 || want.LeaseTime == time.Duration(d.LeaseTimeDays*24*60+d.LeaseTimeHours*60+d.LeaseTimeMinutes)*time.Minute) && (in.DNSUpdates == nil || *in.DNSUpdates == d.DnsUpdates) && (in.UseThisDNSServer == nil || *in.UseThisDNSServer == d.UseThisDnsServer) && (in.OnlyReserved == nil || *in.OnlyReserved == d.AllowOnlyReservedLeases)
 			if !same || more {
 				done.did("set the scope %s on %s as asked: it leases %s-%s in %s", name, srv.Name, first, last, network)
 			}
@@ -376,7 +373,11 @@ func registerDHCPScopeTools(r *registry) {
 			want.Exclusions = exclusions
 		}
 		if set && !in.DryRun {
-			if err := srv.Client.SetScope(ctx, &want); err != nil {
+			var options technitium.SetDHCPScopeOptions
+			if options, err = want.Options(); err == nil {
+				_, err = srv.API.SetDHCPScope(ctx, options)
+			}
+			if err != nil {
 				return nil, dhcpScopeSetOut{}, fmt.Errorf("setting the scope %s: %w. Nothing was changed", name, err)
 			}
 		}
@@ -388,19 +389,19 @@ func registerDHCPScopeTools(r *registry) {
 		switch nowOn := wasOn || (existing == nil && set); {
 		case on && !nowOn:
 			if done.did("switched the scope on: it leases from now") {
-				if err := srv.Client.EnableScope(ctx, name); err != nil {
+				if _, err := srv.API.EnableDHCPScope(ctx, technitium.EnableDHCPScopeOptions{Name: name}); err != nil {
 					return nil, dhcpScopeSetOut{}, fmt.Errorf("switching the scope %s on: %w. The rest of what was asked was set", name, err)
 				}
 			}
 		case !on && nowOn && existing == nil:
 			if done.did("switched the scope off again, the server having switched it on as it made it: give enabled to have it lease") {
-				if err := srv.Client.DisableScope(ctx, name); err != nil {
+				if _, err := srv.API.DisableDHCPScope(ctx, technitium.DisableDHCPScopeOptions{Name: name}); err != nil {
 					return nil, dhcpScopeSetOut{}, fmt.Errorf("the scope %s was made and is switched on, and switching it off again failed: %w. It is leasing: switch it off, or delete it, in the server's console", name, err)
 				}
 			}
 		case !on && nowOn:
 			if done.did("switched the scope off: it leases nothing, and keeps its reservations and what it has leased") {
-				if err := srv.Client.DisableScope(ctx, name); err != nil {
+				if _, err := srv.API.DisableDHCPScope(ctx, technitium.DisableDHCPScopeOptions{Name: name}); err != nil {
 					return nil, dhcpScopeSetOut{}, fmt.Errorf("switching the scope %s off: %w. The rest of what was asked was set", name, err)
 				}
 			}

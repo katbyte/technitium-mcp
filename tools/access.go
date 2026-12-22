@@ -8,25 +8,26 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // usersOf and groupsOfAccess are lists of entries as the client sets them.
-func usersOf(entries []accessEntry) []technitium.UserAccess {
-	out := make([]technitium.UserAccess, 0, len(entries))
+func usersOf(entries []accessEntry) []technitium.PermissionDetailsUserPermissions {
+	out := make([]technitium.PermissionDetailsUserPermissions, 0, len(entries))
 	for _, e := range entries {
-		out = append(out, technitium.UserAccess{Username: e.Name, CanView: e.View, CanModify: e.Modify, CanDelete: e.Delete})
+		out = append(out, technitium.PermissionDetailsUserPermissions{Username: e.Name, CanView: e.View, CanModify: e.Modify, CanDelete: e.Delete})
 	}
 
 	return out
 }
 
-func groupsOfAccess(entries []accessEntry) []technitium.GroupAccess {
-	out := make([]technitium.GroupAccess, 0, len(entries))
+func groupsOfAccess(entries []accessEntry) []technitium.PermissionDetailsGroupPermissions {
+	out := make([]technitium.PermissionDetailsGroupPermissions, 0, len(entries))
 	for _, e := range entries {
-		out = append(out, technitium.GroupAccess{Name: e.Name, CanView: e.View, CanModify: e.Modify, CanDelete: e.Delete})
+		out = append(out, technitium.PermissionDetailsGroupPermissions{Name: e.Name, CanView: e.View, CanModify: e.Modify, CanDelete: e.Delete})
 	}
 
 	return out
@@ -45,9 +46,9 @@ type ssoRow struct {
 	Error                  string            `json:"error,omitempty"`
 }
 
-func ssoRowOf(server string, sso *technitium.SSO) ssoRow {
-	row := ssoRow{Server: server, Enabled: sso.Enabled, Authority: sso.Authority, ClientID: sso.ClientID, MetadataAddress: sso.MetadataAddress, AllowSignup: sso.AllowSignup, AllowSignupOnlyForMaps: sso.AllowSignupOnlyForMappedUsers, GroupMap: map[string]string{}}
-	for _, m := range sso.GroupMap {
+func ssoRowOf(server string, sso *technitium.SsoConfig) ssoRow {
+	row := ssoRow{Server: server, Enabled: sso.SsoEnabled, Authority: sso.SsoAuthority, ClientID: sso.SsoClientId, MetadataAddress: sso.SsoMetadataAddress, AllowSignup: sso.SsoAllowSignup, AllowSignupOnlyForMaps: sso.SsoAllowSignupOnlyForMappedUsers, GroupMap: map[string]string{}}
+	for _, m := range sso.SsoGroupMap {
 		row.GroupMap[m.RemoteGroup] = m.LocalGroup
 	}
 
@@ -84,24 +85,25 @@ func registerAccessTools(r *registry) {
 		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) ([]accessRow, error) {
 			switch {
 			case zone != "":
-				got, err := srv.Client.ZonePermissions(ctx, zone, false)
+				got, err := zoneAccess(ctx, srv, zone, false)
 				if err != nil {
 					return nil, err
 				}
 
 				return []accessRow{accessRowOf(got)}, nil
 			case section != "":
-				got, err := srv.Client.SectionPermissions(ctx, section, false)
+				got, err := sectionAccess(ctx, srv, section, false)
 				if err != nil {
 					return nil, err
 				}
 
 				return []accessRow{accessRowOf(got)}, nil
 			default:
-				all, err := srv.Client.Permissions(ctx)
+				listed, err := client.Record(srv.API.ListPermissions(ctx))
 				if err != nil {
 					return nil, err
 				}
+				all := listed.Permissions
 				rows := []accessRow{}
 				for i := range all {
 					rows = append(rows, accessRowOf(&all[i]))
@@ -170,23 +172,23 @@ func registerAccessTools(r *registry) {
 		if err != nil {
 			return nil, accessSetOut{}, err
 		}
-		var before *technitium.Access
+		var before *technitium.PermissionDetails
 		if zone != "" {
-			before, err = srv.Client.ZonePermissions(ctx, zone, true)
+			before, err = zoneAccess(ctx, srv, zone, true)
 		} else {
-			before, err = srv.Client.SectionPermissions(ctx, section, true)
+			before, err = sectionAccess(ctx, srv, section, true)
 		}
 		if err != nil {
 			return nil, accessSetOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
 		// a name the server does not know is refused before anything is set
 		for _, e := range in.Users {
-			if !slices.ContainsFunc(before.AllUsers, func(u string) bool { return strings.EqualFold(u, e.Name) }) {
+			if !slices.ContainsFunc(before.Users, func(u string) bool { return strings.EqualFold(u, e.Name) }) {
 				return nil, accessSetOut{}, fmt.Errorf("%s has no account named %s: user_list names the accounts", srv.Name, e.Name)
 			}
 		}
 		for _, e := range in.Groups {
-			if !slices.ContainsFunc(before.AllGroups, func(g string) bool { return strings.EqualFold(g, e.Name) }) {
+			if !slices.ContainsFunc(before.Groups, func(g string) bool { return strings.EqualFold(g, e.Name) }) {
 				return nil, accessSetOut{}, fmt.Errorf("%s has no group named %s: group_list names the groups", srv.Name, e.Name)
 			}
 		}
@@ -210,16 +212,22 @@ func registerAccessTools(r *registry) {
 		after := accessRow{Section: before.Section, Zone: before.SubItem, Users: users, Groups: groups}
 		if out.Changed && !in.DryRun {
 			change := technitium.AccessChange{Users: usersOf(users), Groups: groupsOfAccess(groups)}
-			var now *technitium.Access
+			var now technitium.PermissionDetails
 			if zone != "" {
-				now, err = srv.Client.SetZonePermissions(ctx, zone, change)
+				var options technitium.SetZonePermissionsOptions
+				if options, err = change.ZoneOptions(zone); err == nil {
+					now, err = client.Record(srv.API.SetZonePermissions(ctx, options))
+				}
 			} else {
-				now, err = srv.Client.SetSectionPermissions(ctx, section, change)
+				var options technitium.SetPermissionDetailsOptions
+				if options, err = change.SectionOptions(section); err == nil {
+					now, err = client.Record(srv.API.SetPermissionDetails(ctx, options))
+				}
 			}
 			if err != nil {
 				return nil, accessSetOut{}, fmt.Errorf("setting the permissions: %w", err)
 			}
-			after = accessRowOf(now)
+			after = accessRowOf(&now)
 		}
 		out.After = &after
 
@@ -237,8 +245,8 @@ func registerAccessTools(r *registry) {
 		if err != nil {
 			return nil, ssoGetOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.SSO, error) {
-			return srv.Client.SSO(ctx, false)
+		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.SsoConfig, error) {
+			return ssoOf(ctx, srv, false)
 		})
 		if _, err := failures(answers); err != nil {
 			return nil, ssoGetOut{}, err
@@ -285,14 +293,14 @@ func registerAccessTools(r *registry) {
 		if err != nil {
 			return nil, ssoSetOut{}, err
 		}
-		before, err := srv.Client.SSO(ctx, true)
+		before, err := ssoOf(ctx, srv, true)
 		if err != nil {
 			return nil, ssoSetOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
 
 		change := technitium.SSOChange{ClientSecret: in.ClientSecret}
 		done := &changes{dry: in.DryRun}
-		if in.Enabled != nil && *in.Enabled != before.Enabled {
+		if in.Enabled != nil && *in.Enabled != before.SsoEnabled {
 			change.Enabled = in.Enabled
 			if *in.Enabled {
 				done.did("switched single sign-on on, on %s", srv.Name)
@@ -305,7 +313,7 @@ func registerAccessTools(r *registry) {
 			want *string
 			now  string
 			set  **string
-		}{{"the provider's authority", in.Authority, before.Authority, &change.Authority}, {"the client id", in.ClientID, before.ClientID, &change.ClientID}, {"the provider's metadata address", in.MetadataAddress, before.MetadataAddress, &change.MetadataAddress}} {
+		}{{"the provider's authority", in.Authority, before.SsoAuthority, &change.Authority}, {"the client id", in.ClientID, before.SsoClientId, &change.ClientID}, {"the provider's metadata address", in.MetadataAddress, before.SsoMetadataAddress, &change.MetadataAddress}} {
 			if text.want != nil && strings.TrimSpace(*text.want) != text.now {
 				trimmed := strings.TrimSpace(*text.want)
 				*text.set = &trimmed
@@ -315,31 +323,31 @@ func registerAccessTools(r *registry) {
 		if in.ClientSecret != "" {
 			done.did("set the client's secret")
 		}
-		if in.AllowSignup != nil && *in.AllowSignup != before.AllowSignup {
+		if in.AllowSignup != nil && *in.AllowSignup != before.SsoAllowSignup {
 			change.AllowSignup = in.AllowSignup
 			done.did("set whether a first sign-in makes an account to %v", *in.AllowSignup)
 		}
-		if in.AllowSignupOnlyForMaps != nil && *in.AllowSignupOnlyForMaps != before.AllowSignupOnlyForMappedUsers {
+		if in.AllowSignupOnlyForMaps != nil && *in.AllowSignupOnlyForMaps != before.SsoAllowSignupOnlyForMappedUsers {
 			change.AllowSignupOnlyForMappedUsers = in.AllowSignupOnlyForMaps
 			done.did("set whether only those in a mapped group may sign up to %v", *in.AllowSignupOnlyForMaps)
 		}
 		if in.GroupMap != nil {
 			was := ssoRowOf(srv.Name, before).GroupMap
 			if !maps.Equal(was, *in.GroupMap) {
-				mapping := []technitium.GroupMapping{}
+				mapping := []technitium.SsoConfigSsoGroupMap{}
 				for remote, local := range *in.GroupMap {
 					if !slices.ContainsFunc(before.LocalGroups, func(g string) bool { return strings.EqualFold(g, local) }) {
 						return nil, ssoSetOut{}, fmt.Errorf("%s has no group named %s to map %s to: group_list names the groups", srv.Name, local, remote)
 					}
-					mapping = append(mapping, technitium.GroupMapping{RemoteGroup: remote, LocalGroup: local})
+					mapping = append(mapping, technitium.SsoConfigSsoGroupMap{RemoteGroup: remote, LocalGroup: local})
 				}
-				slices.SortFunc(mapping, func(a, b technitium.GroupMapping) int { return strings.Compare(a.RemoteGroup, b.RemoteGroup) })
+				slices.SortFunc(mapping, func(a, b technitium.SsoConfigSsoGroupMap) int { return strings.Compare(a.RemoteGroup, b.RemoteGroup) })
 				change.GroupMap = mapping
 				done.did("set the group map to %d entries (it had %d)", len(mapping), len(was))
 			}
 		}
 		enabling := change.Enabled != nil && *change.Enabled
-		authority, clientID := before.Authority, before.ClientID
+		authority, clientID := before.SsoAuthority, before.SsoClientId
 		if change.Authority != nil {
 			authority = *change.Authority
 		}
@@ -356,7 +364,11 @@ func registerAccessTools(r *registry) {
 		}
 		if out.Changed && !in.DryRun {
 			out.Note = "the server restarts its console when the change needs it, and for that moment answers nothing"
-			if _, err := srv.Client.SetSSO(ctx, change); err != nil {
+			options, err := change.Options()
+			if err == nil {
+				_, err = srv.API.SetSSOConfig(ctx, options)
+			}
+			if err != nil {
 				return nil, ssoSetOut{}, fmt.Errorf("setting single sign-on: %w", err)
 			}
 		}
@@ -386,8 +398,10 @@ func registerAccessTools(r *registry) {
 		if err != nil {
 			return nil, accountGetOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.Profile, error) {
-			return srv.Client.Profile(ctx)
+		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.UserDetails, error) {
+			profile, err := client.Record(srv.API.GetUserProfileDetails(ctx))
+
+			return &profile, err
 		})
 		if _, err := failures(answers); err != nil {
 			return nil, accountGetOut{}, err
@@ -400,7 +414,7 @@ func registerAccessTools(r *registry) {
 
 				continue
 			}
-			out.Servers = append(out.Servers, accountOn{userDetailOf(a.Server.Name, &technitium.User{Profile: *a.Value})})
+			out.Servers = append(out.Servers, accountOn{userDetailOf(a.Server.Name, a.Value)})
 		}
 
 		return nil, out, nil
@@ -453,18 +467,23 @@ func registerAccessTools(r *registry) {
 		if err != nil {
 			return nil, accountEditOut{}, err
 		}
-		session, who, err := srv.Client.Login(ctx, name, in.Password, strings.TrimSpace(in.TOTP))
+		// signed in without the tool's own token, which the server would take the sign-in to be for
+		who, err := client.Record(srv.API.Anonymous().Login(ctx, technitium.LoginOptions{User: name, Pass: in.Password, Totp: strings.TrimSpace(in.TOTP)}))
+		if err == nil && who.Token == "" {
+			err = errors.New("user/login: the server said ok and gave no session")
+		}
 		if err != nil {
 			return nil, accountEditOut{}, fmt.Errorf("signing in to %s as %s: %w", srv.Name, name, err)
 		}
+		session := srv.API.WithToken(who.Token)
 		// the session is ended whatever happens, and under a context that
 		// outlives a call that was cut short
-		defer func() { _ = session.Logout(context.WithoutCancel(ctx)) }()
+		defer func() { _, _ = session.Logout(context.WithoutCancel(ctx)) }()
 
 		out := accountEditOut{Server: srv.Name, Username: who.Username, Changes: []string{}}
 		said := func(format string, args ...any) { out.Changes = append(out.Changes, fmt.Sprintf(format, args...)) }
 		if in.DisplayName != "" || in.SessionTimeout != 0 {
-			if _, err := session.SetProfile(ctx, technitium.ProfileChange{DisplayName: in.DisplayName, SessionTimeoutSeconds: in.SessionTimeout}); err != nil {
+			if _, err := session.SetUserProfileDetails(ctx, technitium.SetUserProfileDetailsOptions{DisplayName: ifSet(in.DisplayName), SessionTimeoutSeconds: ifSet(in.SessionTimeout)}); err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("changing the profile: %w", err)
 			}
 			if in.DisplayName != "" {
@@ -476,7 +495,7 @@ func registerAccessTools(r *registry) {
 		}
 		switch twoFactor {
 		case "begin":
-			setup, setupErr := session.InitTwoFactor(ctx)
+			setup, setupErr := client.Record(session.Initialize2FA(ctx))
 			if setupErr != nil {
 				return nil, accountEditOut{}, fmt.Errorf("beginning a second factor: %w", setupErr)
 			}
@@ -485,19 +504,19 @@ func registerAccessTools(r *registry) {
 			out.Note = "the second factor is not on yet: give the secret to an authenticator app, then call again with two_factor enable and the code the app shows"
 			said("had the server make a second factor's secret for %s", who.Username)
 		case "enable":
-			if err := session.EnableTwoFactor(ctx, strings.TrimSpace(in.TwoFactorCode)); err != nil {
+			if _, err := session.Enable2FA(ctx, technitium.Enable2FAOptions{Totp: strings.TrimSpace(in.TwoFactorCode)}); err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("switching the second factor on: %w", err)
 			}
 			said("switched the second factor of %s on: signing in takes a code from now on", who.Username)
 		case "disable":
-			if err := session.DisableTwoFactor(ctx); err != nil {
+			if _, err := session.Disable2FA(ctx); err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("taking the second factor off: %w", err)
 			}
 			said("took the second factor off %s", who.Username)
 		default:
 		}
 		if in.EndSession != "" {
-			if err := session.EndSession(ctx, strings.TrimSpace(in.EndSession)); err != nil {
+			if _, err := session.DeleteUserSession(ctx, technitium.DeleteUserSessionOptions{PartialToken: strings.TrimSpace(in.EndSession)}); err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("ending the session: %w", err)
 			}
 			said("ended the session %s of %s", strings.TrimSpace(in.EndSession), who.Username)
@@ -506,12 +525,20 @@ func registerAccessTools(r *registry) {
 		case in.CreateToken != "" && in.SingleUseToken:
 			return nil, accountEditOut{}, errors.New("create_token and single_use_token each answer with a token: ask for one of them at a time")
 		case in.CreateToken != "":
-			if out.Token, err = session.CreateToken(ctx, strings.TrimSpace(in.CreateToken)); err != nil {
+			made, err := client.Record(session.UserCreateAPIToken(ctx, technitium.UserCreateAPITokenOptions{TokenName: strings.TrimSpace(in.CreateToken)}))
+			if out.Token = made.Token; err == nil && out.Token == "" {
+				err = errors.New("user/createToken: the server said ok and gave no token")
+			}
+			if err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("making the token: %w", err)
 			}
 			said("made the API token %q for %s", strings.TrimSpace(in.CreateToken), who.Username)
 		case in.SingleUseToken:
-			if out.Token, err = session.SingleUseToken(ctx); err != nil {
+			made, err := client.Record(session.CreateSingleUseAPIToken(ctx))
+			if out.Token = made.Token; err == nil && out.Token == "" {
+				err = errors.New("user/createSingleUseToken: the server said ok and gave no token")
+			}
+			if err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("making the token: %w", err)
 			}
 			said("made a token for %s that works for one call", who.Username)
@@ -520,13 +547,13 @@ func registerAccessTools(r *registry) {
 		// the password last: it is the one thing that changes what the rest
 		// was signed in with
 		if in.NewPassword != "" {
-			if err := session.ChangePassword(ctx, in.Password, in.NewPassword, strings.TrimSpace(in.TOTP), 0); err != nil {
+			if _, err := session.ChangePassword(ctx, technitium.ChangePasswordOptions{Pass: in.Password, NewPass: in.NewPassword, Totp: strings.TrimSpace(in.TOTP)}); err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("changing the password: %w", err)
 			}
 			said("changed the password of %s", who.Username)
 		}
-		if profile, profileErr := session.Profile(ctx); profileErr == nil {
-			detail := userDetailOf(srv.Name, &technitium.User{Profile: *profile})
+		if profile, profileErr := client.Record(session.GetUserProfileDetails(ctx)); profileErr == nil {
+			detail := userDetailOf(srv.Name, &profile)
 			out.After = &detail
 		}
 
@@ -536,10 +563,40 @@ func registerAccessTools(r *registry) {
 
 // readSSOAgain reads single sign-on once the server answers again: a change
 // to it can have the server restart its console.
-func readSSOAgain(ctx context.Context, srv *servers.Server) (*technitium.SSO, error) {
+func readSSOAgain(ctx context.Context, srv *servers.Server) (*technitium.SsoConfig, error) {
 	if _, err := settledCluster(ctx, srv); err != nil {
 		return nil, err
 	}
 
-	return srv.Client.SSO(ctx, false)
+	return ssoOf(ctx, srv, false)
+}
+
+// ssoOf reads how a server is set up for single sign-on, with withGroups the groups here a provider's groups may map to.
+func ssoOf(ctx context.Context, srv *servers.Server, withGroups bool) (*technitium.SsoConfig, error) {
+	sso, err := client.Record(srv.API.GetSSOConfig(ctx, technitium.GetSSOConfigOptions{IncludeGroups: ifSet(withGroups)}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &sso, nil
+}
+
+// sectionAccess reads who may do what in a section of a server, with withNames every account and group there is to give a permission to.
+func sectionAccess(ctx context.Context, srv *servers.Server, section string, withNames bool) (*technitium.PermissionDetails, error) {
+	got, err := client.Record(srv.API.GetPermissionDetails(ctx, technitium.GetPermissionDetailsOptions{Section: section, IncludeUsersAndGroups: ifSet(withNames)}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &got, nil
+}
+
+// zoneAccess reads who may do what with one zone, as sectionAccess does a section.
+func zoneAccess(ctx context.Context, srv *servers.Server, zone string, withNames bool) (*technitium.PermissionDetails, error) {
+	got, err := client.Record(srv.API.GetZonePermissions(ctx, technitium.GetZonePermissionsOptions{Zone: zone, IncludeUsersAndGroups: ifSet(withNames)}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &got, nil
 }

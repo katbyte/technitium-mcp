@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/test/env"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
@@ -107,6 +108,16 @@ func (w *World) Names() []string { return w.Set.Names() }
 // .scripts/testenv.sh started, which signing in to one takes.
 func (*World) Password() string { return environment.Get("TEST_PASSWORD") }
 
+// URL is the address one of the servers is configured at, by name.
+func (w *World) URL(name string) string {
+	srv, err := w.Set.One(name)
+	if err != nil {
+		return ""
+	}
+
+	return srv.URL
+}
+
 // Client is the client for one of the servers by name.
 func (w *World) Client(name string) (*technitium.Client, error) {
 	srv, err := w.Set.One(name)
@@ -114,7 +125,7 @@ func (w *World) Client(name string) (*technitium.Client, error) {
 		return nil, err
 	}
 
-	return srv.Client, nil
+	return srv.API, nil
 }
 
 // Domain is the domain name a server calls itself: the name the script gave
@@ -301,12 +312,12 @@ func Open(ctx context.Context) (*World, error) {
 // answer the pair's tests expect wrong.
 func (w *World) checkApart(ctx context.Context) error {
 	for _, srv := range w.Set.Every() {
-		state, err := srv.Client.ClusterState(ctx)
+		state, err := stateOf(ctx, srv.API)
 		if err != nil {
 			return fmt.Errorf("%s: %w", srv.Name, err)
 		}
-		if state.Initialized {
-			return fmt.Errorf("%s is a node of the cluster %s, and the pair topology is two servers on their own: the cluster stage runs last, so start fresh servers (.scripts/testenv.sh up)", srv.Name, state.Domain)
+		if state.ClusterInitialized {
+			return fmt.Errorf("%s is a node of the cluster %s, and the pair topology is two servers on their own: the cluster stage runs last, so start fresh servers (.scripts/testenv.sh up)", srv.Name, state.ClusterDomain)
 		}
 	}
 
@@ -327,18 +338,18 @@ func formCluster(ctx context.Context, set *servers.Set) (*servers.Set, error) {
 	if err != nil {
 		return nil, err
 	}
-	first, second := clustered.Every()[0].Client, clustered.Every()[1].Client
+	first, second := clustered.Every()[0].API, clustered.Every()[1].API
 
 	// a server restarts its console to serve HTTPS as it is made a node, and
 	// can cut the very connection its answer was coming on: after a call
 	// that failed, what it did is asked of the server again
-	primary, err := first.ClusterState(ctx)
+	primary, err := stateOf(ctx, first)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", NS1, err)
 	}
-	if !primary.Initialized {
-		if _, initErr := first.InitCluster(ctx, ClusterDomain, []string{addresses[NS1]}); initErr != nil {
-			if now, took := settled(ctx, first); !took || !now.Initialized {
+	if !primary.ClusterInitialized {
+		if _, initErr := first.InitializeCluster(ctx, technitium.InitializeClusterOptions{ClusterDomain: ClusterDomain, PrimaryNodeIpAddresses: []string{addresses[NS1]}}); initErr != nil {
+			if now, took := settled(ctx, first); !took || !now.ClusterInitialized {
 				return nil, fmt.Errorf("%s: %w", NS1, initErr)
 			}
 		}
@@ -349,12 +360,12 @@ func formCluster(ctx context.Context, set *servers.Set) (*servers.Set, error) {
 		}
 		primary = now
 	}
-	if primary.Domain != ClusterDomain || primary.Primary() == nil || primary.Self() == nil || primary.Self().Type != technitium.NodePrimary {
-		return nil, fmt.Errorf("%s is in the cluster %q and is not its primary node: the suites make their own cluster, %s, on fresh servers", NS1, primary.Domain, ClusterDomain)
+	if primary.ClusterDomain != ClusterDomain || primary.Primary() == nil || primary.Self() == nil || primary.Self().Type != technitium.NodePrimary {
+		return nil, fmt.Errorf("%s is in the cluster %q and is not its primary node: the suites make their own cluster, %s, on fresh servers", NS1, primary.ClusterDomain, ClusterDomain)
 	}
 
 	// the second server takes the first's token only once it has joined
-	if now, answered := settled(ctx, second); answered && now.Initialized {
+	if now, answered := settled(ctx, second); answered && now.ClusterInitialized {
 		return clustered, awaitClusterZones(ctx, second)
 	}
 
@@ -362,7 +373,7 @@ func formCluster(ctx context.Context, set *servers.Set) (*servers.Set, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := joinNode(ctx, joining.Client, second, NS2, technitium.ClusterJoin{Addresses: []string{addresses[NS2]}, PrimaryURL: primary.Primary().URL, PrimaryAddress: addresses[NS1], IgnoreCertificateErrors: true, Username: "admin", Password: password}); err != nil {
+	if err := joinNode(ctx, joining.API, second, NS2, technitium.ClusterJoin{Addresses: []string{addresses[NS2]}, PrimaryURL: primary.Primary().Url, PrimaryAddress: addresses[NS1], IgnoreCertificateErrors: true, Username: "admin", Password: password}); err != nil {
 		return nil, err
 	}
 
@@ -373,13 +384,17 @@ func formCluster(ctx context.Context, set *servers.Set) (*servers.Set, error) {
 // client that works on it now, and looked at afterwards as the one that
 // works on it once it is in, which is the cluster's own.
 func joinNode(ctx context.Context, joining, joined *technitium.Client, name string, join technitium.ClusterJoin) error {
+	options, err := join.Options()
+	if err != nil {
+		return err
+	}
 	deadline := time.Now().Add(joinPatience)
 	for {
-		_, joinErr := joining.JoinCluster(ctx, join)
+		_, joinErr := joining.InitializeAndJoinCluster(ctx, options)
 		if joinErr == nil {
 			break
 		}
-		if now, answered := settled(ctx, joined); answered && now.Initialized {
+		if now, answered := settled(ctx, joined); answered && now.ClusterInitialized {
 			break
 		}
 		// two failures pass by themselves: the primary refuses the
@@ -387,7 +402,7 @@ func joinNode(ctx context.Context, joining, joined *technitium.Client, name stri
 		// an answer; and the joining server turns its own HTTPS on before it
 		// joins, cutting the connection it was asked on, so the first ask of
 		// a fresh server gets no answer at all
-		_, answered := errors.AsType[*technitium.APIError](joinErr)
+		_, answered := errors.AsType[*client.OutcomeError](joinErr)
 		if (answered && !strings.Contains(joinErr.Error(), "Connection refused")) || time.Now().After(deadline) {
 			return fmt.Errorf("%s joining: %w", name, joinErr)
 		}
@@ -402,7 +417,7 @@ func joinNode(ctx context.Context, joining, joined *technitium.Client, name stri
 	if _, answered := settled(ctx, joined); !answered {
 		return fmt.Errorf("%s joined the cluster and did not answer again with the primary's token", name)
 	}
-	if _, err := joined.Session(ctx); err != nil {
+	if _, err := joined.GetSessionInfo(ctx); err != nil {
 		return fmt.Errorf("%s has joined, and the primary's token is not taken there: %w", name, err)
 	}
 
@@ -432,7 +447,7 @@ func (w *World) Join(ctx context.Context, joiner, primary string) error {
 	if !answered || state.Primary() == nil {
 		return fmt.Errorf("%s is not the primary of a cluster to join: %+v", primary, state)
 	}
-	if err := joinNode(ctx, joining, joining, joiner, technitium.ClusterJoin{Addresses: []string{w.Address(joiner)}, PrimaryURL: state.Primary().URL, PrimaryAddress: w.Address(primary), IgnoreCertificateErrors: true, Username: "admin", Password: w.Password()}); err != nil {
+	if err := joinNode(ctx, joining, joining, joiner, technitium.ClusterJoin{Addresses: []string{w.Address(joiner)}, PrimaryURL: state.Primary().Url, PrimaryAddress: w.Address(primary), IgnoreCertificateErrors: true, Username: "admin", Password: w.Password()}); err != nil {
 		return err
 	}
 
@@ -442,7 +457,7 @@ func (w *World) Join(ctx context.Context, joiner, primary string) error {
 // Settled asks a server how it stands in a cluster, waiting out a console
 // that is restarting, as one does when it joins or leaves. It reports false
 // when the server never answers.
-func (w *World) Settled(ctx context.Context, name string) (*technitium.Cluster, bool) {
+func (w *World) Settled(ctx context.Context, name string) (*technitium.ClusterState, bool) {
 	c, err := w.Client(name)
 	if err != nil {
 		return nil, false
@@ -459,11 +474,11 @@ func awaitClusterZones(ctx context.Context, second *technitium.Client) error {
 	var last string
 	deadline := time.Now().Add(joinPatience)
 	for {
-		zones, err := second.Zones(ctx, technitium.ZoneFilter{})
+		listed, err := client.Record(second.ListZones(ctx))
 		live := 0
-		for i := range zones {
-			z := &zones[i]
-			if (z.Name == ClusterCatalog || z.Name == ClusterDomain) && !z.IsExpired && !z.SyncFailed && z.SOASerial > 0 {
+		for i := range listed.Zones {
+			z := &listed.Zones[i]
+			if (z.Name == ClusterCatalog || z.Name == ClusterDomain) && !z.IsExpired && !z.SyncFailed && z.SoaSerial > 0 {
 				live++
 			}
 		}
@@ -482,14 +497,24 @@ func awaitClusterZones(ctx context.Context, second *technitium.Client) error {
 	}
 }
 
+// stateOf asks a server how it stands in a cluster, with the addresses of its nodes.
+func stateOf(ctx context.Context, c *technitium.Client) (*technitium.ClusterState, error) {
+	state, err := client.Record(c.GetClusterState(ctx, technitium.GetClusterStateOptions{IncludeServerIpAddresses: new(true)}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &state, nil
+}
+
 // settled asks a server how it stands in a cluster, with the primary's
 // token, waiting out a console that is restarting. It reports false when the
 // server answers that it does not know the token - a second server that has
 // not joined - or never answers.
-func settled(ctx context.Context, c *technitium.Client) (*technitium.Cluster, bool) {
+func settled(ctx context.Context, c *technitium.Client) (*technitium.ClusterState, bool) {
 	deadline := time.Now().Add(settlePatience)
 	for {
-		state, err := c.ClusterState(ctx)
+		state, err := stateOf(ctx, c)
 		if err == nil {
 			return state, true
 		}

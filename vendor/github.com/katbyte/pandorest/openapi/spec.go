@@ -104,6 +104,8 @@ type Parameter struct {
 	Schema      *Schema `json:"schema"`
 	// RestOfPath marks a path parameter that takes the rest of the path, slashes and all, which OpenAPI has no word for.
 	RestOfPath bool `json:"x-rest-of-path"`
+	// SendEmpty marks a text parameter whose empty value means something to the server, such as clearing a setting, so it can be sent.
+	SendEmpty bool `json:"x-send-empty"`
 	// Added is set for a parameter a workaround added, which no document
 	// can say of its own: the importer keeps an added header named Accept,
 	// where it ignores a document's as OpenAPI says to.
@@ -222,6 +224,8 @@ type Schema struct {
 	GoType *GoType `json:"x-go-type,omitempty"`
 	// Learned marks a record typed from what a real server was seen to answer, where the document does not say.
 	Learned bool `json:"x-learned,omitempty"`
+	// SendEmpty marks a text field of a form body whose empty value means something to the server, as a parameter's does.
+	SendEmpty bool `json:"x-send-empty,omitempty"`
 	// Discriminator says, for a choice of records (oneOf, anyOf), which field the records name themselves by and which value
 	// of it names each member schema.
 	Discriminator *Discriminator `json:"discriminator,omitempty"`

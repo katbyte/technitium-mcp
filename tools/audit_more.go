@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
@@ -55,13 +56,13 @@ func askForwarders(ctx context.Context, srv *servers.Server, forwarders []string
 	for i, address := range forwarders {
 		wg.Go(func() {
 			asked[i] = forwarderAsked{address: address}
-			res, err := srv.Client.Resolve(ctx, technitium.ResolveQuery{Via: address, Name: ".", Type: "NS", Protocol: protocol})
+			res, err := resolve(ctx, srv, technitium.ResolveQuery{Via: address, Name: ".", Type: "NS", Protocol: protocol})
 			if err != nil {
 				asked[i].failed = err.Error()
 
 				return
 			}
-			asked[i].result, asked[i].took = res.RCode, roundTrip(res.Metadata.RoundTripTime)
+			asked[i].result, asked[i].took = res.RCODE, roundTrip(res.Meta().RoundTripTime)
 		})
 	}
 	wg.Wait()
@@ -84,10 +85,10 @@ func roundTrip(text string) time.Duration {
 // moreRead is what one server says of its cluster, its accounts, its signed
 // zones, its queries and its apps, each read only for the audits that ask.
 type moreRead struct {
-	cluster *technitium.Cluster
+	cluster *technitium.ClusterState
 
-	users  []technitium.User
-	access []technitium.Access
+	users  []technitium.UserDetails
+	access []technitium.PermissionDetails
 
 	// signing is how each signed zone the server is the primary of is
 	// signed, by the zone's name
@@ -96,7 +97,7 @@ type moreRead struct {
 	// stats is the last day's, notFound the names asked for in that time
 	// that do not exist with how often each was, hasLog whether an app keeps
 	// a log of queries, and unhealthy why the server's check of itself failed
-	stats     *technitium.Stats
+	stats     *technitium.GetStatsAnswer
 	notFound  map[string]int
 	hasLog    bool
 	unhealthy string
@@ -104,7 +105,7 @@ type moreRead struct {
 	forwarders []forwarderAsked
 
 	apps    []technitium.App
-	store   []technitium.StoreApp
+	store   []technitium.ListStoreAppsAnswerStoreApps
 	configs map[string]string
 
 	// unread is what the server would not give, which is said beside the
@@ -129,7 +130,7 @@ func (a *audited) readMore(ctx context.Context, picked []*servers.Server, need n
 			return err == nil
 		}
 		if need.cluster {
-			if out.cluster, err = srv.Client.ClusterState(ctx); err != nil {
+			if out.cluster, err = clusterState(ctx, srv); err != nil {
 				return moreRead{}, err
 			}
 		}
@@ -172,31 +173,33 @@ func (a *audited) readMore(ctx context.Context, picked []*servers.Server, need n
 // readAccess reads a server's accounts, each whole, and who may do what in
 // each of its sections.
 func (m *moreRead) readAccess(ctx context.Context, srv *servers.Server, gave func(string, error) bool) {
-	listed, err := srv.Client.Users(ctx)
+	listed, err := accountsOf(ctx, srv)
 	if !gave("its accounts", err) {
 		return
 	}
 	for _, u := range listed {
-		if whole, err := srv.Client.User(ctx, u.Username, false); gave("the account "+u.Username, err) {
-			m.users = append(m.users, *whole)
+		if whole, err := client.Record(srv.API.GetUserDetails(ctx, technitium.GetUserDetailsOptions{User: u.Username})); gave("the account "+u.Username, err) {
+			m.users = append(m.users, whole)
 		}
 	}
-	m.access, err = srv.Client.Permissions(ctx)
-	gave("who may do what", err)
+	access, err := client.Record(srv.API.ListPermissions(ctx))
+	if gave("who may do what", err) {
+		m.access = access.Permissions
+	}
 }
 
 // readQueries reads what a server was asked over the last day and how it
 // answered: its statistics, the names asked for that do not exist, and
 // whether it can resolve at all.
 func (m *moreRead) readQueries(ctx context.Context, srv *servers.Server, gave func(string, error) bool) {
-	if err := srv.Client.HealthCheck(ctx, "", ""); err != nil {
+	if err := healthCheck(ctx, srv, ""); err != nil {
 		m.unhealthy = err.Error()
 	}
-	if settings, settingsErr := srv.Client.Settings(ctx); gave("its forwarders", settingsErr) {
+	if settings, settingsErr := settingsOf(ctx, srv); gave("its forwarders", settingsErr) {
 		m.forwarders = askForwarders(ctx, srv, settings.Forwarders, settings.ForwarderProtocol)
 	}
 	var err error
-	if m.stats, err = srv.Client.Stats(ctx, technitium.StatsWindow{Type: "LastDay"}); !gave("its statistics", err) {
+	if m.stats, err = statsOf(ctx, srv, technitium.StatsWindow{Type: technitium.StatsLastDay}); !gave("its statistics", err) {
 		m.stats = nil
 	}
 	q, _, err := logOf(ctx, srv)
@@ -206,12 +209,12 @@ func (m *moreRead) readQueries(ctx context.Context, srv *servers.Server, gave fu
 	}
 	m.hasLog, m.notFound = true, map[string]int{}
 	q.RCode, q.Start, q.PerPage = "NxDomain", time.Now().Add(-notFoundWindow), notFoundEntries
-	page, err := srv.Client.QueryLog(ctx, q)
+	page, err := queryLog(ctx, srv, q)
 	if !gave("its log of queries", err) {
 		return
 	}
 	for _, entry := range page.Entries {
-		m.notFound[cleanName(entry.Name)]++
+		m.notFound[cleanName(entry.Qname)]++
 	}
 }
 
@@ -220,16 +223,16 @@ func (m *moreRead) readQueries(ctx context.Context, srv *servers.Server, gave fu
 // said to be behind it.
 func (m *moreRead) readApps(ctx context.Context, srv *servers.Server, gave func(string, error) bool) {
 	var err error
-	if m.apps, err = srv.Client.Apps(ctx); !gave("its apps", err) {
+	if m.apps, err = appsOf(ctx, srv); !gave("its apps", err) {
 		return
 	}
 	m.configs = map[string]string{}
 	for _, app := range m.apps {
-		if config, err := srv.Client.AppConfig(ctx, app.Name); gave("the configuration of the app "+app.Name, err) {
+		if config, err := appConfig(ctx, srv, app.Name); gave("the configuration of the app "+app.Name, err) {
 			m.configs[app.Name] = strings.TrimSpace(config)
 		}
 	}
-	if store, err := srv.Client.StoreApps(ctx); err == nil {
+	if store, err := storeApps(ctx, srv); err == nil {
 		m.store = store
 	}
 }
@@ -262,13 +265,13 @@ func auditCluster(a *audited) []finding {
 		if m == nil || m.cluster == nil {
 			continue
 		}
-		selves[cleanName(m.cluster.ServerDomain)] = v.server
-		if !m.cluster.Initialized {
+		selves[cleanName(m.cluster.DnsServerDomain)] = v.server
+		if !m.cluster.ClusterInitialized {
 			outside = append(outside, v.server)
 
 			continue
 		}
-		domains[cleanName(m.cluster.Domain)] = append(domains[cleanName(m.cluster.Domain)], v.server)
+		domains[cleanName(m.cluster.ClusterDomain)] = append(domains[cleanName(m.cluster.ClusterDomain)], v.server)
 	}
 	if len(domains) == 0 {
 		return nil
@@ -284,13 +287,13 @@ func auditCluster(a *audited) []finding {
 		for _, server := range members {
 			state := a.more[server].cluster
 			var names, versions []string
-			for _, n := range state.Nodes {
+			for _, n := range state.ClusterNodes {
 				names = append(names, cleanName(n.Name))
 				if n.Version != "" && !slices.Contains(versions, n.Version) {
 					versions = append(versions, n.Version)
 				}
 				if n.State == "Unreachable" {
-					found = append(found, finding{Problem: "node_unreachable", Name: cleanName(n.Name), Detail: fmt.Sprintf("%s cannot reach the node %s of the cluster %s, which it last heard from at %s", server, n.Name, domain, orNever(utc(n.LastSeen))), Fix: "see that the node is running and that its console answers over HTTPS at " + n.URL + " from the other nodes; a node that is gone for good is taken out with cluster_node_delete and force", Servers: []string{server}})
+					found = append(found, finding{Problem: "node_unreachable", Name: cleanName(n.Name), Detail: fmt.Sprintf("%s cannot reach the node %s of the cluster %s, which it last heard from at %s", server, n.Name, domain, orNever(utc(n.LastSeen))), Fix: "see that the node is running and that its console answers over HTTPS at " + n.Url + " from the other nodes; a node that is gone for good is taken out with cluster_node_delete and force", Servers: []string{server}})
 				}
 				if _, configured := selves[cleanName(n.Name)]; !configured {
 					found = append(found, finding{Problem: "node_not_configured", Name: cleanName(n.Name), Detail: fmt.Sprintf("the cluster %s has a node %s that is not among the servers configured here: nothing of it was read by any audit", domain, n.Name), Fix: "configure the node as a server here too, so the audits read every node of the cluster"})
@@ -302,15 +305,15 @@ func auditCluster(a *audited) []finding {
 			if len(versions) > 1 {
 				found = append(found, finding{Problem: "versions_differ", Name: domain, Detail: fmt.Sprintf("the nodes of the cluster %s run different versions of the server: %s", domain, strings.Join(versions, ", ")), Fix: "bring every node to the same version: a cluster's nodes hand each other configuration that a newer version may write and an older one not read"})
 			}
-			if len(state.Nodes) == 1 {
-				found = append(found, finding{Problem: "single_node", Name: domain, Detail: fmt.Sprintf("the cluster %s has one node, its primary %s: there is nothing for it to share anything with", domain, state.Nodes[0].Name), Fix: "have another server join it (cluster_join), or delete the cluster (cluster_delete) if none is meant to", Servers: []string{server}})
+			if len(state.ClusterNodes) == 1 {
+				found = append(found, finding{Problem: "single_node", Name: domain, Detail: fmt.Sprintf("the cluster %s has one node, its primary %s: there is nothing for it to share anything with", domain, state.ClusterNodes[0].Name), Fix: "have another server join it (cluster_join), or delete the cluster (cluster_delete) if none is meant to", Servers: []string{server}})
 			}
 			if self := state.Self(); self != nil && self.Type == technitium.NodeSecondary && state.ConfigRefreshIntervalSeconds > 0 {
 				// a node that gives no time has only just joined, and is handed the configuration as it does: only a time that is too old is said
-				synced, ok := technitium.ParseTime(state.ConfigLastSynced)
+				synced := self.ConfigLastSynced
 				late := 2*time.Duration(state.ConfigRefreshIntervalSeconds)*time.Second + 5*time.Minute
-				if ok && time.Since(synced) > late {
-					found = append(found, finding{Problem: "config_stale", Name: cleanName(self.Name), Detail: fmt.Sprintf("%s last fetched the primary's configuration at %s, and is set to every %d seconds: what was changed on the primary since has not reached it", server, utc(state.ConfigLastSynced), state.ConfigRefreshIntervalSeconds), Fix: "have it fetch now (cluster_edit with resync) and read its log for why it stopped", Servers: []string{server}})
+				if known(synced) && time.Since(synced.Time) > late {
+					found = append(found, finding{Problem: "config_stale", Name: cleanName(self.Name), Detail: fmt.Sprintf("%s last fetched the primary's configuration at %s, and is set to every %d seconds: what was changed on the primary since has not reached it", server, utc(self.ConfigLastSynced), state.ConfigRefreshIntervalSeconds), Fix: "have it fetch now (cluster_edit with resync) and read its log for why it stopped", Servers: []string{server}})
 				}
 			}
 		}
@@ -368,7 +371,7 @@ func auditAccess(a *audited) []finding {
 			case u.Disabled && tokens > 0:
 				found = append(found, finding{Problem: "disabled_with_tokens", Name: u.Username, Detail: fmt.Sprintf("the account %s is switched off and still has %d API tokens: they are refused now, and work again the moment the account is switched back on", u.Username, tokens), Fix: "delete the tokens (session_delete) if the account is not coming back, or the account itself (user_delete)"})
 			case u.Disabled:
-			case slices.Contains(u.MemberOfGroups, "Administrators") && !u.TOTPEnabled && !u.IsSSOUser:
+			case slices.Contains(u.MemberOfGroups, "Administrators") && !u.TotpEnabled && !u.IsSsoUser:
 				found = append(found, finding{Problem: "admin_no_two_factor", Name: u.Username, Detail: fmt.Sprintf("the administrator %s signs in with a password alone: whoever learns it has the whole server", u.Username), Fix: "give the account a second factor: account_edit, as the account itself, begins and enables one"})
 			case signedIn(u.RecentSessionLoggedOn) == "" && len(u.Sessions) == 0:
 				found = append(found, finding{Problem: "account_never_used", Name: u.Username, Detail: fmt.Sprintf("the account %s has never signed in and has no token: it is a password waiting to be guessed for nobody's use", u.Username), Fix: "delete it (user_delete), or switch it off (user_set with disabled) until it is wanted"})
@@ -387,7 +390,7 @@ func auditAccess(a *audited) []finding {
 		}
 		for i := range m.access {
 			section := &m.access[i]
-			for _, g := range section.Groups {
+			for _, g := range section.GroupPermissions {
 				if g.Name == "Everyone" && (g.CanModify || g.CanDelete) {
 					found = append(found, finding{Problem: "everyone_may_change", Name: section.Section, Detail: fmt.Sprintf("every account, whatever its groups, may %s in %s", strings.TrimPrefix(accessEntry{Modify: g.CanModify, Delete: g.CanDelete}.may(), "view, "), section.Section), Fix: "give the Everyone group view alone in the section, or nothing (access_set), and what is to be changed there to the groups meant to change it"})
 				}
@@ -507,9 +510,9 @@ func auditQueries(a *audited) []finding {
 		if m.stats == nil {
 			return found
 		}
-		total := m.stats.Totals
-		if total.Queries >= failingQueries && total.ServerFailure*100 >= total.Queries*failingShare {
-			found = append(found, finding{Problem: "failing", Detail: fmt.Sprintf("%d of the last day's %d queries were answered with a server failure, %d in every hundred: the server could not get an answer for them", total.ServerFailure, total.Queries, total.ServerFailure*100/total.Queries), Fix: "see what they were for (the log of queries, by result ServerFailure) and that the forwarders answer: a forwarder that is down, or DNSSEC validation failing, is the usual cause"})
+		total := m.stats.Stats
+		if total.TotalQueries >= failingQueries && total.TotalServerFailure*100 >= total.TotalQueries*failingShare {
+			found = append(found, finding{Problem: "failing", Detail: fmt.Sprintf("%d of the last day's %d queries were answered with a server failure, %d in every hundred: the server could not get an answer for them", total.TotalServerFailure, total.TotalQueries, total.TotalServerFailure*100/total.TotalQueries), Fix: "see what they were for (the log of queries, by result ServerFailure) and that the forwarders answer: a forwarder that is down, or DNSSEC validation failing, is the usual cause"})
 		}
 		// a busy client with no name: nothing says what machine it is
 		for _, top := range m.stats.TopClients {
@@ -525,9 +528,9 @@ func auditQueries(a *audited) []finding {
 				found = append(found, finding{Problem: "client_not_caching", Zone: a.zoneOf(name), Name: name, Detail: fmt.Sprintf("%s was asked for %d times in the last day, where its TTL of %d seconds lets a client that caches ask %d times: whatever asks does not keep the answer, or many things ask at once", name, top.Hits, ttl, allowed), Fix: "see who asks (log_search by name, counted by client) and have it cache, or give the record a longer TTL (record_set)"})
 			}
 		}
-		if len(m.stats.TopClients) > 0 && total.Queries >= oneClientAsked {
-			if top := m.stats.TopClients[0]; top.Hits*100 >= total.Queries*oneClientShare {
-				found = append(found, finding{Problem: "one_client", Name: top.Name, Detail: fmt.Sprintf("%s asked %d of the last day's %d queries, %d in every hundred: one machine asking for most of everything is usually a loop or a broken program, or another resolver forwarding everyone's queries", machine(top.Name, top.Domain), top.Hits, total.Queries, top.Hits*100/total.Queries), Fix: "see what it asks for (the log of queries, by client): a resolver in front of this server is as it should be, and anything else wants looking at"})
+		if len(m.stats.TopClients) > 0 && total.TotalQueries >= oneClientAsked {
+			if top := m.stats.TopClients[0]; top.Hits*100 >= total.TotalQueries*oneClientShare {
+				found = append(found, finding{Problem: "one_client", Name: top.Name, Detail: fmt.Sprintf("%s asked %d of the last day's %d queries, %d in every hundred: one machine asking for most of everything is usually a loop or a broken program, or another resolver forwarding everyone's queries", machine(top.Name, top.Domain), top.Hits, total.TotalQueries, top.Hits*100/total.TotalQueries), Fix: "see what it asks for (the log of queries, by client): a resolver in front of this server is as it should be, and anything else wants looking at"})
 			}
 		}
 
@@ -572,8 +575,8 @@ func (a *audited) ttlOf(name string) (ttl int, held bool) {
 		for _, rec := range z.records[name] {
 			switch rec.Type {
 			case "A", "AAAA", "CNAME", "HTTPS", "SVCB":
-				if !held || rec.TTL < ttl {
-					ttl, held = rec.TTL, true
+				if !held || rec.Ttl < ttl {
+					ttl, held = rec.Ttl, true
 				}
 			default:
 			}
@@ -605,7 +608,9 @@ func auditApps(a *audited) []finding {
 	found := a.onEach(func(_ string, m *moreRead) []finding {
 		var found []finding
 		for _, app := range m.apps {
-			i := slices.IndexFunc(m.store, func(offered technitium.StoreApp) bool { return strings.EqualFold(offered.Name, app.Name) })
+			i := slices.IndexFunc(m.store, func(offered technitium.ListStoreAppsAnswerStoreApps) bool {
+				return strings.EqualFold(offered.Name, app.Name)
+			})
 			if i >= 0 && (m.store[i].UpdateAvailable || m.store[i].Version != app.Version) {
 				found = append(found, finding{Problem: "app_update", Name: app.Name, Detail: fmt.Sprintf("the app %s is installed at version %s and the store has %s", app.Name, app.Version, m.store[i].Version), Fix: "update it (app_install by its name), which keeps its configuration"})
 			}

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -48,11 +50,11 @@ type zoneSigning struct {
 // signingOf reads how a server has a zone signed; nil for a server that does
 // not hold the zone.
 func signingOf(ctx context.Context, srv *servers.Server, zone string) (*zoneSigning, error) {
-	zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+	zones, err := zonesOf(ctx, srv)
 	if err != nil {
 		return nil, err
 	}
-	i := slices.IndexFunc(zones, func(z technitium.Zone) bool { return sameName(z.Name, zone) })
+	i := slices.IndexFunc(zones, func(z technitium.ZoneInfo) bool { return sameName(z.Name, zone) })
 	if i < 0 {
 		return nil, nil //nolint:nilnil // a server that does not hold the zone is no error: it is said beside the ones that do
 	}
@@ -61,30 +63,30 @@ func signingOf(ctx context.Context, srv *servers.Server, zone string) (*zoneSign
 }
 
 // signingOfHeld reads how a server has signed a zone it is known to hold.
-func signingOfHeld(ctx context.Context, srv *servers.Server, held *technitium.Zone) (*zoneSigning, error) {
-	out := &zoneSigning{Server: srv.Name, Type: held.Type, Status: held.DNSSECStatus}
+func signingOfHeld(ctx context.Context, srv *servers.Server, held *technitium.ZoneInfo) (*zoneSigning, error) {
+	out := &zoneSigning{Server: srv.Name, Type: held.Type, Status: held.DnssecStatus}
 	// only a primary has keys to read; a copy is signed by what it was sent
 	if held.Type != technitium.ZonePrimary {
 		return out, nil
 	}
 
-	how, err := srv.Client.DNSSEC(ctx, held.Name)
+	how, err := client.Record(srv.API.GetDNSSECProperties(ctx, technitium.GetDNSSECPropertiesOptions{Zone: held.Name}))
 	if err != nil {
 		return nil, err
 	}
-	out.Status, out.DNSKeyTTL = how.DNSSECStatus, how.DNSKeyTTL
-	for _, k := range how.Keys {
+	out.Status, out.DNSKeyTTL = how.DnssecStatus, how.DnsKeyTtl
+	for _, k := range how.DnssecPrivateKeys {
 		out.Keys = append(out.Keys, signingKey{KeyTag: k.KeyTag, Type: k.KeyType, Algorithm: k.Algorithm, State: k.State, ChangedOn: utc(k.StateChangedOn), ReadyBy: utc(k.StateReadyBy), Retiring: k.IsRetiring, RolloverDays: k.RolloverDays})
 	}
 	if !held.Signed() {
 		return out, nil
 	}
-	ds, err := srv.Client.DSInfo(ctx, held.Name)
+	ds, err := client.Record(srv.API.GetDSInfo(ctx, technitium.GetDSInfoOptions{Zone: held.Name}))
 	if err != nil {
 		return nil, err
 	}
-	for _, record := range ds.DSRecords {
-		row := dsRecord{KeyTag: record.KeyTag, KeyState: record.DNSKeyState, ReadyBy: utc(record.DNSKeyStateReadyBy), Algorithm: record.Algorithm, PublicKey: record.PublicKey, Digests: []string{}}
+	for _, record := range ds.DsRecords {
+		row := dsRecord{KeyTag: record.KeyTag, KeyState: record.DnsKeyState, ReadyBy: utc(record.DnsKeyStateReadyBy), Algorithm: record.Algorithm, PublicKey: record.PublicKey, Digests: []string{}}
 		for _, digest := range record.Digests {
 			row.Digests = append(row.Digests, digest.DigestType+" "+digest.Digest)
 		}
@@ -96,7 +98,7 @@ func signingOfHeld(ctx context.Context, srv *servers.Server, held *technitium.Zo
 
 // signedPrimary is a zone on the one server a change to its signing is made
 // on, which must hold it as a primary.
-func (r *registry) signedPrimary(ctx context.Context, server, zoneArg string) (*servers.Server, *technitium.Zone, error) {
+func (r *registry) signedPrimary(ctx context.Context, server, zoneArg string) (*servers.Server, *technitium.ZoneInfo, error) {
 	zone := cleanName(zoneArg)
 	if zone == "" {
 		return nil, nil, errors.New("which zone: give its name, as zone_list gives it")
@@ -226,7 +228,7 @@ func registerDNSSECTools(r *registry) {
 			return nil, signingChangeOut{}, err
 		}
 		if held.Signed() {
-			return nil, signingChangeOut{}, fmt.Errorf("%s is signed already on %s (%s): dnssec_get shows its keys, and dnssec_edit and the key tools change them", held.Name, srv.Name, held.DNSSECStatus)
+			return nil, signingChangeOut{}, fmt.Errorf("%s is signed already on %s (%s): dnssec_get shows its keys, and dnssec_edit and the key tools change them", held.Name, srv.Name, held.DnssecStatus)
 		}
 		options, err := keyOptionsOf(in.Algorithm, in.HashAlgorithm, in.Curve)
 		if err != nil {
@@ -258,7 +260,11 @@ func registerDNSSECTools(r *registry) {
 		out := signingChangeOut{Server: srv.Name, Zone: held.Name, Changed: true, Note: "the zone is trusted by nobody until its parent holds the DS record under after.ds, which is given to it once the key signing key is Ready; dnssec_get shows the key's state"}
 		done := &changes{dry: in.DryRun}
 		if done.did("signed %s on %s with %s, proving what is not there with %s", held.Name, srv.Name, strings.TrimSpace(with), proof) {
-			if err := srv.Client.SignZone(ctx, held.Name, how); err != nil {
+			options, err := how.Options(held.Name)
+			if err == nil {
+				_, err = srv.API.SignZone(ctx, options)
+			}
+			if err != nil {
 				return nil, signingChangeOut{}, fmt.Errorf("signing %s: %w", held.Name, err)
 			}
 			if out.After, err = signingOf(ctx, srv, held.Name); err != nil {
@@ -298,7 +304,7 @@ func registerDNSSECTools(r *registry) {
 		out.Changed, out.Note = true, "if the zone's parent still holds its DS record, the zone no longer resolves for anyone who validates until that record is gone"
 		done := &changes{dry: in.DryRun}
 		if done.did("removed DNSSEC from %s on %s, deleting its %d keys", held.Name, srv.Name, len(before.Keys)) {
-			if err := srv.Client.UnsignZone(ctx, held.Name); err != nil {
+			if _, err := srv.API.UnsignZone(ctx, technitium.UnsignZoneOptions{Zone: held.Name}); err != nil {
 				return nil, signingChangeOut{}, fmt.Errorf("unsigning %s: %w", held.Name, err)
 			}
 			if out.After, err = signingOf(ctx, srv, held.Name); err != nil {
@@ -338,7 +344,7 @@ func registerDNSSECTools(r *registry) {
 		if proof == "" && in.Iterations == nil && in.SaltLength == nil && in.DNSKeyTTL == 0 {
 			return nil, signingChangeOut{}, errors.New("nothing was given to change: nx_proof, iterations, salt_length or dnskey_ttl")
 		}
-		onNSEC3 := held.DNSSECStatus == "SignedWithNSEC3"
+		onNSEC3 := held.DnssecStatus == "SignedWithNSEC3"
 		toNSEC3 := proof == technitium.ProofNSEC3 || (proof == "" && onNSEC3)
 		if (in.Iterations != nil || in.SaltLength != nil) && !toNSEC3 {
 			return nil, signingChangeOut{}, errors.New("iterations and salt_length are NSEC3's, and the zone is on NSEC: give nx_proof NSEC3 with them to change it over")
@@ -349,13 +355,13 @@ func registerDNSSECTools(r *registry) {
 		switch {
 		case proof == technitium.ProofNSEC3 && !onNSEC3:
 			if done.did("changed %s on %s from NSEC to NSEC3", held.Name, srv.Name) {
-				if err := srv.Client.ConvertToNSEC3(ctx, held.Name); err != nil {
+				if _, err := srv.API.ConvertToNSEC3(ctx, technitium.ConvertToNSEC3Options{Zone: held.Name}); err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("converting %s to NSEC3: %w", held.Name, err)
 				}
 			}
 		case proof == technitium.ProofNSEC && onNSEC3:
 			if done.did("changed %s on %s from NSEC3 to NSEC", held.Name, srv.Name) {
-				if err := srv.Client.ConvertToNSEC(ctx, held.Name); err != nil {
+				if _, err := srv.API.ConvertToNSEC(ctx, technitium.ConvertToNSECOptions{Zone: held.Name}); err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("converting %s to NSEC: %w", held.Name, err)
 				}
 			}
@@ -370,14 +376,14 @@ func registerDNSSECTools(r *registry) {
 				salt = *in.SaltLength
 			}
 			if done.did("set the NSEC3 of %s on %s to %d iterations and a salt of %d bytes", held.Name, srv.Name, iterations, salt) {
-				if err := srv.Client.UpdateNSEC3Params(ctx, held.Name, iterations, salt); err != nil {
+				if _, err := srv.API.UpdateNSEC3Parameters(ctx, technitium.UpdateNSEC3ParametersOptions{Zone: held.Name, Iterations: new(iterations), SaltLength: new(salt)}); err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("setting the NSEC3 of %s: %w", held.Name, err)
 				}
 			}
 		}
 		if in.DNSKeyTTL != 0 {
 			if done.did("set the TTL of the DNSKEY records of %s on %s to %d seconds", held.Name, srv.Name, in.DNSKeyTTL) {
-				if err := srv.Client.UpdateDNSKeyTTL(ctx, held.Name, in.DNSKeyTTL); err != nil {
+				if _, err := srv.API.UpdateDNSKEYTTL(ctx, technitium.UpdateDNSKEYTTLOptions{Zone: held.Name, Ttl: strconv.Itoa(in.DNSKeyTTL)}); err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("setting the DNSKEY TTL of %s: %w", held.Name, err)
 				}
 			}
@@ -448,12 +454,16 @@ func registerDNSSECTools(r *registry) {
 		out := signingChangeOut{Server: srv.Name, Zone: held.Name, Changed: true}
 		done := &changes{dry: in.DryRun}
 		if done.did("added a %s %s to %s on %s", options.Algorithm, keyType, held.Name, srv.Name) {
-			if err := srv.Client.AddSigningKey(ctx, held.Name, key); err != nil {
+			var options technitium.AddPrivateKeyOptions
+			if options, err = key.Options(held.Name); err == nil {
+				_, err = srv.API.AddPrivateKey(ctx, options)
+			}
+			if err != nil {
 				return nil, signingChangeOut{}, fmt.Errorf("adding a key to %s: %w", held.Name, err)
 			}
 		}
 		if in.Publish && done.did("published the keys of %s that were only generated", held.Name) {
-			if err := srv.Client.PublishSigningKeys(ctx, held.Name); err != nil {
+			if _, err := srv.API.PublishAllPrivateKeys(ctx, technitium.PublishAllPrivateKeysOptions{Zone: held.Name}); err != nil {
 				return nil, signingChangeOut{}, fmt.Errorf("the key was added, and publishing it failed: %w", err)
 			}
 		}
@@ -514,7 +524,11 @@ func registerDNSSECTools(r *registry) {
 				every = "never"
 			}
 			if done.did("set the key %d of %s to be replaced %s", in.KeyTag, held.Name, every) {
-				if err := srv.Client.UpdateSigningKey(ctx, held.Name, in.KeyTag, *in.RolloverDays); err != nil {
+				var options technitium.UpdatePrivateKeyOptions
+				if options, err = technitium.KeyRollover(held.Name, in.KeyTag, *in.RolloverDays); err == nil {
+					_, err = srv.API.UpdatePrivateKey(ctx, options)
+				}
+				if err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("setting the key's rollover: %w", err)
 				}
 			}
@@ -528,19 +542,19 @@ func registerDNSSECTools(r *registry) {
 				}
 			}
 			if generated > 0 && done.did("published the %d keys of %s that were only generated", generated, held.Name) {
-				if err := srv.Client.PublishSigningKeys(ctx, held.Name); err != nil {
+				if _, err := srv.API.PublishAllPrivateKeys(ctx, technitium.PublishAllPrivateKeysOptions{Zone: held.Name}); err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("publishing the keys of %s: %w", held.Name, err)
 				}
 			}
 		case "rollover":
 			if done.did("rolled the %s %d of %s over to a new key", before.Keys[named].Type, in.KeyTag, held.Name) {
-				if err := srv.Client.RolloverDNSKey(ctx, held.Name, in.KeyTag); err != nil {
+				if _, err := srv.API.RolloverDNSKEY(ctx, technitium.RolloverDNSKEYOptions{Zone: held.Name, KeyTag: new(in.KeyTag)}); err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("rolling the key over: %w", err)
 				}
 			}
 		case "retire":
 			if done.did("retired the %s %d of %s", before.Keys[named].Type, in.KeyTag, held.Name) {
-				if err := srv.Client.RetireDNSKey(ctx, held.Name, in.KeyTag); err != nil {
+				if _, err := srv.API.RetireDNSKEY(ctx, technitium.RetireDNSKEYOptions{Zone: held.Name, KeyTag: new(in.KeyTag)}); err != nil {
 					return nil, signingChangeOut{}, fmt.Errorf("retiring the key: %w", err)
 				}
 			}
@@ -589,7 +603,7 @@ func registerDNSSECTools(r *registry) {
 		out := signingChangeOut{Server: srv.Name, Zone: held.Name, Changed: true}
 		done := &changes{dry: in.DryRun}
 		if done.did("deleted the %s %d of %s on %s, which was only generated", before.Keys[named].Type, in.KeyTag, held.Name, srv.Name) {
-			if err := srv.Client.DeleteSigningKey(ctx, held.Name, in.KeyTag); err != nil {
+			if _, err := srv.API.DeletePrivateKey(ctx, technitium.DeletePrivateKeyOptions{Zone: held.Name, KeyTag: new(in.KeyTag)}); err != nil {
 				return nil, signingChangeOut{}, fmt.Errorf("deleting the key: %w", err)
 			}
 			if out.After, err = signingOf(ctx, srv, held.Name); err != nil {

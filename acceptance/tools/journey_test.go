@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
@@ -48,7 +49,7 @@ func journeyZones(t *testing.T, zones ...string) {
 	remove := func() {
 		for _, srv := range world.Set.Every() {
 			for _, zone := range zones {
-				_ = srv.Client.DeleteZone(ctx, zone)
+				_ = testenv.DeleteZone(ctx, srv.API, zone)
 			}
 		}
 	}
@@ -71,13 +72,13 @@ func journeyZones(t *testing.T, zones ...string) {
 func onServer(t *testing.T, server, zone, name, recordType string) []string {
 	t.Helper()
 
-	at, err := mustClient(t, server).RecordsAt(t.Context(), name, zone)
+	at, err := testenv.RecordsAt(t.Context(), mustClient(t, server), name, zone, false)
 	if err != nil {
 		t.Fatalf("reading %s on %s: %v", name, server, err)
 	}
 	var values []string
-	for i := range at.Records {
-		if rec := &at.Records[i]; rec.Type == recordType && strings.EqualFold(rec.Name, name) && !rec.Disabled {
+	for i := range at {
+		if rec := &at[i]; rec.Type == recordType && strings.EqualFold(rec.Name, name) && !rec.Disabled {
 			values = append(values, rec.Value())
 		}
 	}
@@ -160,8 +161,8 @@ func TestJourneyAHostMovedToANewAddress(t *testing.T) {
 	if oldPTR, newPTR := onServer(t, first, hostReverse, "4."+hostReverse, "PTR"), onServer(t, first, hostReverse, "7."+hostReverse, "PTR"); len(oldPTR) != 0 || !slices.Equal(newPTR, []string{media}) {
 		t.Errorf("after the move the PTR at the old address = %v and at the new = %v", oldPTR, newPTR)
 	}
-	at, err := mustClient(t, first).RecordsAt(t.Context(), media, hostZone)
-	if err != nil || len(at.Records) != 1 || at.Records[0].Comments != "the media server" {
+	at, err := testenv.RecordsAt(t.Context(), mustClient(t, first), media, hostZone, false)
+	if err != nil || len(at) != 1 || at[0].Comments != "the media server" {
 		t.Errorf("the record's comment after the move = %+v, %v", at, err)
 	}
 
@@ -260,13 +261,13 @@ func TestJourneyAZonesLife(t *testing.T) {
 	journeyZones(t, lifeZone)
 	first := world.First
 	c := mustClient(t, first)
-	held := func(zone string) *technitium.Zone {
+	held := func(zone string) *technitium.ZoneInfo {
 		t.Helper()
-		zones, err := c.Zones(t.Context(), technitium.ZoneFilter{})
+		zones, err := testenv.Zones(t.Context(), c)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if i := slices.IndexFunc(zones, func(z technitium.Zone) bool { return z.Name == zone }); i >= 0 {
+		if i := slices.IndexFunc(zones, func(z technitium.ZoneInfo) bool { return z.Name == zone }); i >= 0 {
 			return &zones[i]
 		}
 
@@ -287,13 +288,13 @@ func TestJourneyAZonesLife(t *testing.T) {
 
 	// its options: nobody may transfer it, which the server says for itself
 	suite.Call(t, "zone_edit", on(map[string]any{"zone": lifeZone, "transfer": "Deny"}))
-	if options, err := c.ZoneOptions(t.Context(), lifeZone); err != nil || options.ZoneTransfer != "Deny" {
+	if options, err := testenv.ZoneOptions(t.Context(), c, lifeZone); err != nil || options.ZoneTransfer != "Deny" {
 		t.Errorf("the zone's transfer policy on the server = %+v, %v", options, err)
 	}
 
 	// signed, a record added to it is signed too; unsigned, it has no keys
 	suite.Call(t, "dnssec_sign", on(map[string]any{"zone": lifeZone, "nx_proof": "NSEC3"}))
-	if z := held(lifeZone); z == nil || z.DNSSECStatus != "SignedWithNSEC3" {
+	if z := held(lifeZone); z == nil || z.DnssecStatus != "SignedWithNSEC3" {
 		t.Fatalf("signed, the server holds the zone as %+v", z)
 	}
 	suite.Call(t, "record_set", on(map[string]any{"name": "late." + lifeZone, "type": "A", "value": "10.68.0.3"}))
@@ -306,7 +307,7 @@ func TestJourneyAZonesLife(t *testing.T) {
 	}
 
 	// copied under another name with everything it has, and both deleted
-	t.Cleanup(func() { _ = c.DeleteZone(context.WithoutCancel(t.Context()), lifeClone) })
+	t.Cleanup(func() { _ = testenv.DeleteZone(context.WithoutCancel(t.Context()), c, lifeClone) })
 	suite.Call(t, "zone_clone", on(map[string]any{"zone": lifeClone, "source": lifeZone}))
 	if got := onServer(t, first, lifeClone, "late."+lifeClone, "A"); !slices.Equal(got, []string{"10.68.0.3"}) {
 		t.Errorf("the clone's late record on the server = %v", got)

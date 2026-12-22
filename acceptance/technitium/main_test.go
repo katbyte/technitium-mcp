@@ -1,12 +1,9 @@
 //go:build acceptance
 
-// Package technitium_test runs the client in sdk/technitium against Technitium
-// servers running in Docker. It tests one thing: that every request the
-// client builds is one a real server accepts, and that what the server
-// answers decodes into the client's types without losing what it carries.
-// The unit tests hold the client against the API document; this holds it
-// against the server, which is what the document is only a description of.
-// Nothing here is about the tools; ../tools covers those.
+// Package technitium_test runs the client in sdk/technitium against Technitium servers running in Docker. It tests one thing: that every
+// request the client and its hand-written parts build is one a real server takes as meant, and that what the server answers decodes into the
+// client's types without losing what it carries. The API document is read from the server's source; this holds it against the server
+// itself. Nothing here is about the tools; ../tools covers those.
 //
 // The suite runs three times on the same servers, because the client is used
 // three ways: on one server, on two that know nothing of each other, and on
@@ -28,10 +25,12 @@ package technitium_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
@@ -103,14 +102,14 @@ func makeZone(t *testing.T, c *technitium.Client, z technitium.NewZone) {
 	t.Helper()
 
 	// a run that was cut short may have left it behind
-	_ = c.DeleteZone(t.Context(), z.Name)
-	if _, err := c.CreateZone(t.Context(), z); err != nil {
+	_ = testenv.DeleteZone(t.Context(), c, z.Name)
+	if err := testenv.CreateZone(t.Context(), c, z); err != nil {
 		t.Fatalf("creating %s: %v", z.Name, err)
 	}
 	// a test's own context is cancelled before its clean-ups run
 	ctx := context.WithoutCancel(t.Context())
 	t.Cleanup(func() {
-		if err := c.DeleteZone(ctx, z.Name); err != nil {
+		if err := testenv.DeleteZone(ctx, c, z.Name); err != nil {
 			t.Errorf("deleting %s: %v", z.Name, err)
 		}
 	})
@@ -122,4 +121,93 @@ func noCancel(t *testing.T) context.Context {
 	t.Helper()
 
 	return context.WithoutCancel(t.Context())
+}
+
+// setZone changes a zone's options.
+func setZone(ctx context.Context, c *technitium.Client, zone string, change technitium.ZoneChange) error {
+	options, err := change.Options(zone)
+	if err != nil {
+		return err
+	}
+	_, err = c.SetZoneOptions(ctx, options)
+
+	return err
+}
+
+// exportZone is a zone as a zone file.
+func exportZone(ctx context.Context, c *technitium.Client, zone string) (string, error) {
+	text, err := testenv.File(c.ExportZone(ctx, technitium.ExportZoneOptions{Zone: zone}))
+
+	return string(text), err
+}
+
+// resolve is the answer to a question a server puts to a name server.
+func resolve(ctx context.Context, c *technitium.Client, q technitium.ResolveQuery) (*technitium.DnsDatagram, error) {
+	got, err := client.Record(c.ResolveQuery(ctx, q.Options()))
+	if err == nil && got.Result == nil {
+		err = errors.New("the server said ok and gave no answer")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return got.Result, nil
+}
+
+// cached is what a server keeps in its cache at a name.
+func cached(ctx context.Context, c *technitium.Client, name string) (technitium.ListCachedZonesAnswer, error) {
+	return client.Record(c.ListCachedZones(ctx, technitium.ListCachedZonesOptions{Domain: name}))
+}
+
+// block puts a name on a server's own list of blocked names.
+func block(ctx context.Context, c *technitium.Client, name string) error {
+	_, err := c.BlockZone(ctx, technitium.BlockZoneOptions{Domain: name})
+
+	return err
+}
+
+// unblock takes a name off a server's own list of blocked names.
+func unblock(ctx context.Context, c *technitium.Client, name string) error {
+	_, err := c.DeleteBlockedZone(ctx, technitium.DeleteBlockedZoneOptions{Domain: name})
+
+	return err
+}
+
+// allow puts a name on a server's own list of allowed names.
+func allow(ctx context.Context, c *technitium.Client, name string) error {
+	_, err := c.AllowZone(ctx, technitium.AllowZoneOptions{Domain: name})
+
+	return err
+}
+
+// unallow takes a name off a server's own list of allowed names.
+func unallow(ctx context.Context, c *technitium.Client, name string) error {
+	_, err := c.DeleteAllowedZone(ctx, technitium.DeleteAllowedZoneOptions{Domain: name})
+
+	return err
+}
+
+// setBlocking switches a server's blocking on or off.
+func setBlocking(ctx context.Context, c *technitium.Client, on bool) error {
+	_, err := c.SetDNSSettings(ctx, technitium.SetDNSSettingsOptions{EnableBlocking: new(on)})
+
+	return err
+}
+
+// setBlockLists are the lists of names a server fetches to block, none for nil.
+func setBlockLists(ctx context.Context, c *technitium.Client, urls []string) error {
+	_, err := c.SetDNSSettings(ctx, technitium.BlockListsOptions(urls))
+
+	return err
+}
+
+// setScope makes a DHCP scope, or changes one.
+func setScope(ctx context.Context, c *technitium.Client, scope *technitium.ScopeChange) error {
+	options, err := scope.Options()
+	if err != nil {
+		return err
+	}
+	_, err = c.SetDHCPScope(ctx, options)
+
+	return err
 }

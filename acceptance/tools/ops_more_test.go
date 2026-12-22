@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
@@ -102,7 +103,7 @@ func TestSettingsByName(t *testing.T) {
 	for _, row := range rows {
 		has[acctest.Str(row["name"])] = true
 	}
-	for _, name := range technitium.SettingNames {
+	for _, name := range technitium.SettingNames() {
 		if has[name] || slices.Contains(technitium.SettingsNeverRead, name) {
 			continue
 		}
@@ -169,7 +170,7 @@ func TestBackupAndRestore(t *testing.T) {
 		ctx := context.WithoutCancel(t.Context())
 		left := func() bool {
 			for _, srv := range world.Set.Every() {
-				names, err := srv.Client.AllowedNames(ctx)
+				names, err := testenv.Blocked(ctx, srv.API, true)
 				if err != nil || slices.Contains(names, kept) || slices.Contains(names, lost) {
 					return true
 				}
@@ -178,10 +179,10 @@ func TestBackupAndRestore(t *testing.T) {
 			return false
 		}
 		for _, name := range []string{kept, lost} {
-			_ = mustClient(t, first).UnallowName(ctx, name)
+			_, _ = mustClient(t, first).DeleteAllowedZone(ctx, technitium.DeleteAllowedZoneOptions{Domain: name})
 		}
 		if clustered() {
-			_ = mustClient(t, world.Second).ResyncCluster(ctx)
+			_, _ = mustClient(t, world.Second).ResyncCluster(ctx)
 		}
 		if !acctest.EventuallyWithin(2*time.Minute, func() bool { return !left() }) {
 			t.Error("a name the backup test allowed is still on a server's list")
@@ -242,7 +243,7 @@ func TestBackupAndRestore(t *testing.T) {
 	suite.Call(t, "block_delete", on(map[string]any{"name": kept, "list": "allowed"}))
 	allowed := func() []string {
 		t.Helper()
-		names, listErr := mustClient(t, first).AllowedNames(t.Context())
+		names, listErr := testenv.Blocked(t.Context(), mustClient(t, first), true)
 		if listErr != nil {
 			t.Fatal(listErr)
 		}
@@ -489,11 +490,11 @@ func TestListsImportedAndEmptied(t *testing.T) {
 	first := world.First
 	lists := func() (blocked, allowed []string) {
 		t.Helper()
-		blocked, err := mustClient(t, first).BlockedNames(t.Context())
+		blocked, err := testenv.Blocked(t.Context(), mustClient(t, first), false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if allowed, err = mustClient(t, first).AllowedNames(t.Context()); err != nil {
+		if allowed, err = testenv.Blocked(t.Context(), mustClient(t, first), true); err != nil {
 			t.Fatal(err)
 		}
 

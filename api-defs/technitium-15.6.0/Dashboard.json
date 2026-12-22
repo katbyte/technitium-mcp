@@ -1,0 +1,1077 @@
+{
+  "Name": "Dashboard",
+  "Tag": "Dashboard",
+  "Operations": [
+    {
+      "Name": "DeleteAllStats",
+      "OperationId": "DeleteAllStats",
+      "Method": "POST",
+      "Path": "/api/dashboard/stats/deleteAll",
+      "Description": "Delete All Stats",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the stats data needs to be deleted. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetMetricsJSON",
+      "OperationId": "GetMetricsJSON",
+      "Method": "GET",
+      "Path": "/api/dashboard/metrics/json",
+      "Description": "Get Metrics (JSON)",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetMetricsJSONAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetMetricsPrometheusTextFormat",
+      "OperationId": "GetMetricsPrometheusTextFormat",
+      "Method": "GET",
+      "Path": "/api/dashboard/metrics/text",
+      "Description": "Get Metrics (Prometheus Text Format)",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/octet-stream",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetStats",
+      "OperationId": "GetStats",
+      "Method": "GET",
+      "Path": "/api/dashboard/stats/get",
+      "Description": "Get Stats",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the stats data is needed. When unspecified, the current node is used. Set node name as `cluster` to get aggregate stats for the entire cluster. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Query",
+          "Description": "The duration type for which valid values are: [`LastHour`, `LastDay`, `LastWeek`, `LastMonth`, `LastYear`, `Custom`]. Default value is `LastHour`.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "utc",
+          "Field": "Utc",
+          "In": "Query",
+          "Description": "Set to `true` to return the main chart data with labels in UTC date time format using which the labels can be converted into local time for display using the received `labelFormat`.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "dontTrimQueryTypeData",
+          "Field": "DontTrimQueryTypeData",
+          "In": "Query",
+          "Description": "Set to `true` to get full data for query type chart instead of top 10 entries. Default value is `false` when unspecified.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "start",
+          "Field": "Start",
+          "In": "Query",
+          "Description": "The start date in ISO 8601 format. Applies only to `custom` type.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "end",
+          "Field": "End",
+          "In": "Query",
+          "Description": "The end date in ISO 8601 format. Applies only to `custom` type.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetStatsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "GetTopStats",
+      "OperationId": "GetTopStats",
+      "Method": "GET",
+      "Path": "/api/dashboard/stats/getTop",
+      "Description": "Get Top Stats",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the stats data is needed. When unspecified, the current node is used. Set node name as `cluster` to get aggregate stats for the entire cluster. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "type",
+          "Field": "Type",
+          "In": "Query",
+          "Description": "The duration type for which valid values are: [`LastHour`, `LastDay`, `LastWeek`, `LastMonth`, `LastYear`, `custom`]. Default value is `LastHour`.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "start",
+          "Field": "Start",
+          "In": "Query",
+          "Description": "The start date in ISO 8601 format. Applies only to `custom` type.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "end",
+          "Field": "End",
+          "In": "Query",
+          "Description": "The end date in ISO 8601 format. Applies only to `custom` type.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "statsType",
+          "Field": "StatsType",
+          "In": "Query",
+          "Description": "The stats type for which valid values are : [`TopClients`, `TopDomains`, `TopBlockedDomains`]",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "limit",
+          "Field": "Limit",
+          "In": "Query",
+          "Description": "The limit of records to return. Default value is `1000`.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "noReverseLookup",
+          "Field": "NoReverseLookup",
+          "In": "Query",
+          "Description": "Set to `true` to disable reverse lookup for Top Clients list. This option is only applicable with `TopClients` stats type.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "onlyRateLimitedClients",
+          "Field": "OnlyRateLimitedClients",
+          "In": "Query",
+          "Description": "Set to `true` to list only clients which are being rate limited in the Top Clients list. This option is only applicable with `TopClients` stats type.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "GetTopStatsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "ChartDataSet",
+      "SchemaName": "ChartDataSet",
+      "Fields": [
+        {
+          "Name": "BackgroundColor",
+          "JsonName": "backgroundColor",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "BorderColor",
+          "JsonName": "borderColor",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "BorderWidth",
+          "JsonName": "borderWidth",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Data",
+          "JsonName": "data",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Integer"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Fill",
+          "JsonName": "fill",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Label",
+          "JsonName": "label",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetMetricsJSONAnswer",
+      "Fields": [
+        {
+          "Name": "LifetimeCounters",
+          "JsonName": "lifetimeCounters",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetMetricsJSONAnswerLifetimeCounters"
+          },
+          "Required": true
+        },
+        {
+          "Name": "UptimeSeconds",
+          "JsonName": "uptimeSeconds",
+          "Type": {
+            "Type": "Double"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Uptimestamp",
+          "JsonName": "uptimestamp",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetMetricsJSONAnswerLifetimeCounters",
+      "Fields": [
+        {
+          "Name": "TotalAuthoritative",
+          "JsonName": "totalAuthoritative",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalBlocked",
+          "JsonName": "totalBlocked",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalCached",
+          "JsonName": "totalCached",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalClients",
+          "JsonName": "totalClients",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalDropped",
+          "JsonName": "totalDropped",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalNoError",
+          "JsonName": "totalNoError",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalNxDomain",
+          "JsonName": "totalNxDomain",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalQueries",
+          "JsonName": "totalQueries",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalRecursive",
+          "JsonName": "totalRecursive",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalRefused",
+          "JsonName": "totalRefused",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalServerFailure",
+          "JsonName": "totalServerFailure",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswer",
+      "Fields": [
+        {
+          "Name": "MainChartData",
+          "JsonName": "mainChartData",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetStatsAnswerMainChartData"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ProtocolTypeChartData",
+          "JsonName": "protocolTypeChartData",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetStatsAnswerProtocolTypeChartData"
+          },
+          "Required": true
+        },
+        {
+          "Name": "QueryResponseChartData",
+          "JsonName": "queryResponseChartData",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetStatsAnswerQueryResponseChartData"
+          },
+          "Required": true
+        },
+        {
+          "Name": "QueryTypeChartData",
+          "JsonName": "queryTypeChartData",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetStatsAnswerQueryTypeChartData"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Stats",
+          "JsonName": "stats",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetStatsAnswerStats"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TopBlockedDomains",
+          "JsonName": "topBlockedDomains",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetStatsAnswerTopBlockedDomains"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "TopClients",
+          "JsonName": "topClients",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetStatsAnswerTopClients"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "TopDomains",
+          "JsonName": "topDomains",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetStatsAnswerTopDomains"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerMainChartData",
+      "Fields": [
+        {
+          "Name": "Datasets",
+          "JsonName": "datasets",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "ChartDataSet"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "LabelFormat",
+          "JsonName": "labelFormat",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Labels",
+          "JsonName": "labels",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerProtocolTypeChartData",
+      "Fields": [
+        {
+          "Name": "Datasets",
+          "JsonName": "datasets",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetStatsAnswerProtocolTypeChartDataDatasets"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Labels",
+          "JsonName": "labels",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerProtocolTypeChartDataDatasets",
+      "Fields": [
+        {
+          "Name": "BackgroundColor",
+          "JsonName": "backgroundColor",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Data",
+          "JsonName": "data",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Integer"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerQueryResponseChartData",
+      "Fields": [
+        {
+          "Name": "Datasets",
+          "JsonName": "datasets",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetStatsAnswerQueryResponseChartDataDatasets"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Labels",
+          "JsonName": "labels",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerQueryResponseChartDataDatasets",
+      "Fields": [
+        {
+          "Name": "BackgroundColor",
+          "JsonName": "backgroundColor",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Data",
+          "JsonName": "data",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Integer"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerQueryTypeChartData",
+      "Fields": [
+        {
+          "Name": "Datasets",
+          "JsonName": "datasets",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetStatsAnswerQueryTypeChartDataDatasets"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Labels",
+          "JsonName": "labels",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerQueryTypeChartDataDatasets",
+      "Fields": [
+        {
+          "Name": "BackgroundColor",
+          "JsonName": "backgroundColor",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Data",
+          "JsonName": "data",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Integer"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerStats",
+      "Fields": [
+        {
+          "Name": "AllowListZones",
+          "JsonName": "allowListZones",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "AllowedZones",
+          "JsonName": "allowedZones",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "BlockListZones",
+          "JsonName": "blockListZones",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "BlockedZones",
+          "JsonName": "blockedZones",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "CachedEntries",
+          "JsonName": "cachedEntries",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalAuthoritative",
+          "JsonName": "totalAuthoritative",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalBlocked",
+          "JsonName": "totalBlocked",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalCached",
+          "JsonName": "totalCached",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalClients",
+          "JsonName": "totalClients",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalDropped",
+          "JsonName": "totalDropped",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalNoError",
+          "JsonName": "totalNoError",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalNxDomain",
+          "JsonName": "totalNxDomain",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalQueries",
+          "JsonName": "totalQueries",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalRecursive",
+          "JsonName": "totalRecursive",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalRefused",
+          "JsonName": "totalRefused",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalServerFailure",
+          "JsonName": "totalServerFailure",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Zones",
+          "JsonName": "zones",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerTopBlockedDomains",
+      "Fields": [
+        {
+          "Name": "Hits",
+          "JsonName": "hits",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIdn",
+          "JsonName": "nameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerTopClients",
+      "Fields": [
+        {
+          "Name": "Domain",
+          "JsonName": "domain",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Hits",
+          "JsonName": "hits",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RateLimited",
+          "JsonName": "rateLimited",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetStatsAnswerTopDomains",
+      "Fields": [
+        {
+          "Name": "Hits",
+          "JsonName": "hits",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIdn",
+          "JsonName": "nameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetTopStatsAnswer",
+      "Fields": [
+        {
+          "Name": "TopBlockedDomains",
+          "JsonName": "topBlockedDomains",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetTopStatsAnswerTopBlockedDomains"
+            }
+          }
+        },
+        {
+          "Name": "TopClients",
+          "JsonName": "topClients",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetTopStatsAnswerTopClients"
+            }
+          }
+        },
+        {
+          "Name": "TopDomains",
+          "JsonName": "topDomains",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetTopStatsAnswerTopDomains"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetTopStatsAnswerTopBlockedDomains",
+      "Fields": [
+        {
+          "Name": "Hits",
+          "JsonName": "hits",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIdn",
+          "JsonName": "nameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GetTopStatsAnswerTopClients",
+      "Fields": [
+        {
+          "Name": "Domain",
+          "JsonName": "domain",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Hits",
+          "JsonName": "hits",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RateLimited",
+          "JsonName": "rateLimited",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "GetTopStatsAnswerTopDomains",
+      "Fields": [
+        {
+          "Name": "Hits",
+          "JsonName": "hits",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "NameIdn",
+          "JsonName": "nameIdn",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ]
+    }
+  ]
+}

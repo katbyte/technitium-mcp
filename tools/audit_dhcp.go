@@ -29,7 +29,7 @@ func (a *audited) readDHCP(ctx context.Context, picked []*servers.Server) {
 	type read struct {
 		held      dhcpHeld
 		addresses []netip.Addr
-		state     *technitium.Cluster
+		state     *technitium.ClusterState
 	}
 	a.dhcp, a.addresses = map[string]*dhcpHeld{}, map[string][]netip.Addr{}
 	for _, answer := range ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (read, error) {
@@ -39,9 +39,9 @@ func (a *audited) readDHCP(ctx context.Context, picked []*servers.Server) {
 		}
 		out := read{held: held}
 		// a server says which addresses are its own where it says how it stands in a cluster, in one or not, and there names the cluster's other nodes
-		if state, err := srv.Client.ClusterState(ctx); err == nil {
+		if state, err := clusterState(ctx, srv); err == nil {
 			out.state = state
-			for _, text := range state.ServerIPAddresses {
+			for _, text := range state.ServerIpAddresses {
 				if addr, ok := parseAddr(text); ok {
 					out.addresses = append(out.addresses, addr)
 				}
@@ -116,7 +116,7 @@ func (s *dhcpScope) runs() []span {
 
 // leaseAt is the lease a scope has given on an address, nil when it has
 // given none.
-func (h *dhcpHeld) leaseAt(scope string, addr netip.Addr) *technitium.Lease {
+func (h *dhcpHeld) leaseAt(scope string, addr netip.Addr) *technitium.ListDHCPLeasesAnswerLeases {
 	for i := range h.leases {
 		if leased, ok := ipv4(h.leases[i].Address); ok && leased == addr && strings.EqualFold(h.leases[i].Scope, scope) {
 			return &h.leases[i]
@@ -222,10 +222,10 @@ func auditDHCP(a *audited) []finding {
 
 		// the name servers machines are told to use
 		var told []netip.Addr
-		if own, ok := ipv4(s.listed.InterfaceAddress); ok && d.UseThisDNSServer && !own.IsUnspecified() {
+		if own, ok := ipv4(s.listed.InterfaceAddress); ok && d.UseThisDnsServer && !own.IsUnspecified() {
 			told = append(told, own)
 		}
-		for _, text := range d.DNSServers {
+		for _, text := range d.DnsServers {
 			addr, ok := parseAddr(text)
 			if !ok {
 				continue
@@ -237,7 +237,7 @@ func auditDHCP(a *audited) []finding {
 		}
 		// the same server twice, as this server and by its address, leaves machines one name server that looks like two; a scope on every interface says this server without an address, so any of the server's own counts
 		self := a.addresses[l.server]
-		if own, ok := ipv4(s.listed.InterfaceAddress); !d.UseThisDNSServer || (ok && !own.IsUnspecified()) {
+		if own, ok := ipv4(s.listed.InterfaceAddress); !d.UseThisDnsServer || (ok && !own.IsUnspecified()) {
 			self = nil
 		}
 		for i, addr := range told {

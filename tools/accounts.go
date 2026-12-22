@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -24,7 +25,7 @@ type sessionRow struct {
 	Agent     string `json:"agent,omitempty"      jsonschema:"what it last said it was: a browser, or a program's name"`
 }
 
-func sessionRows(sessions []technitium.OpenSession) []sessionRow {
+func sessionRows(sessions []technitium.UserSessionDetails) []sessionRow {
 	rows := make([]sessionRow, 0, len(sessions))
 	for _, s := range sessions {
 		rows = append(rows, sessionRow{ID: s.PartialToken, Username: s.Username, Type: s.Type, TokenName: s.TokenName, Current: s.IsCurrentSession, LastSeen: utc(s.LastSeen), LastFrom: s.LastSeenRemoteAddress, Agent: s.LastSeenUserAgent})
@@ -50,18 +51,17 @@ type userDetail struct {
 	Error          string       `json:"error,omitempty"`
 }
 
-// signedIn is a time an account signed in as a tool gives it: the server
-// writes the year 1 for never.
-func signedIn(at string) string {
-	if when, ok := technitium.ParseTime(at); !ok || when.Year() < 1970 {
+// signedIn is a time an account signed in as a tool gives it, "" for never.
+func signedIn(at technitium.Time) string {
+	if at.Year() < 1970 {
 		return ""
 	}
 
 	return utc(at)
 }
 
-func userDetailOf(server string, u *technitium.User) userDetail {
-	out := userDetail{Server: server, Username: u.Username, DisplayName: u.DisplayName, Disabled: u.Disabled, SSO: u.IsSSOUser, TwoFactor: u.TOTPEnabled, SessionTimeout: u.SessionTimeoutSeconds, Groups: slices.Clone(u.MemberOfGroups), LastSignedIn: signedIn(u.RecentSessionLoggedOn), Sessions: sessionRows(u.Sessions)}
+func userDetailOf(server string, u *technitium.UserDetails) userDetail {
+	out := userDetail{Server: server, Username: u.Username, DisplayName: u.DisplayName, Disabled: u.Disabled, SSO: u.IsSsoUser, TwoFactor: u.TotpEnabled, SessionTimeout: u.SessionTimeoutSeconds, Groups: slices.Clone(u.MemberOfGroups), LastSignedIn: signedIn(u.RecentSessionLoggedOn), Sessions: sessionRows(u.Sessions)}
 	if out.LastSignedIn != "" {
 		out.LastFrom = u.RecentSessionRemoteAddress
 	}
@@ -72,25 +72,44 @@ func userDetailOf(server string, u *technitium.User) userDetail {
 	return out
 }
 
+// accountsOf lists the accounts a server has.
+func accountsOf(ctx context.Context, srv *servers.Server) ([]technitium.UserDetails, error) {
+	listed, err := client.Record(srv.API.ListUsers(ctx))
+
+	return listed.Users, err
+}
+
 // userOn reads an account on a server, nil when the server has none by the
 // name.
-func userOn(ctx context.Context, srv *servers.Server, name string) (*technitium.User, error) {
-	users, err := srv.Client.Users(ctx)
+func userOn(ctx context.Context, srv *servers.Server, name string) (*technitium.UserDetails, error) {
+	users, err := accountsOf(ctx, srv)
 	if err != nil {
 		return nil, err
 	}
-	i := slices.IndexFunc(users, func(u technitium.User) bool { return strings.EqualFold(u.Username, name) })
+	i := slices.IndexFunc(users, func(u technitium.UserDetails) bool { return strings.EqualFold(u.Username, name) })
 	if i < 0 {
 		return nil, nil //nolint:nilnil // an account that is not there is no error: it is what a tool then makes, or says is missing
 	}
 
 	// asked for by the name the server lists it under, whatever case it was given in
-	return srv.Client.User(ctx, users[i].Username, false)
+	user, err := client.Record(srv.API.GetUserDetails(ctx, technitium.GetUserDetailsOptions{User: users[i].Username}))
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
+}
+
+// sessionsOf lists who is signed in to a server and the API tokens made on it.
+func sessionsOf(ctx context.Context, srv *servers.Server) ([]technitium.UserSessionDetails, error) {
+	listed, err := client.Record(srv.API.ListSessions(ctx))
+
+	return listed.Sessions, err
 }
 
 // ownAccount is the account the tool's own token on a server belongs to.
 func ownAccount(ctx context.Context, srv *servers.Server) (string, error) {
-	session, err := srv.Client.Session(ctx)
+	session, err := client.Record(srv.API.GetSessionInfo(ctx))
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", srv.Name, err)
 	}
@@ -114,12 +133,12 @@ type accessRow struct {
 	Groups  []accessEntry `json:"groups"         jsonschema:"what the members of each group may do"`
 }
 
-func accessRowOf(a *technitium.Access) accessRow {
+func accessRowOf(a *technitium.PermissionDetails) accessRow {
 	row := accessRow{Section: a.Section, Zone: a.SubItem, Users: []accessEntry{}, Groups: []accessEntry{}}
-	for _, u := range a.Users {
+	for _, u := range a.UserPermissions {
 		row.Users = append(row.Users, accessEntry{Name: u.Username, View: u.CanView, Modify: u.CanModify, Delete: u.CanDelete})
 	}
-	for _, g := range a.Groups {
+	for _, g := range a.GroupPermissions {
 		row.Groups = append(row.Groups, accessEntry{Name: g.Name, View: g.CanView, Modify: g.CanModify, Delete: g.CanDelete})
 	}
 
@@ -192,9 +211,7 @@ func registerAccountTools(r *registry) {
 		if err != nil {
 			return nil, userListOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) ([]technitium.User, error) {
-			return srv.Client.Users(ctx)
-		})
+		answers := ask(ctx, picked, accountsOf)
 		failed, err := failures(answers)
 		if err != nil {
 			return nil, userListOut{}, err
@@ -210,7 +227,7 @@ func registerAccountTools(r *registry) {
 			for _, u := range a.Value {
 				i := slices.IndexFunc(out.Users, func(row userRow) bool { return strings.EqualFold(row.Username, u.Username) })
 				if i < 0 {
-					out.Users = append(out.Users, userRow{Username: u.Username, DisplayName: u.DisplayName, Disabled: u.Disabled, SSO: u.IsSSOUser, LastSignedIn: signedIn(u.RecentSessionLoggedOn)})
+					out.Users = append(out.Users, userRow{Username: u.Username, DisplayName: u.DisplayName, Disabled: u.Disabled, SSO: u.IsSsoUser, LastSignedIn: signedIn(u.RecentSessionLoggedOn)})
 					i = len(out.Users) - 1
 				}
 				out.Users[i].On = append(out.Users[i].On, a.Server.Name)
@@ -251,7 +268,7 @@ func registerAccountTools(r *registry) {
 		if err != nil {
 			return nil, userGetOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.User, error) {
+		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (*technitium.UserDetails, error) {
 			return userOn(ctx, srv, name)
 		})
 		if _, err := failures(answers); err != nil {
@@ -335,11 +352,11 @@ func registerAccountTools(r *registry) {
 			}
 			out.Created = true
 			if done.did("made the account %s on %s", name, srv.Name) {
-				if _, err := srv.Client.CreateUser(ctx, technitium.NewUser{Username: name, Password: in.NewPassword, DisplayName: in.DisplayName}); err != nil {
+				if _, err := srv.API.CreateUser(ctx, technitium.CreateUserOptions{User: name, Pass: in.NewPassword, DisplayName: in.DisplayName}); err != nil {
 					return nil, userSetOut{}, fmt.Errorf("making the account: %w", err)
 				}
 			}
-			before = &technitium.User{Username: name, DisplayName: in.DisplayName, MemberOfGroups: []string{}}
+			before = &technitium.UserDetails{Username: name, DisplayName: in.DisplayName, MemberOfGroups: []string{}}
 		}
 
 		change := technitium.UserChange{}
@@ -373,7 +390,7 @@ func registerAccountTools(r *registry) {
 			change.SessionTimeoutSeconds = in.SessionTimeout
 			done.did("set the sessions of %s to last %d seconds", name, in.SessionTimeout)
 		}
-		if in.DisableTwoFactor && (before.TOTPEnabled || out.Created) {
+		if in.DisableTwoFactor && (before.TotpEnabled || out.Created) {
 			change.DisableTwoFactor = true
 			done.did("removed the second factor of %s", name)
 		}
@@ -384,7 +401,11 @@ func registerAccountTools(r *registry) {
 		}
 		changing := change.NewPassword != "" || change.DisplayName != "" || change.MemberOfGroups != nil || change.Disabled != nil || change.SessionTimeoutSeconds != 0 || change.DisableTwoFactor || change.NewUsername != ""
 		if changing && !in.DryRun {
-			if _, err := srv.Client.SetUser(ctx, name, change); err != nil {
+			options, err := change.Options(name)
+			if err == nil {
+				_, err = srv.API.SetUserDetails(ctx, options)
+			}
+			if err != nil {
 				return nil, userSetOut{}, fmt.Errorf("changing the account: %w", err)
 			}
 		}
@@ -456,7 +477,7 @@ func registerAccountTools(r *registry) {
 		out.Changed, out.Sessions = true, len(before.Sessions)
 		done := &changes{dry: in.DryRun}
 		if done.did("deleted the account %s on %s with its %d sessions and tokens", before.Username, srv.Name, len(before.Sessions)) {
-			if err := srv.Client.DeleteUser(ctx, before.Username); err != nil {
+			if _, err := srv.API.DeleteUser(ctx, technitium.DeleteUserOptions{User: before.Username}); err != nil {
 				return nil, userDeleteOut{}, fmt.Errorf("deleting the account: %w", err)
 			}
 		}
@@ -479,13 +500,13 @@ func registerAccountTools(r *registry) {
 		Servers []groupsOn `json:"servers" jsonschema:"each server asked, with its groups and who is in each"`
 	}
 	groupsOf := func(ctx context.Context, srv *servers.Server) ([]groupRow, error) {
-		groups, err := srv.Client.Groups(ctx)
+		groups, err := client.Record(srv.API.ListGroups(ctx))
 		if err != nil {
 			return nil, err
 		}
 		rows := []groupRow{}
-		for _, g := range groups {
-			detail, err := srv.Client.Group(ctx, g.Name, false)
+		for _, g := range groups.Groups {
+			detail, err := client.Record(srv.API.GetGroupDetails(ctx, technitium.GetGroupDetailsOptions{Group: g.Name}))
 			if err != nil {
 				return nil, err
 			}
@@ -576,7 +597,7 @@ func registerAccountTools(r *registry) {
 			out.Created = true
 			description := deref(in.Description)
 			if done.did("made the group %s on %s", name, srv.Name) {
-				if _, err := srv.Client.CreateGroup(ctx, name, description); err != nil {
+				if _, err := srv.API.CreateGroup(ctx, technitium.CreateGroupOptions{Group: name, Description: description}); err != nil {
 					return nil, groupSetOut{}, fmt.Errorf("making the group: %w", err)
 				}
 			}
@@ -603,7 +624,11 @@ func registerAccountTools(r *registry) {
 			done.did("renamed the group %s to %s", before.Name, renamed)
 		}
 		if (change.Description != nil || change.Members != nil || change.NewName != "") && !in.DryRun {
-			if _, err := srv.Client.SetGroup(ctx, before.Name, change); err != nil {
+			options, err := change.Options(before.Name)
+			if err == nil {
+				_, err = srv.API.SetGroupDetails(ctx, options)
+			}
+			if err != nil {
 				return nil, groupSetOut{}, fmt.Errorf("changing the group: %w", err)
 			}
 		}
@@ -616,7 +641,7 @@ func registerAccountTools(r *registry) {
 			if change.NewName != "" {
 				final = change.NewName
 			}
-			detail, err := srv.Client.Group(ctx, final, false)
+			detail, err := client.Record(srv.API.GetGroupDetails(ctx, technitium.GetGroupDetailsOptions{Group: final}))
 			if err != nil {
 				return nil, groupSetOut{}, fmt.Errorf("the group was changed and could not be read back: %w", err)
 			}
@@ -670,7 +695,7 @@ func registerAccountTools(r *registry) {
 		out.Changed, out.Members = true, groups[i].Members
 		done := &changes{dry: in.DryRun}
 		if done.did("deleted the group %s on %s, which had %d members", groups[i].Name, srv.Name, len(groups[i].Members)) {
-			if err := srv.Client.DeleteGroup(ctx, groups[i].Name); err != nil {
+			if _, err := srv.API.DeleteGroup(ctx, technitium.DeleteGroupOptions{Group: groups[i].Name}); err != nil {
 				return nil, groupDeleteOut{}, fmt.Errorf("deleting the group: %w", err)
 			}
 		}
@@ -695,9 +720,7 @@ func registerAccountTools(r *registry) {
 		if err != nil {
 			return nil, sessionListOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) ([]technitium.OpenSession, error) {
-			return srv.Client.Sessions(ctx)
-		})
+		answers := ask(ctx, picked, sessionsOf)
 		if _, err := failures(answers); err != nil {
 			return nil, sessionListOut{}, err
 		}
@@ -739,12 +762,12 @@ func registerAccountTools(r *registry) {
 		if err != nil {
 			return nil, sessionDeleteOut{}, err
 		}
-		sessions, err := srv.Client.Sessions(ctx)
+		sessions, err := sessionsOf(ctx, srv)
 		if err != nil {
 			return nil, sessionDeleteOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
 		out := sessionDeleteOut{Server: srv.Name, Changes: []string{}}
-		i := slices.IndexFunc(sessions, func(s technitium.OpenSession) bool { return s.PartialToken == id })
+		i := slices.IndexFunc(sessions, func(s technitium.UserSessionDetails) bool { return s.PartialToken == id })
 		if i < 0 {
 			out.Note = "the server has no session or token with that id: there is nothing to end"
 
@@ -762,7 +785,7 @@ func registerAccountTools(r *registry) {
 		}
 		done := &changes{dry: in.DryRun}
 		if done.did("%s on %s", what, srv.Name) {
-			if err := srv.Client.DeleteSession(ctx, id); err != nil {
+			if _, err := srv.API.DeleteSession(ctx, technitium.DeleteSessionOptions{PartialToken: id}); err != nil {
 				return nil, sessionDeleteOut{}, fmt.Errorf("ending the session: %w", err)
 			}
 		}
@@ -803,16 +826,20 @@ func registerAccountTools(r *registry) {
 		if account == nil {
 			return nil, tokenCreateOut{}, fmt.Errorf("%s has no account named %s: user_list names the accounts, and user_set makes one", srv.Name, name)
 		}
-		named := func(s technitium.OpenSession) bool {
+		named := func(s technitium.UserSessionDetails) bool {
 			return s.Type == technitium.SessionAPIToken && s.TokenName == tokenName
 		}
 		if slices.ContainsFunc(account.Sessions, named) {
 			return nil, tokenCreateOut{}, fmt.Errorf("%s already has a token named %q on %s: a name tells one token from another, so give this one its own", account.Username, tokenName, srv.Name)
 		}
-		token, err := srv.Client.CreateTokenAs(ctx, account.Username, tokenName)
+		made, err := client.Record(srv.API.AdministrationCreateAPIToken(ctx, technitium.AdministrationCreateAPITokenOptions{User: account.Username, TokenName: tokenName}))
+		if err == nil && made.Token == "" {
+			err = errors.New("admin/sessions/createToken: the server said ok and gave no token")
+		}
 		if err != nil {
 			return nil, tokenCreateOut{}, fmt.Errorf("making the token: %w", err)
 		}
+		token := made.Token
 
 		return nil, tokenCreateOut{Server: srv.Name, Username: account.Username, TokenName: tokenName, Token: token, Note: "this is the only time the token is shown: give it to whoever asked for it and keep it nowhere else. session_delete deletes it"}, nil
 	})

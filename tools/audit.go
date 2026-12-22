@@ -67,15 +67,15 @@ type audited struct {
 
 // knows notes the nodes of a cluster as one server says they are, so that a
 // node that could not be read itself is still known as a server.
-func (a *audited) knows(state *technitium.Cluster) {
+func (a *audited) knows(state *technitium.ClusterState) {
 	if state == nil {
 		return
 	}
-	for _, n := range state.Nodes {
+	for _, n := range state.ClusterNodes {
 		if name := cleanName(n.Name); name != "" && !slices.Contains(a.nodeNames, name) {
 			a.nodeNames = append(a.nodeNames, name)
 		}
-		for _, text := range n.IPAddresses {
+		for _, text := range n.IpAddresses {
 			if addr, ok := parseAddr(text); ok && !slices.Contains(a.nodeAddresses, addr) {
 				a.nodeAddresses = append(a.nodeAddresses, addr)
 			}
@@ -412,7 +412,7 @@ func (r *registry) audited(ctx context.Context, server string, need needs) (*aud
 	}
 	// the address each server is configured at, when it is one: a server that could not be read is still a server
 	for _, srv := range picked {
-		if u, err := url.Parse(srv.Client.BaseURL()); err == nil {
+		if u, err := url.Parse(srv.URL); err == nil {
 			if addr, ok := parseAddr(u.Hostname()); ok {
 				a.reached = append(a.reached, addr)
 			}

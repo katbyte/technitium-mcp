@@ -31,7 +31,7 @@ func TestServerSettings(t *testing.T) {
 	p := newPair(t)
 	p.dock.Answer("settings/get", dockSettings)
 	p.rpi.Answer("settings/get", rpiSettings)
-	p.dock.Answer("apps/list", `{"apps":[{"name":"Query Logs (Sqlite)","version":"8.0","dnsApps":[{"classPath":"QueryLogsSqlite.App","isQueryLogger":true}]},{"name":"Block Page","version":"1.0","dnsApps":[{"classPath":"x","isQueryLogger":false}]}]}`)
+	p.dock.Answer("apps/list", `{"apps":[{"name":"Query Logs (Sqlite)","version":"8.0","dnsApps":[{"classPath":"QueryLogsSqlite.App","isQueryLogger":true,"isQueryLogs":true}]},{"name":"Block Page","version":"1.0","dnsApps":[{"classPath":"x","isQueryLogger":false}]}]}`)
 	p.rpi.Fail("apps/list", "error", "Access was denied.")
 	suite := p.session(t, Options{})
 

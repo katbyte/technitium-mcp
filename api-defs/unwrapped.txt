@@ -1,5 +1,0 @@
-# The API calls in the vendored document that sdk/technitium has no method for, one path a line, sorted.
-# There are none: the client wraps every call the document has, and this list is where a call a newer
-# document adds waits, on purpose and by name, until it is wrapped. TestAPICallsAreTheDocuments
-# (sdk/technitium) keeps it exact: wrap a call and its line must go; a call a new document adds fails
-# the test until it is wrapped or listed here.

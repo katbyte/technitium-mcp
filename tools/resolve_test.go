@@ -133,8 +133,8 @@ func TestDNSResolveSaysWhatIsBlocked(t *testing.T) {
 	t.Parallel()
 
 	p := newPair(t)
-	p.dock.Answer("dnsClient/resolve", answerOf("source=blocked-zone; domain=ads.example.net", ""))
-	p.rpi.Answer("dnsClient/resolve", answerOf("", ""))
+	p.dock.Answer("dnsClient/resolve", resolvedJSON("source=blocked-zone; domain=ads.example.net", ""))
+	p.rpi.Answer("dnsClient/resolve", resolvedJSON("", ""))
 	suite := p.session(t, Options{})
 
 	out := suite.Call(t, "dns_resolve", map[string]any{"name": "x.ads.example.net"})
@@ -143,7 +143,7 @@ func TestDNSResolveSaysWhatIsBlocked(t *testing.T) {
 		t.Errorf("a name one server blocks = %v", out)
 	}
 
-	p.both("dnsClient/resolve", answerOf("source=block-list-zone; blockListUrl=https://lists.example.org/ads.txt; domain=example.net", ""))
+	p.both("dnsClient/resolve", resolvedJSON("source=block-list-zone; blockListUrl=https://lists.example.org/ads.txt; domain=example.net", ""))
 	out = suite.Call(t, "dns_resolve", map[string]any{"name": "x.ads.example.net"})
 	if rows = acctest.Rows(t, out["answers"], "answers"); rows[1]["blocked"] != "by the block list https://lists.example.org/ads.txt: the entry example.net" || out["differ"] != nil {
 		t.Errorf("a name a block list blocks on both = %v", out)

@@ -25,8 +25,8 @@ type zoneProblem struct {
 
 // held is one server's zones with their records.
 type held struct {
-	zones    []technitium.Zone
-	catalogs []technitium.Zone
+	zones    []technitium.ZoneInfo
+	catalogs []technitium.ZoneInfo
 	records  [][]technitium.Record
 	problems []zoneProblem
 }
@@ -51,7 +51,7 @@ type inventory struct {
 	// catalogs are the catalog zones each server holds, by server, each
 	// with whether it is the catalog itself or a copy the server follows:
 	// they are in no other list here, since nothing resolves from one
-	catalogs map[string][]technitium.Zone
+	catalogs map[string][]technitium.ZoneInfo
 }
 
 // readInventory reads every zone the servers hold that keep lets through,
@@ -59,26 +59,26 @@ type inventory struct {
 // zone a server will not give the records of is a problem said beside the
 // rest; a server that cannot be asked at all is a failure; and only every
 // server failing is an error.
-func readInventory(ctx context.Context, picked []*servers.Server, keep func(z *technitium.Zone) bool) (*inventory, error) {
+func readInventory(ctx context.Context, picked []*servers.Server, keep func(z *technitium.ZoneInfo) bool) (*inventory, error) {
 	answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (held, error) {
-		zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+		zones, err := zonesOf(ctx, srv)
 		if err != nil {
 			return held{}, err
 		}
-		var catalogs []technitium.Zone
+		var catalogs []technitium.ZoneInfo
 		for i := range zones {
 			if zones[i].Type == technitium.ZoneCatalog || zones[i].Type == technitium.ZoneSecondaryCatalog {
 				catalogs = append(catalogs, zones[i])
 			}
 		}
-		zones = slices.DeleteFunc(zones, func(z technitium.Zone) bool { return !keep(&z) })
+		zones = slices.DeleteFunc(zones, func(z technitium.ZoneInfo) bool { return !keep(&z) })
 
 		out := held{zones: zones, catalogs: catalogs, records: make([][]technitium.Record, len(zones))}
 		failed := make([]error, len(zones))
 		// a zone that cannot be read is kept as that zone's own failure, and
 		// the rest are read all the same
 		if err := parallel.Each(ctx, len(zones), zoneReaders, func(ctx context.Context, i int) error {
-			read, readErr := srv.Client.ZoneRecords(ctx, zones[i].Name)
+			read, readErr := zoneRecords(ctx, srv, zones[i].Name)
 			if failed[i] = readErr; readErr == nil {
 				out.records[i] = read.Records
 			}
@@ -100,7 +100,7 @@ func readInventory(ctx context.Context, picked []*servers.Server, keep func(z *t
 		return nil, err
 	}
 
-	inv := &inventory{failed: failed, catalogs: map[string][]technitium.Zone{}}
+	inv := &inventory{failed: failed, catalogs: map[string][]technitium.ZoneInfo{}}
 	byName := map[string]*inventoryZone{}
 	for _, a := range answers {
 		if a.Err != nil {
@@ -127,12 +127,10 @@ func readInventory(ctx context.Context, picked []*servers.Server, keep func(z *t
 	return inv, nil
 }
 
-// served reports whether a zone is one a server answers names from: not one
-// it made for its own use, and not a catalog, whose records are the list of
-// its member zones kept as PTR and TXT records - bookkeeping that points at
-// every zone it lists, and nothing anyone resolves.
-func served(z *technitium.Zone) bool {
-	return !z.Internal && z.Type != technitium.ZoneCatalog && z.Type != technitium.ZoneSecondaryCatalog
+// served reports whether a zone is one a server answers names from: not a catalog, whose records are the list of its member zones kept as PTR
+// and TXT records - bookkeeping that points at every zone it lists, and nothing anyone resolves.
+func served(z *technitium.ZoneInfo) bool {
+	return z.Type != technitium.ZoneCatalog && z.Type != technitium.ZoneSecondaryCatalog
 }
 
 // cleanName is a domain name as two are compared: lower case, with no dot at

@@ -1,0 +1,600 @@
+{
+  "Name": "Log",
+  "Tag": "Log",
+  "Operations": [
+    {
+      "Name": "DeleteAllLogs",
+      "OperationId": "DeleteAllLogs",
+      "Method": "POST",
+      "Path": "/api/logs/deleteAll",
+      "Description": "Delete All Logs",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DeleteLog",
+      "OperationId": "DeleteLog",
+      "Method": "POST",
+      "Path": "/api/logs/delete",
+      "Description": "Delete Log",
+      "Options": [
+        {
+          "Name": "log",
+          "Field": "Log",
+          "In": "Form",
+          "Description": "The `fileName` returned by the List Logs API call.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Form",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "DownloadLog",
+      "OperationId": "DownloadLog",
+      "Method": "GET",
+      "Path": "/api/logs/download",
+      "Description": "Download Log",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "fileName",
+          "Field": "FileName",
+          "In": "Query",
+          "Description": "The `fileName` returned by the List Logs API call.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "limit",
+          "Field": "Limit",
+          "In": "Query",
+          "Description": "The limit of number of mega bytes to download the log file. Default value is `0` when parameter is missing which indicates there is no limit.",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/octet-stream",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ExportQueryLogs",
+      "OperationId": "ExportQueryLogs",
+      "Method": "GET",
+      "Path": "/api/logs/export",
+      "Description": "Export Query Logs",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Query",
+          "Description": "The name of the installed DNS app.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "classPath",
+          "Field": "ClassPath",
+          "In": "Query",
+          "Description": "The class path of the DNS app.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "start",
+          "Field": "Start",
+          "In": "Query",
+          "Description": "The start date time in ISO 8601 format to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "end",
+          "Field": "End",
+          "In": "Query",
+          "Description": "The end date time in ISO 8601 format to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "clientIpAddress",
+          "Field": "ClientIpAddress",
+          "In": "Query",
+          "Description": "The client IP address to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "protocol",
+          "Field": "Protocol",
+          "In": "Query",
+          "Description": "The DNS transport protocol to filter the logs. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "responseType",
+          "Field": "ResponseType",
+          "In": "Query",
+          "Description": "The DNS server response type to filter the logs. Valid values are [`Authoritative`, `Recursive`, `Cached`, `Blocked`, `UpstreamBlocked`, `CacheBlocked`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "rcode",
+          "Field": "Rcode",
+          "In": "Query",
+          "Description": "The DNS response code to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "qname",
+          "Field": "Qname",
+          "In": "Query",
+          "Description": "The query name (QNAME) in the request question section to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "qtype",
+          "Field": "Qtype",
+          "In": "Query",
+          "Description": "The DNS resource record type (QTYPE) in the request question section to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "qclass",
+          "Field": "Qclass",
+          "In": "Query",
+          "Description": "The DNS class (QCLASS) in the request question section to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/octet-stream",
+        "Type": {
+          "Type": "RawFile"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "ListLogs",
+      "OperationId": "ListLogs",
+      "Method": "GET",
+      "Path": "/api/logs/list",
+      "Description": "List Logs",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "ListLogsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ]
+    },
+    {
+      "Name": "QueryLogs",
+      "OperationId": "QueryLogs",
+      "Method": "GET",
+      "Path": "/api/logs/query",
+      "Description": "Query Logs",
+      "Options": [
+        {
+          "Name": "node",
+          "Field": "Node",
+          "In": "Query",
+          "Description": "The node domain name for which the this API call is intended. When unspecified, the current node is used. This parameter can be used only when Clustering is initialized.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "name",
+          "Field": "Name",
+          "In": "Query",
+          "Description": "The name of the installed DNS app.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "classPath",
+          "Field": "ClassPath",
+          "In": "Query",
+          "Description": "The class path of the DNS app.",
+          "Required": true,
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "pageNumber",
+          "Field": "PageNumber",
+          "In": "Query",
+          "Description": "The page number of the data set to retrieve.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "entriesPerPage",
+          "Field": "EntriesPerPage",
+          "In": "Query",
+          "Description": "The number of entries per page.",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "descendingOrder",
+          "Field": "DescendingOrder",
+          "In": "Query",
+          "Description": "Orders the selected data set in descending order.",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "start",
+          "Field": "Start",
+          "In": "Query",
+          "Description": "The start date time in ISO 8601 format to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "end",
+          "Field": "End",
+          "In": "Query",
+          "Description": "The end date time in ISO 8601 format to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "clientIpAddress",
+          "Field": "ClientIpAddress",
+          "In": "Query",
+          "Description": "The client IP address to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "protocol",
+          "Field": "Protocol",
+          "In": "Query",
+          "Description": "The DNS transport protocol to filter the logs. Valid values are [`Udp`, `Tcp`, `Tls`, `Https`, `Quic`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "responseType",
+          "Field": "ResponseType",
+          "In": "Query",
+          "Description": "The DNS server response type to filter the logs. Valid values are [`Authoritative`, `Recursive`, `Cached`, `Blocked`, `UpstreamBlocked`, `CacheBlocked`].",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "rcode",
+          "Field": "Rcode",
+          "In": "Query",
+          "Description": "The DNS response code to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "qname",
+          "Field": "Qname",
+          "In": "Query",
+          "Description": "The query name (QNAME) in the request question section to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "qtype",
+          "Field": "Qtype",
+          "In": "Query",
+          "Description": "The DNS resource record type (QTYPE) in the request question section to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "qclass",
+          "Field": "Qclass",
+          "In": "Query",
+          "Description": "The DNS class (QCLASS) in the request question section to filter the logs.",
+          "Type": {
+            "Type": "String"
+          }
+        }
+      ],
+      "Response": {
+        "ContentType": "application/json",
+        "Type": {
+          "Type": "Reference",
+          "ReferenceName": "QueryLogsAnswer"
+        }
+      },
+      "ExpectedStatusCodes": [
+        200
+      ],
+      "Pageable": {
+        "StartIndexOption": "PageNumber",
+        "LimitOption": "EntriesPerPage",
+        "ByPage": true,
+        "ItemsField": "Entries",
+        "TotalField": "TotalEntries",
+        "ItemType": {
+          "Type": "Reference",
+          "ReferenceName": "QueryLogsAnswerEntries"
+        }
+      }
+    }
+  ],
+  "Models": [
+    {
+      "Name": "ListLogsAnswer",
+      "Fields": [
+        {
+          "Name": "LogFiles",
+          "JsonName": "logFiles",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "ListLogsAnswerLogFiles"
+            }
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "ListLogsAnswerLogFiles",
+      "Fields": [
+        {
+          "Name": "FileName",
+          "JsonName": "fileName",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Size",
+          "JsonName": "size",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "QueryLogsAnswer",
+      "Fields": [
+        {
+          "Name": "Entries",
+          "JsonName": "entries",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "QueryLogsAnswerEntries"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "PageNumber",
+          "JsonName": "pageNumber",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalEntries",
+          "JsonName": "totalEntries",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TotalPages",
+          "JsonName": "totalPages",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Name": "QueryLogsAnswerEntries",
+      "Fields": [
+        {
+          "Name": "Answer",
+          "JsonName": "answer",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ClientIpAddress",
+          "JsonName": "clientIpAddress",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Protocol",
+          "JsonName": "protocol",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Qclass",
+          "JsonName": "qclass",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Qname",
+          "JsonName": "qname",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Qtype",
+          "JsonName": "qtype",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Rcode",
+          "JsonName": "rcode",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "ResponseRtt",
+          "JsonName": "responseRtt",
+          "Type": {
+            "Type": "Double"
+          }
+        },
+        {
+          "Name": "ResponseType",
+          "JsonName": "responseType",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RowNumber",
+          "JsonName": "rowNumber",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Timestamp",
+          "JsonName": "timestamp",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        }
+      ]
+    }
+  ]
+}

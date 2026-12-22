@@ -162,7 +162,7 @@ func TestLoadTakesTheHighestVersion(t *testing.T) {
 		"technitium-apidocs-15.10.0.md": call("new"),
 		"technitium-apidocs-9.md":       call("older"),
 		"README.md":                     call("readme"),
-		"unwrapped.txt":                 {Data: []byte("old\n")},
+		"notes.txt":                     {Data: []byte("old\n")},
 	})
 	if err != nil {
 		t.Fatal(err)

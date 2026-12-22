@@ -55,28 +55,28 @@ func registerImportTool(r *registry) {
 		}
 
 		// asked first without writing anything: what would come in, and whether there is anything to bring
-		res, err := srv.Client.Resolve(ctx, q)
+		res, err := resolve(ctx, srv, q)
 		if err != nil {
 			return nil, importOut{}, fmt.Errorf("asking for %s %s: %w", recordType, name, err)
 		}
-		out := importOut{Server: srv.Name, Changes: []string{}, Asked: res.Metadata.NameServer, Records: []string{}}
+		out := importOut{Server: srv.Name, Changes: []string{}, Asked: res.Meta().NameServer, Records: []string{}}
 		for i := range res.Answer {
 			if rec := &res.Answer[i]; rec.Type != "RRSIG" {
 				out.Records = append(out.Records, rec.Name+" "+rec.Type+" "+rec.Value())
 			}
 		}
 		if len(out.Records) == 0 {
-			out.Note = fmt.Sprintf("the answer was %s with no %s record for %s: there is nothing to copy in", res.RCode, recordType, name)
+			out.Note = fmt.Sprintf("the answer was %s with no %s record for %s: there is nothing to copy in", res.RCODE, recordType, name)
 
 			return nil, out, nil
 		}
 
 		// the zone the records go into: the closest the server holds for the name, which it makes when it holds none
-		zones, err := srv.Client.Zones(ctx, technitium.ZoneFilter{})
+		zones, err := zonesOf(ctx, srv)
 		if err != nil {
 			return nil, importOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
-		var held *technitium.Zone
+		var held *technitium.ZoneInfo
 		for i := range zones {
 			if zone := cleanName(zones[i].Name); (name == zone || strings.HasSuffix(name, "."+zone)) && (held == nil || len(zone) > len(held.Name)) {
 				held = &zones[i]
@@ -99,10 +99,10 @@ func registerImportTool(r *registry) {
 			return nil, out, nil
 		}
 
-		if _, err := srv.Client.ImportResolved(ctx, q); err != nil {
+		if _, err := importResolved(ctx, srv, q); err != nil {
 			return nil, importOut{}, fmt.Errorf("copying the records in: %w", err)
 		}
-		at, err := srv.Client.RecordsAt(ctx, name, out.Zone)
+		at, err := recordsAt(ctx, srv, name, out.Zone)
 		if err != nil {
 			return nil, importOut{}, fmt.Errorf("the records were copied in and could not be read back: %w", err)
 		}

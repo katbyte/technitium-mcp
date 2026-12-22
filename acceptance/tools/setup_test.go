@@ -43,7 +43,7 @@ const (
 func makeSplit(ctx context.Context, first *technitium.Client) error {
 	add := func(c *technitium.Client, on, zone string, records map[string]string) error {
 		for name, address := range records {
-			if _, err := c.AddRecord(ctx, technitium.NewRecord{Zone: zone, Name: name + "." + zone, Type: "A", Data: technitium.RData{"ipAddress": address}}); err != nil {
+			if err := testenv.AddRecord(ctx, c, technitium.NewRecord{Zone: zone, Name: name + "." + zone, Type: "A", Data: technitium.RData{"ipAddress": address}}); err != nil {
 				return fmt.Errorf("%s: adding %s.%s: %w", on, name, zone, err)
 			}
 		}
@@ -64,7 +64,7 @@ func makeSplit(ctx context.Context, first *technitium.Client) error {
 	if err != nil {
 		return err
 	}
-	if _, err := second.CreateZone(ctx, technitium.NewZone{Name: splitZone, Type: technitium.ZonePrimary}); err != nil {
+	if err := testenv.CreateZone(ctx, second, technitium.NewZone{Name: splitZone, Type: technitium.ZonePrimary}); err != nil {
 		return fmt.Errorf("%s: creating %s: %w", world.Second, splitZone, err)
 	}
 
@@ -74,10 +74,14 @@ func makeSplit(ctx context.Context, first *technitium.Client) error {
 // makeSetup gives the first server's setup zone its mistakes. The zone
 // itself is made with the first server's other zones.
 func makeSetup(ctx context.Context, first *technitium.Client) error {
-	if _, err := first.AddRecord(ctx, technitium.NewRecord{Zone: setupZone, Name: setupZone, Type: "NS", Data: technitium.RData{"nameServer": strangeNS}}); err != nil {
+	if err := testenv.AddRecord(ctx, first, technitium.NewRecord{Zone: setupZone, Name: setupZone, Type: "NS", Data: technitium.RData{"nameServer": strangeNS}}); err != nil {
 		return fmt.Errorf("%s: adding a name server to %s: %w", world.First, setupZone, err)
 	}
-	if err := first.SetZoneOptions(ctx, setupZone, technitium.ZoneChange{ZoneTransfer: technitium.PolicyAllow, Update: technitium.PolicyAllow}); err != nil {
+	options, err := technitium.ZoneChange{ZoneTransfer: technitium.PolicyAllow, Update: technitium.PolicyAllow}.Options(setupZone)
+	if err != nil {
+		return err
+	}
+	if _, err := first.SetZoneOptions(ctx, options); err != nil {
 		return fmt.Errorf("%s: opening %s: %w", world.First, setupZone, err)
 	}
 
@@ -245,13 +249,13 @@ func TestZoneChanges(t *testing.T) {
 	}
 	// a test's own context is cancelled before its clean-ups run
 	ctx := context.WithoutCancel(t.Context())
-	holds := func(c *technitium.Client) *technitium.Zone {
+	holds := func(c *technitium.Client) *technitium.ZoneInfo {
 		t.Helper()
-		zones, listErr := c.Zones(ctx, technitium.ZoneFilter{})
+		zones, listErr := testenv.Zones(ctx, c)
 		if listErr != nil {
 			t.Fatal(listErr)
 		}
-		if i := slices.IndexFunc(zones, func(z technitium.Zone) bool { return z.Name == madeZone }); i >= 0 {
+		if i := slices.IndexFunc(zones, func(z technitium.ZoneInfo) bool { return z.Name == madeZone }); i >= 0 {
 			return &zones[i]
 		}
 
@@ -259,7 +263,7 @@ func TestZoneChanges(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		for _, srv := range world.Set.Every() {
-			_ = srv.Client.DeleteZone(ctx, madeZone)
+			_ = testenv.DeleteZone(ctx, srv.API, madeZone)
 		}
 	})
 
@@ -286,7 +290,7 @@ func TestZoneChanges(t *testing.T) {
 	}
 	change := map[string]any{"zone": madeZone, "transfer": "usespecifiednetworkacl", "transfer_networks": []string{other}, "notify": "SpecifiedNameServers", "notify_servers": []string{other}, "soa_responsible": "ops@" + madeZone, "refresh": 600}
 	dry = suite.Call(t, "zone_edit", on(map[string]any{"zone": madeZone, "transfer": "Allow", "dry_run": true}))
-	if got, err := first.ZoneOptions(ctx, madeZone); err != nil || got.ZoneTransfer != "AllowOnlyZoneNameServers" || len(acctest.Strs(t, dry["changes"], "changes")) != 1 || !strings.Contains(acctest.Str(dry["note"]), "anyone who can reach the server may now transfer the zone whole") {
+	if got, err := testenv.ZoneOptions(ctx, first, madeZone); err != nil || got.ZoneTransfer != "AllowOnlyZoneNameServers" || len(acctest.Strs(t, dry["changes"], "changes")) != 1 || !strings.Contains(acctest.Str(dry["note"]), "anyone who can reach the server may now transfer the zone whole") {
 		t.Errorf("a dry run = %v, and the zone's transfer policy is %v, %v", dry, got.ZoneTransfer, err)
 	}
 	edited := suite.Call(t, "zone_edit", on(change))
@@ -338,7 +342,7 @@ func TestZoneChanges(t *testing.T) {
 	if !acctest.EventuallyWithin(time.Minute, func() bool {
 		mine, theirs := holds(first), holds(second)
 
-		return mine != nil && theirs != nil && theirs.SOASerial == mine.SOASerial && !theirs.SyncFailed
+		return mine != nil && theirs != nil && theirs.SoaSerial == mine.SoaSerial && !theirs.SyncFailed
 	}) {
 		t.Fatalf("%s's copy of %s never caught up with %s: %+v", world.Second, madeZone, world.First, holds(second))
 	}
@@ -354,9 +358,9 @@ func TestZoneChanges(t *testing.T) {
 		t.Errorf("resynced = %v", resynced)
 	}
 	if !acctest.EventuallyWithin(time.Minute, func() bool {
-		at, readErr := second.RecordsAt(ctx, "late."+madeZone, madeZone)
+		at, readErr := testenv.RecordsAt(ctx, second, "late."+madeZone, madeZone, false)
 
-		return readErr == nil && len(at.Records) == 1 && at.Records[0].Value() == "10.4.4.9"
+		return readErr == nil && len(at) == 1 && at[0].Value() == "10.4.4.9"
 	}) {
 		t.Errorf("%s's copy never had the record added on %s after it was resynced", world.Second, world.First)
 	}

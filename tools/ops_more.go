@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/servers"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -20,6 +21,13 @@ const (
 	logLinesDefault = 200
 	exportRowsMost  = 5000
 )
+
+// logFilesOf lists the files a server writes its own log to, a file a day.
+func logFilesOf(ctx context.Context, srv *servers.Server) ([]technitium.ListLogsAnswerLogFiles, error) {
+	listed, err := client.Record(srv.API.ListLogs(ctx))
+
+	return listed.LogFiles, err
+}
 
 // logFilter is what a search of the log of queries is narrowed by, as a
 // tool is given it.
@@ -54,10 +62,10 @@ func (f logFilter) query() (technitium.LogQuery, error) {
 	if q.Name = strings.TrimSuffix(strings.TrimSpace(f.Name), "."); q.Name != "" && !strings.Contains(q.Name, "*") {
 		q.Name = "*" + q.Name + "*"
 	}
-	if client := strings.TrimSpace(f.Client); client != "" {
-		addr, ok := parseAddr(client)
+	if who := strings.TrimSpace(f.Client); who != "" {
+		addr, ok := parseAddr(who)
 		if !ok {
-			return q, fmt.Errorf("client %q: the log is searched by one client's address, exactly", client)
+			return q, fmt.Errorf("client %q: the log is searched by one client's address, exactly", who)
 		}
 		q.Client = addr.String()
 	}
@@ -108,9 +116,7 @@ func registerOpsMoreTools(r *registry) {
 		if err != nil {
 			return nil, logFilesOut{}, err
 		}
-		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) ([]technitium.LogFile, error) {
-			return srv.Client.LogFiles(ctx)
-		})
+		answers := ask(ctx, picked, logFilesOf)
 		if _, err := failures(answers); err != nil {
 			return nil, logFilesOut{}, err
 		}
@@ -168,7 +174,7 @@ func registerOpsMoreTools(r *registry) {
 		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (logReadOn, error) {
 			row := logReadOn{Server: srv.Name, File: strings.TrimSpace(in.File), Lines: []string{}}
 			if row.File == "" {
-				files, err := srv.Client.LogFiles(ctx)
+				files, err := logFilesOf(ctx, srv)
 				if err != nil {
 					return row, err
 				}
@@ -177,7 +183,7 @@ func registerOpsMoreTools(r *registry) {
 				}
 				row.File = files[0].FileName
 			}
-			text, err := srv.Client.DownloadLog(ctx, row.File, 0)
+			text, err := fileText(srv.API.DownloadLog(ctx, technitium.DownloadLogOptions{FileName: row.File}))
 			if err != nil {
 				return row, err
 			}
@@ -242,7 +248,7 @@ func registerOpsMoreTools(r *registry) {
 		if err != nil {
 			return nil, logDeleteOut{}, err
 		}
-		files, err := srv.Client.LogFiles(ctx)
+		files, err := logFilesOf(ctx, srv)
 		if err != nil {
 			return nil, logDeleteOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
@@ -255,25 +261,25 @@ func registerOpsMoreTools(r *registry) {
 			return nil, out, nil
 		case in.All:
 			if done.did("deleted all %d log files of %s", len(files), srv.Name) {
-				if err := srv.Client.DeleteAllLogs(ctx); err != nil {
+				if _, err := srv.API.DeleteAllLogs(ctx); err != nil {
 					return nil, logDeleteOut{}, fmt.Errorf("deleting the log files: %w", err)
 				}
 			}
-		case !slices.ContainsFunc(files, func(f technitium.LogFile) bool { return f.FileName == file }):
+		case !slices.ContainsFunc(files, func(f technitium.ListLogsAnswerLogFiles) bool { return f.FileName == file }):
 			// the server deletes a file that is not there without a word, so it is said here
 			out.Note = "the server has no log file by that name: log_files names the ones it has"
 
 			return nil, out, nil
 		default:
 			if done.did("deleted the log file %s of %s", file, srv.Name) {
-				if err := srv.Client.DeleteLog(ctx, file); err != nil {
+				if _, err := srv.API.DeleteLog(ctx, technitium.DeleteLogOptions{Log: file}); err != nil {
 					return nil, logDeleteOut{}, fmt.Errorf("deleting the log file: %w", err)
 				}
 			}
 		}
 		out.Changed, out.Changes = true, done.said
 		if !in.DryRun {
-			after, err := srv.Client.LogFiles(ctx)
+			after, err := logFilesOf(ctx, srv)
 			if err != nil {
 				return nil, logDeleteOut{}, fmt.Errorf("the log was deleted and the files could not be listed again: %w", err)
 			}
@@ -327,10 +333,16 @@ func registerOpsMoreTools(r *registry) {
 			}
 			asked := q
 			asked.App, asked.ClassPath = own.App, own.ClassPath
-			text, err := srv.Client.ExportQueryLog(ctx, asked)
+			options, err := asked.ExportOptions()
 			if err != nil {
 				return row, err
 			}
+			text, err := fileText(srv.API.ExportQueryLogs(ctx, options))
+			if err != nil {
+				return row, err
+			}
+			// the file starts with a mark saying it is UTF-8, which is no part of its first row
+			text = strings.TrimPrefix(text, "\ufeff")
 			lines := strings.Split(strings.TrimRight(text, "\r\n"), "\n")
 			row.Of = max(len(lines)-1, 0)
 			row.Rows = min(row.Of, limit)
@@ -393,21 +405,24 @@ func registerOpsMoreTools(r *registry) {
 		}
 		answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (metricsOn, error) {
 			row := metricsOn{Server: srv.Name}
-			got, err := srv.Client.Metrics(ctx)
+			got, err := client.Record(srv.API.GetMetricsJSON(ctx))
+			if err == nil && got.LifetimeCounters == nil {
+				err = errors.New("dashboard/metrics/json: the server said ok and gave no counts")
+			}
 			if err != nil {
 				return row, err
 			}
-			total := got.Lifetime
-			row.UpSince, row.UptimeSeconds = utc(got.UpSince), got.UptimeSeconds
-			row.Queries, row.NoError, row.ServerFailure, row.NxDomain, row.Refused = total.Queries, total.NoError, total.ServerFailure, total.NxDomain, total.Refused
-			row.Authoritative, row.Recursive, row.Cached, row.Blocked, row.Dropped, row.Clients = total.Authoritative, total.Recursive, total.Cached, total.Blocked, total.Dropped, total.Clients
-			if healthErr := srv.Client.HealthCheck(ctx, cleanName(in.Check), ""); healthErr != nil {
+			total := got.LifetimeCounters
+			row.UpSince, row.UptimeSeconds = utc(got.Uptimestamp), int64(got.UptimeSeconds)
+			row.Queries, row.NoError, row.ServerFailure, row.NxDomain, row.Refused = total.TotalQueries, total.TotalNoError, total.TotalServerFailure, total.TotalNxDomain, total.TotalRefused
+			row.Authoritative, row.Recursive, row.Cached, row.Blocked, row.Dropped, row.Clients = total.TotalAuthoritative, total.TotalRecursive, total.TotalCached, total.TotalBlocked, total.TotalDropped, total.TotalClients
+			if healthErr := healthCheck(ctx, srv, cleanName(in.Check)); healthErr != nil {
 				row.Unhealthy = healthErr.Error()
 			} else {
 				row.Healthy = true
 			}
 			if in.Prometheus {
-				if row.Prometheus, err = srv.Client.MetricsText(ctx); err != nil {
+				if row.Prometheus, err = fileText(srv.API.GetMetricsPrometheusTextFormat(ctx)); err != nil {
 					return row, err
 				}
 			}
@@ -449,15 +464,15 @@ func registerOpsMoreTools(r *registry) {
 		if err != nil {
 			return nil, statsDeleteOut{}, err
 		}
-		before, err := srv.Client.Stats(ctx, technitium.StatsWindow{Type: "LastYear"})
+		before, err := statsOf(ctx, srv, technitium.StatsWindow{Type: technitium.StatsLastYear})
 		if err != nil {
 			return nil, statsDeleteOut{}, fmt.Errorf("%s: %w", srv.Name, err)
 		}
 
-		out := statsDeleteOut{Server: srv.Name, Changed: true, Queries: before.Totals.Queries}
+		out := statsDeleteOut{Server: srv.Name, Changed: true, Queries: before.Stats.TotalQueries}
 		done := &changes{dry: in.DryRun}
-		if done.did("deleted every statistic %s kept, which counted %d queries over the last year", srv.Name, before.Totals.Queries) {
-			if err := srv.Client.DeleteAllStats(ctx); err != nil {
+		if done.did("deleted every statistic %s kept, which counted %d queries over the last year", srv.Name, before.Stats.TotalQueries) {
+			if _, err := srv.API.DeleteAllStats(ctx); err != nil {
 				return nil, statsDeleteOut{}, fmt.Errorf("deleting the statistics: %w", err)
 			}
 		}

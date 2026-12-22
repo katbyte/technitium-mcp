@@ -23,7 +23,7 @@ func TestOneServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if set.Len() != 1 || !slices.Equal(set.Names(), []string{Default}) || set.Every()[0].Client.BaseURL() != dockURL {
+	if set.Len() != 1 || !slices.Equal(set.Names(), []string{Default}) || set.Every()[0].URL != dockURL {
 		t.Errorf("the set = %v", set.Names())
 	}
 
@@ -56,7 +56,7 @@ func TestSeveralServers(t *testing.T) {
 
 			continue
 		}
-		if !slices.Equal(set.Names(), []string{"dock", "rpi"}) || set.Every()[1].Client.BaseURL() != rpiURL {
+		if !slices.Equal(set.Names(), []string{"dock", "rpi"}) || set.Every()[1].URL != rpiURL {
 			t.Errorf("%s: the set = %v", name, set.Names())
 		}
 	}

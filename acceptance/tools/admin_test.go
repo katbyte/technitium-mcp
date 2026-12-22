@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/pandorest/client"
+	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
@@ -130,11 +132,11 @@ func TestAccountsGroupsAndTokens(t *testing.T) {
 	if len(secret) < 32 || token["username"] != user || token["token_name"] != "acc-token" {
 		t.Fatalf("token_create = %v", token["note"])
 	}
-	as, err := technitium.New(mustClient(t, first).BaseURL(), secret)
+	as, err := technitium.New(world.URL(first), secret)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if session, err := as.Session(t.Context()); err != nil || session.Username != user || session.TokenName != "acc-token" {
+	if session, err := client.Record(as.GetSessionInfo(t.Context())); err != nil || session.Username != user || session.TokenName != "acc-token" {
 		t.Errorf("the token's own session = %+v, %v", session, err)
 	}
 	if msg := suite.CallErr(t, "token_create", on(map[string]any{"username": user, "token_name": "acc-token"})); !strings.Contains(msg, `already has a token named "acc-token"`) {
@@ -162,13 +164,13 @@ func TestAccountsGroupsAndTokens(t *testing.T) {
 	if !slices.Equal(acctest.Strs(t, dry["changes"], "changes"), []string{`would have deleted the API token "acc-token" of ` + user + " on " + first}) {
 		t.Errorf("a dry run of deleting a token = %v", dry)
 	}
-	if _, err := as.Session(t.Context()); err != nil {
+	if _, err := as.GetSessionInfo(t.Context()); err != nil {
 		t.Errorf("the token after a dry run of deleting it: %v", err)
 	}
 	if ended := suite.Call(t, "session_delete", on(map[string]any{"id": sessions[mine]["id"]})); !acctest.BoolOf(ended["changed"]) || acctest.Object(t, ended["ended"], "ended")["token_name"] != "acc-token" {
 		t.Errorf("the token deleted = %v", ended)
 	}
-	if _, err := as.Session(t.Context()); !technitium.IsInvalidToken(err) {
+	if _, err := as.GetSessionInfo(t.Context()); !technitium.IsInvalidToken(err) {
 		t.Errorf("the token once it was deleted = %v, want it refused", err)
 	}
 	if nothing := suite.Call(t, "session_delete", on(map[string]any{"id": sessions[mine]["id"]})); acctest.BoolOf(nothing["changed"]) {
@@ -245,7 +247,7 @@ func TestAccess(t *testing.T) {
 	_, _ = suite.Invoke("user_delete", on(map[string]any{"username": user}))
 	suite.Call(t, "user_set", on(map[string]any{"username": user, "new_password": suite.Secret("an acceptance passw0rd")}))
 	t.Cleanup(func() { _, _ = suite.Invoke("user_delete", on(map[string]any{"username": user})) })
-	as, err := technitium.New(mustClient(t, first).BaseURL(), acctest.Str(suite.Call(t, "token_create", on(map[string]any{"username": user, "token_name": "acc-access"}))["token"]))
+	as, err := technitium.New(world.URL(first), acctest.Str(suite.Call(t, "token_create", on(map[string]any{"username": user, "token_name": "acc-access"}))["token"]))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +272,7 @@ func TestAccess(t *testing.T) {
 	if everyone := entry(acctest.Rows(t, permissions(map[string]any{"section": "Settings"})[0]["groups"], "groups"), "Everyone"); everyone != nil {
 		t.Fatalf("everyone is given something in Settings, and the test needs a section they are not: %v", everyone)
 	}
-	if _, err := as.Settings(t.Context()); err == nil {
+	if _, err := testenv.Settings(t.Context(), as); err == nil {
 		t.Error("an account given nothing read the settings")
 	}
 	dry := suite.Call(t, "access_set", on(map[string]any{"section": "Settings", "users": []map[string]any{{"name": user, "view": true}}, "dry_run": true}))
@@ -287,10 +289,10 @@ func TestAccess(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = suite.Invoke("access_set", on(map[string]any{"section": "Settings", "remove_users": []string{user}}))
 	})
-	if _, err := as.Settings(t.Context()); err != nil {
+	if _, err := testenv.Settings(t.Context(), as); err != nil {
 		t.Errorf("an account that may view the settings could not read them: %v", err)
 	}
-	if _, err := as.SetSettings(t.Context(), map[string]string{"cachePrefetchTrigger": "9"}); err == nil {
+	if err := testenv.SetSettings(t.Context(), as, map[string]string{"cachePrefetchTrigger": "9"}); err == nil {
 		t.Error("an account that may only view the settings changed one")
 	}
 	if again := suite.Call(t, "access_set", on(map[string]any{"section": "Settings", "users": []map[string]any{{"name": user, "view": true}}})); acctest.BoolOf(again["changed"]) {
@@ -306,14 +308,14 @@ func TestAccess(t *testing.T) {
 	if len(zone) != 1 || zone[0]["section"] != "Zones" || zone[0]["zone"] != firstZone || entry(acctest.Rows(t, zone[0]["users"], "users"), "admin") == nil {
 		t.Errorf("a zone's permissions = %v", zone)
 	}
-	if _, err := as.AddRecord(t.Context(), technitium.NewRecord{Zone: firstZone, Name: "acc-access." + firstZone, Type: "TXT", Data: technitium.RData{"text": "no"}}); err == nil {
+	if err := testenv.AddRecord(t.Context(), as, technitium.NewRecord{Zone: firstZone, Name: "acc-access." + firstZone, Type: "TXT", Data: technitium.RData{"text": "no"}}); err == nil {
 		t.Error("an account given nothing in the zone added a record to it")
 	}
 	suite.Call(t, "access_set", on(map[string]any{"zone": firstZone, "users": []map[string]any{{"name": user, "view": true, "modify": true}}}))
 	t.Cleanup(func() {
 		_, _ = suite.Invoke("access_set", on(map[string]any{"zone": firstZone, "remove_users": []string{user}}))
 	})
-	if _, err := as.AddRecord(t.Context(), technitium.NewRecord{Zone: firstZone, Name: "acc-access." + firstZone, Type: "TXT", Data: technitium.RData{"text": "yes"}}); err != nil {
+	if err := testenv.AddRecord(t.Context(), as, technitium.NewRecord{Zone: firstZone, Name: "acc-access." + firstZone, Type: "TXT", Data: technitium.RData{"text": "yes"}}); err != nil {
 		t.Errorf("an account that may modify the zone could not add a record to it: %v", err)
 	}
 	suite.Call(t, "record_delete", on(map[string]any{"name": "acc-access." + firstZone, "type": "TXT"}))
