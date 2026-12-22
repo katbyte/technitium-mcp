@@ -309,10 +309,11 @@ func auditCluster(a *audited) []finding {
 				found = append(found, finding{Problem: "single_node", Name: domain, Detail: fmt.Sprintf("the cluster %s has one node, its primary %s: there is nothing for it to share anything with", domain, state.ClusterNodes[0].Name), Fix: "have another server join it (cluster_join), or delete the cluster (cluster_delete) if none is meant to", Servers: []string{server}})
 			}
 			if self := state.Self(); self != nil && self.Type == technitium.NodeSecondary && state.ConfigRefreshIntervalSeconds > 0 {
-				// a node that gives no time has only just joined, and is handed the configuration as it does: only a time that is too old is said
+				// a node that gives no time has only just joined, and one that gives 1970 is fetching the whole configuration, as it does on joining
+				// and when asked to: only a time that is too old is said
 				synced := self.ConfigLastSynced
 				late := 2*time.Duration(state.ConfigRefreshIntervalSeconds)*time.Second + 5*time.Minute
-				if known(synced) && time.Since(synced.Time) > late {
+				if synced.Year() > 1970 && time.Since(synced.Time) > late {
 					found = append(found, finding{Problem: "config_stale", Name: cleanName(self.Name), Detail: fmt.Sprintf("%s last fetched the primary's configuration at %s, and is set to every %d seconds: what was changed on the primary since has not reached it", server, utc(self.ConfigLastSynced), state.ConfigRefreshIntervalSeconds), Fix: "have it fetch now (cluster_edit with resync) and read its log for why it stopped", Servers: []string{server}})
 				}
 			}

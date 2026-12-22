@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
@@ -121,14 +122,6 @@ func TestCluster(t *testing.T) {
 	if msg := suite.CallErr(t, "cluster_edit", map[string]any{"server": first, "heartbeat_refresh_seconds": 5}); !strings.Contains(msg, "heartbeat_refresh_seconds is 10 to 300") {
 		t.Errorf("the nodes set to look at each other every five seconds = %q", msg)
 	}
-	// a secondary fetches the configuration again when asked, and the primary has none to fetch
-	if synced := suite.Call(t, "cluster_edit", map[string]any{"server": second, "resync": true}); len(acctest.Strs(t, synced["changes"], "changes")) != 1 || synced["note"] == nil {
-		t.Errorf("a secondary resynced = %v", synced)
-	}
-	if msg := suite.CallErr(t, "cluster_edit", map[string]any{"server": first, "resync": true}); !strings.Contains(msg, "is asked of its secondary") {
-		t.Errorf("the primary resynced = %q", msg)
-	}
-
 	// what would end it, as dry runs: each says what it would do and is asked of the node it is for
 	dry := suite.Call(t, "cluster_node_delete", map[string]any{"server": first, "node": world.Domain(second), "dry_run": true})
 	if !slices.Equal(acctest.Strs(t, dry["changes"], "changes"), []string{"would have asked the node " + world.Domain(second) + " to leave the cluster " + testenv.ClusterDomain}) {
@@ -162,6 +155,40 @@ func TestCluster(t *testing.T) {
 	}
 	if now := clusterOf(t, second); now["role"] != "Secondary" || len(acctest.Rows(t, now["nodes"], "nodes")) != 2 {
 		t.Errorf("after the dry runs the cluster is %v", now)
+	}
+}
+
+// A secondary fetches the whole configuration again when asked, and the primary has none to fetch.
+//
+//nolint:paralleltest // until the fetch is done the secondary holds no apps and gives 1970 for its last fetch, which a test reading it beside this one would take for what it holds
+func TestClusterResync(t *testing.T) {
+	names(t)
+	if !clustered() {
+		t.Skip("only a cluster's secondary has a configuration to fetch")
+	}
+	first, second := world.First, world.Second
+	c, err := world.Client(second)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if synced := suite.Call(t, "cluster_edit", map[string]any{"server": second, "resync": true}); len(acctest.Strs(t, synced["changes"], "changes")) != 1 || synced["note"] == nil {
+		t.Errorf("a secondary resynced = %v", synced)
+	}
+	if msg := suite.CallErr(t, "cluster_edit", map[string]any{"server": first, "resync": true}); !strings.Contains(msg, "is asked of its secondary") {
+		t.Errorf("the primary resynced = %q", msg)
+	}
+
+	// the tests after this one read the secondary, so it is left with the fetch done
+	fetched := func() bool {
+		state, err := client.Record(c.GetClusterState(t.Context(), technitium.GetClusterStateOptions{}))
+		self := state.Self()
+		apps, appsErr := client.Record(c.ListApps(t.Context()))
+
+		return err == nil && self != nil && self.ConfigLastSynced.Year() > 1970 && appsErr == nil && len(apps.Apps) > 0
+	}
+	if !acctest.EventuallyWithin(time.Minute, fetched) {
+		t.Error("a minute after it was asked, the secondary had not fetched the configuration")
 	}
 }
 
