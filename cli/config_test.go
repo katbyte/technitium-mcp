@@ -1,12 +1,14 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/katbyte/go-kt/clog"
 	"github.com/katbyte/technitium-mcp/tools"
 	"github.com/spf13/cobra"
 )
@@ -226,5 +228,25 @@ func TestTheWriteSwitch(t *testing.T) {
 	write(t, home, "ENABLE_WRITE=true\n")
 	if f := load(t, home, t.TempDir()); !f.EnableWrite {
 		t.Error("ENABLE_WRITE=true in the config file did not enable writes")
+	}
+}
+
+// A line the config file's reader cannot read is said to be wrong without being repeated: it may be the one holding a token or a key.
+//
+//nolint:paralleltest // viper is global state, and so is the log
+func TestABadConfigLineIsNotRepeated(t *testing.T) {
+	const key = "Q_CFNjTuj7aj-not-a-real-token"
+
+	var logged bytes.Buffer
+	was := clog.Log.Out
+	clog.Log.SetOutput(&logged)
+	t.Cleanup(func() { clog.Log.SetOutput(was) })
+
+	home := t.TempDir()
+	write(t, home, "SERVER="+testServer+"\nauth-token="+key+"\n")
+	load(t, home, t.TempDir())
+
+	if said := logged.String(); !strings.Contains(said, filepath.Join(home, configName)) || !strings.Contains(said, "each line is NAME=value") || strings.Contains(said, key) {
+		t.Errorf("logged %q", said)
 	}
 }
