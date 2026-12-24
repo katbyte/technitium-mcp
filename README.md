@@ -35,6 +35,7 @@ Then ask for `audit_all`. Needs Technitium DNS Server 15.0 or newer.
 
 - **Works on several servers at once.** A read asks every server and shows the answers side by side, so differences stand out.
 - **Only reads, until told otherwise.** Changing needs `--enable-write`. Deleting needs `--enable-delete` as well.
+- **`--ask` asks you first.** With it beside them, each change and delete waits for your yes at the client.
 - **Shows a change first.** Every change takes `dry_run`, and reads back what it did afterwards.
 - **Covers the whole server.** 106 tools: zones, records, cache, blocking, DHCP, DNSSEC, clusters, accounts, apps, settings, backups and logs.
 - **Keeps secrets out.** No password, token or key is shown in an answer or a log.

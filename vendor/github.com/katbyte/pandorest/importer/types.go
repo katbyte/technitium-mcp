@@ -130,6 +130,8 @@ func (im *importer) typeRef(s *openapi.Schema, owner, field string) definitions.
 		return integerType(s)
 	case openapi.TypeNumber:
 		switch s.Format {
+		case openapi.FormatAsText:
+			return definitions.TypeRef{Type: definitions.TextNumber}
 		case openapi.FormatUnixFloat:
 			return definitions.TypeRef{Type: definitions.UnixFloat}
 		case "float":
@@ -137,6 +139,10 @@ func (im *importer) typeRef(s *openapi.Schema, owner, field string) definitions.
 		}
 		return definitions.TypeRef{Type: definitions.Double}
 	case openapi.TypeBoolean:
+		if im.cfg.Flags {
+			return definitions.TypeRef{Type: definitions.Flag}
+		}
+
 		return definitions.TypeRef{Type: definitions.Boolean}
 	case openapi.TypeArray:
 		if len(s.PrefixItems) > 0 && im.cfg.Tuples {
@@ -226,6 +232,12 @@ func ownName(t definitions.TypeRef) (string, bool) {
 		return "float64", true
 	case definitions.Boolean:
 		return "bool", true
+	case definitions.Flag:
+		return "client.Flag", true
+	case definitions.TextInteger:
+		return "client.Integer", true
+	case definitions.TextNumber:
+		return "client.Decimal", true
 	default:
 		return "", false
 	}
@@ -353,13 +365,19 @@ func (im *importer) objectModel(name, schemaName string, s *openapi.Schema) defi
 			continue
 		}
 		seen[fname] = prop
+		// a run of numbered keys is a map by number: none of them need be there, so it is never required
+		numbered := ps.Numbered && strings.HasSuffix(prop, openapi.NumberedMark) && prop != openapi.NumberedMark
+		typ := im.typeRef(ps, name, fname)
 		m.Fields = append(m.Fields, definitions.Field{
 			Name:        fname,
 			JSONName:    prop,
 			Description: cleanText(ps.Description),
-			Type:        im.typeRef(ps, name, fname),
-			Nullable:    ps.Nullable,
-			Required:    im.cfg.SendRequired && slices.Contains(s.Required, prop),
+			Type:        typ,
+			Nullable:    ps.Nullable && !numbered,
+			Required:    im.cfg.SendRequired && slices.Contains(s.Required, prop) && !numbered,
+			Numbered:    numbered,
+			// kept only in the records a request sends, once those are known (sendEmptyLists)
+			SendsEmpty: im.cfg.SendEmptyLists && typ.Type == definitions.List && slices.Contains(s.Required, prop) && !ps.Nullable && !numbered,
 		})
 	}
 	if _, others := s.Additional(); others && im.cfg.ExtraKeys && len(m.Fields) > 0 {
@@ -549,6 +567,8 @@ func (im *importer) memberRefs(s *openapi.Schema) bool {
 // int64 or an int otherwise.
 func integerType(s *openapi.Schema) definitions.TypeRef {
 	switch s.Format {
+	case openapi.FormatAsText:
+		return definitions.TypeRef{Type: definitions.TextInteger}
 	case openapi.FormatUnixSeconds:
 		return definitions.TypeRef{Type: definitions.UnixSeconds}
 	case openapi.FormatUnixMillis:

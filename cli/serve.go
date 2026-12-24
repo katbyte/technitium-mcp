@@ -26,7 +26,8 @@ lets anyone who can reach the port use every tool, say so with --allow-no-auth
 (TECHNITIUM_ALLOW_NO_AUTH=true).
 
 Every tool only reads unless --enable-write (TECHNITIUM_ENABLE_WRITE=true) is given, and
-none deletes without --enable-delete beside it.
+none deletes without --enable-delete beside it. With --ask (TECHNITIUM_ASK=true) beside them,
+each call of a tool that changes or deletes asks the person at the client first.
 
 No server is contacted at start: a DNS server that is down is something the tools report,
 not a reason to have no tools.`,

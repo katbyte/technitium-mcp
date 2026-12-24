@@ -92,6 +92,7 @@ Each lives in the repository that vendors its document, beside the MCP server bu
 | Home Assistant 2026.12.1, its web API | `github.com/katbyte/home-assistant-mcp/sdk/homeassistantweb` | [home-assistant-mcp](https://github.com/katbyte/home-assistant-mcp) |
 | ESPHome Device Builder 1.28.2 | `github.com/katbyte/esphome-mcp/sdk/devicebuilder` | [esphome-mcp](https://github.com/katbyte/esphome-mcp) |
 | Technitium DNS Server 15.6.0 | `github.com/katbyte/technitium-mcp/sdk/technitium` | [technitium-mcp](https://github.com/katbyte/technitium-mcp) |
+| Forgejo 15.0.14 | `github.com/katbyte/forgejo-mcp/sdk/forgejo` | [forgejo-mcp](https://github.com/katbyte/forgejo-mcp) |
 
 ## How it works
 
@@ -137,7 +138,7 @@ The code is written with Claude Code. I then review it and prune or rework it un
 
 This is a library, so it has no server of its own to test against. Its tests are unit tests under the race detector, and generator tests that write a package from a small document, then build it, vet it and run its generated tests. The live tests against real servers are in the repositories that use it, one per server, where each runs its generated client against the server itself.
 
-CI runs build, tests with coverage, golangci-lint over the code and over the packages the generator's tests render (with the generated-code exclusion off, so what it writes is held to the same rules), CodeQL, govulncheck, a check that go.mod is tidy, markdownlint, typos, shellcheck, actionlint and a workflow lint, and zizmor for workflow security.
+CI runs build, tests with coverage, golangci-lint over the code and over the packages the generator's tests render (with the generated-code exclusion off, so what it writes is held to the same rules), CodeQL, govulncheck, a check that go.mod is tidy, a run that regenerates the servers built on it and fails for one the change breaks, markdownlint, typos, shellcheck, actionlint and a workflow lint, and zizmor for workflow security.
 
 ## Development
 
@@ -145,6 +146,7 @@ CI runs build, tests with coverage, golangci-lint over the code and over the pac
 make tools      # build the pinned dev tools into .tools/bin
 make check-all  # build + test + lint + actionlint + yamllint + shellcheck + typos + depscheck
 make cover      # tests with coverage
+make consumers  # what the change does to the servers built on pandorest
 ```
 
 Nothing is vendored. The only dependency is go-kt. Tool versions are pinned in `.tools/go.mod`. Releases are described in [CONTRIBUTING.md](CONTRIBUTING.md).

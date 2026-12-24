@@ -268,7 +268,7 @@ func (im *importer) operation(method, path string, op *openapi.Operation) defini
 		default:
 			continue
 		}
-		field := cmp.Or(prm.Field, fieldName(prm.Name))
+		field := cmp.Or(prm.Field, optionField(prm.Name))
 		if prev, ok := fields[field]; ok {
 			im.warn(fmt.Sprintf("%s %s: parameters %q and %q are both field %s; %q skipped", method, path, prev, prm.Name, field, prm.Name))
 			continue
@@ -296,7 +296,7 @@ func (im *importer) operation(method, path string, op *openapi.Operation) defini
 	// a form body's fields are options sent in the body, a list joined by commas
 	if form := im.formBody(op.RequestBody); form != nil {
 		for _, name := range openapi.SortedKeys(form.Properties) {
-			field := fieldName(name)
+			field := optionField(name)
 			if prev, ok := fields[field]; ok {
 				im.warn(fmt.Sprintf("%s %s: parameter %q and form field %q are both field %s; %q skipped", method, path, prev, name, field, name))
 				continue
@@ -325,7 +325,7 @@ func (im *importer) operation(method, path string, op *openapi.Operation) defini
 	}
 	if upload != nil {
 		for _, name := range openapi.SortedKeys(upload.Properties) {
-			field := fieldName(name)
+			field := optionField(name)
 			if prev, ok := fields[field]; ok {
 				im.warn(fmt.Sprintf("%s %s: parameter %q and upload part %q are both field %s; %q skipped", method, path, prev, name, field, name))
 				continue
@@ -394,8 +394,18 @@ func (im *importer) optionType(s *openapi.Schema) definitions.TypeRef {
 	case openapi.TypeString:
 		return im.stringType(s)
 	case openapi.TypeBoolean:
+		// still a plain bool to the caller, and sent as 1 or 0
+		if im.cfg.Flags {
+			return definitions.TypeRef{Type: definitions.Flag}
+		}
+
 		return definitions.TypeRef{Type: definitions.Boolean}
 	case openapi.TypeInteger:
+		// an option is sent and never read, so one marked as written as text is a plain number
+		if s.Format == openapi.FormatAsText {
+			return definitions.TypeRef{Type: definitions.Integer}
+		}
+
 		return integerType(s)
 	case openapi.TypeNumber:
 		return definitions.TypeRef{Type: definitions.Double}
@@ -748,8 +758,8 @@ func (im *importer) pageable(o *definitions.Operation, paging *config.Paging) (p
 		case f.Type.Type == definitions.List && f.Type.NestedItem != nil && (paging.Items == "" || strings.EqualFold(f.JSONName, paging.Items)):
 			items = f
 			lists++
-		// a total beside a header is one a window alone reads, which takes a wide count too (Forgejo's total_count)
-		case strings.EqualFold(f.JSONName, paging.Total) && (f.Type.Type == definitions.Integer || f.Type.Type == definitions.Integer64 && paging.TotalHeader != ""):
+		// a total may be a wide count (UniFi's totalCount, Forgejo's total_count), which the generated code reads as an int
+		case strings.EqualFold(f.JSONName, paging.Total) && (f.Type.Type == definitions.Integer || f.Type.Type == definitions.Integer64):
 			total = f
 		}
 	}

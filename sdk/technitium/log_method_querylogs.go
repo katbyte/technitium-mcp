@@ -305,9 +305,16 @@ func (c Client) QueryLogsComplete(ctx context.Context, options QueryLogsOptions)
 			return result, nil
 		}
 		result.Items = append(result.Items, page.Answer.Entries...)
-		// a short page is the last; so is the page that reaches the total, when
-		// the server reports one
-		if len(page.Answer.Entries) < limit || page.Answer.TotalEntries > 0 && number*limit >= page.Answer.TotalEntries {
+		// a short page is the last, unless it is the list's first and short of the total: the server then answers fewer a page
+		// than asked for, and the rest are asked for by that length
+		if len(page.Answer.Entries) < limit {
+			if number != 1 || page.Answer.TotalEntries <= len(page.Answer.Entries) {
+				return result, nil
+			}
+			limit = len(page.Answer.Entries)
+		}
+		// so is the page that reaches the total, when the server reports one
+		if page.Answer.TotalEntries > 0 && number*limit >= page.Answer.TotalEntries {
 			return result, nil
 		}
 		number++
@@ -354,9 +361,16 @@ func (c Client) QueryLogsEach(ctx context.Context, options QueryLogsOptions) ite
 					return
 				}
 			}
-			// a short page is the last; so is the page that reaches the total, when
-			// the server reports one
-			if len(page.Answer.Entries) < limit || page.Answer.TotalEntries > 0 && number*limit >= page.Answer.TotalEntries {
+			// a short page is the last, unless it is the list's first and short of the total: the server then answers fewer a page
+			// than asked for, and the rest are asked for by that length
+			if len(page.Answer.Entries) < limit {
+				if number != 1 || page.Answer.TotalEntries <= len(page.Answer.Entries) {
+					return
+				}
+				limit = len(page.Answer.Entries)
+			}
+			// so is the page that reaches the total, when the server reports one
+			if page.Answer.TotalEntries > 0 && number*limit >= page.Answer.TotalEntries {
 				return
 			}
 			number++

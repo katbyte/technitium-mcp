@@ -10,6 +10,7 @@ Settings come from flags, `TECHNITIUM_*` environment variables, or a configurati
 | `--token`, `-t` | `TECHNITIUM_TOKEN` | one token for every server, or one each as `name=token` |
 | `--enable-write` | `TECHNITIUM_ENABLE_WRITE` | register the tools that change a server; without it every tool only reads |
 | `--enable-delete` | `TECHNITIUM_ENABLE_DELETE` | register the tools that delete as well; needs `--enable-write` |
+| `--ask` | `TECHNITIUM_ASK` | ask the person at the client before each change or delete those two load; needs `--enable-write` |
 | `--read-only` | `TECHNITIUM_READ_ONLY` | the default, said out loud, for a start line shared with the other servers; refused beside `--enable-write` |
 | `--toolsets` | `TECHNITIUM_TOOLSETS` | groups of tools: `all`, `core` (the default, and always included), `audit`, `ops`, `edit`, `block`, `dhcp`, `dnssec`, `cluster`, `admin`, `apps`, or a family like `zone` |
 | `--allow-tools` | `TECHNITIUM_ALLOW_TOOLS` | tools to add to the toolsets, by name or a glob like `zone_*`: `--toolsets core --allow-tools zone_get` is core and that one tool. With no `--toolsets`, only the tools named are registered |

@@ -224,12 +224,18 @@ type Schema struct {
 	GoType *GoType `json:"x-go-type,omitempty"`
 	// Learned marks a record typed from what a real server was seen to answer, where the document does not say.
 	Learned bool `json:"x-learned,omitempty"`
+	// Numbered marks a property that stands for a run of keys, its name with a number where it has [n]: Proxmox VE describes a guest's
+	// network cards as net[n] and sends net0, net1 and so on.
+	Numbered bool `json:"x-numbered,omitempty"`
 	// SendEmpty marks a text field of a form body whose empty value means something to the server, as a parameter's does.
 	SendEmpty bool `json:"x-send-empty,omitempty"`
 	// Discriminator says, for a choice of records (oneOf, anyOf), which field the records name themselves by and which value
 	// of it names each member schema.
 	Discriminator *Discriminator `json:"discriminator,omitempty"`
 }
+
+// NumberedMark is what the name of a property that stands for a run of numbered keys ends in, where the number goes.
+const NumberedMark = "[n]"
 
 // Discriminator is how a choice of records is told apart: the property every member carries, and each value of it with the
 // reference ("#/components/schemas/Name") of the member it names.
@@ -251,6 +257,8 @@ const SchemaRefPrefix = "#/components/schemas/"
 // (seconds or milliseconds since 1970), which no document declares; FormatUnixFloat is the one for a number that is
 // seconds since 1970 with a fraction (1796786040.123456).
 const (
+	// FormatAsText is the format a workaround gives an integer or a number the server may write as text, "3" for 3.
+	FormatAsText      = "number-as-text"
 	FormatUnixSeconds = "unix-seconds"
 	FormatUnixMillis  = "unix-milliseconds"
 	FormatUnixFloat   = "unix-float-seconds"

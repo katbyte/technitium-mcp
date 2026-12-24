@@ -324,6 +324,10 @@ type Service struct {
 	// as "" rather than not at all (Radarr refuses host settings saved
 	// without theirs). Without it required is not read.
 	SendRequired bool
+	// SendEmptyLists sends a list the document requires, in the records a request sends, as [] when it holds nothing, for a server
+	// that refuses the record without it (UniFi Network: "networkIds must not be null"). A list the document says may be null is
+	// left alone. Without it an empty list is left out, or sent as null with SendRequired.
+	SendEmptyLists bool
 	// WrittenWhole names the object schemas callers read and write back
 	// whole - settings objects - whose empty strings and zero numbers the
 	// generated models send rather than leave out: the server reads a field
@@ -375,6 +379,10 @@ type Service struct {
 	// stays anything.
 	LearnAnswers bool
 	AnswerRules  shapes.Rules
+	// LearnFields, with LearnAnswers, also gives a record the document does describe the fields a real server was seen to send that the
+	// document leaves out, each never required (Proxmox VE's node list leaves out disk and maxdisk). Without it those need a workaround
+	// each. An OpenAPI, Swagger or Proxmox document's records gain them; a JSON-RPC one's do not.
+	LearnFields bool
 	// Dates and Days say how the server writes a date-time and a date,
 	// which the document declares but never spells out. Set, every such
 	// field, option and path parameter is the package's Time or Day, a
@@ -404,6 +412,10 @@ type Service struct {
 	// list that pages, and a document that adds a second parameter changes
 	// the operation's shape at the next generation.
 	InlineSingleOptions bool
+	// Flags is for a server that writes a yes or no as 1 or 0 and takes one so in a query (Proxmox VE). Every yes or no in a record or
+	// an answer is a client.Flag, which reads 1 and 0 as well as true and false: a bool underneath, written as true or false. An
+	// option stays a plain bool and is sent as 1 or 0.
+	Flags bool
 	// OptionsByName gives each options struct Names and With, which set an option by the name it is sent as, from text: for a caller
 	// that holds names and text, as a record's fields or a server's settings come (Technitium), and would otherwise find the Go field
 	// for each by hand.

@@ -328,7 +328,16 @@ type Field struct {
 	// SendsNull makes the generated field a client.Nullable, which tells left out, null and a value apart: the fields the document
 	// says may be null, in the records a request sends, of a service whose config sets SendNull.
 	SendsNull bool `json:"SendsNull,omitempty"`
+	// SendsEmpty makes the generated record send the field, a list, as [] when it holds nothing: the lists the document requires and
+	// says are never null, in the records a request sends, of a service whose config sets SendEmptyLists.
+	SendsEmpty bool `json:"SendsEmpty,omitempty"`
+	// Numbered marks a field that stands for a run of keys, its JSONName with a number in place of the NumberedMark it ends in
+	// (net[n] for net0, net1): the generated field is a map by number of its Type, read from and written as those keys.
+	Numbered bool `json:"Numbered,omitempty"`
 }
+
+// NumberedMark is what the name of a field of numbered keys ends in, where the number goes, as the document writes it.
+const NumberedMark = "[n]"
 
 // Constant is a string enum.
 type Constant struct {
@@ -353,18 +362,24 @@ type ObjectType string
 // decodes (untyped objects, unions, binary strings); Any is a value of no
 // declared type; RawFile is a body that is not JSON.
 const (
-	Boolean    ObjectType = "Boolean"
-	Integer    ObjectType = "Integer"
-	Integer64  ObjectType = "Integer64"
-	Float      ObjectType = "Float"
-	Double     ObjectType = "Double"
-	String     ObjectType = "String"
-	List       ObjectType = "List"
-	Dictionary ObjectType = "Dictionary"
-	Reference  ObjectType = "Reference"
-	RawObject  ObjectType = "RawObject"
-	Any        ObjectType = "Any"
-	RawFile    ObjectType = "RawFile"
+	Boolean ObjectType = "Boolean"
+	// Flag is a yes or no from a server that may write one as 1 or 0, held as the base client's Flag, which reads both.
+	Flag ObjectType = "Flag"
+	// TextInteger and TextNumber are a whole number and a number from a server that may write one as text, held as the base client's
+	// Integer and Decimal, which read both.
+	TextInteger ObjectType = "TextInteger"
+	TextNumber  ObjectType = "TextNumber"
+	Integer     ObjectType = "Integer"
+	Integer64   ObjectType = "Integer64"
+	Float       ObjectType = "Float"
+	Double      ObjectType = "Double"
+	String      ObjectType = "String"
+	List        ObjectType = "List"
+	Dictionary  ObjectType = "Dictionary"
+	Reference   ObjectType = "Reference"
+	RawObject   ObjectType = "RawObject"
+	Any         ObjectType = "Any"
+	RawFile     ObjectType = "RawFile"
 	// FilePart is a file sent as a part of a multipart body: an option held as the base client's File.
 	FilePart ObjectType = "FilePart"
 	// DateTime and Date are strings the document declares as a date and
@@ -433,7 +448,7 @@ func (t TypeRef) Equal(o TypeRef) bool { return t.String() == o.String() }
 // Numeric reports whether the type is a number: an integer or a float of
 // either size.
 func (t TypeRef) Numeric() bool {
-	return t.Type == Integer || t.Type == Integer64 || t.Type == Float || t.Type == Double
+	return t.Type == Integer || t.Type == Integer64 || t.Type == Float || t.Type == Double || t.Type == TextInteger || t.Type == TextNumber
 }
 
 // Operations returns every operation of the service.

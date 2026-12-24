@@ -21,6 +21,7 @@ type FlagData struct {
 	ReadOnly     bool     `mapstructure:"read-only"`
 	EnableWrite  bool     `mapstructure:"enable-write"`
 	EnableDelete bool     `mapstructure:"enable-delete"`
+	Ask          bool     `mapstructure:"ask"`
 	Toolsets     []string `mapstructure:"toolsets"`
 	AllowTools   []string `mapstructure:"allow-tools"`
 	DenyTools    []string `mapstructure:"deny-tools"`
@@ -40,6 +41,7 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"read-only":     "TECHNITIUM_READ_ONLY",
 	"enable-write":  "TECHNITIUM_ENABLE_WRITE",
 	"enable-delete": "TECHNITIUM_ENABLE_DELETE",
+	"ask":           "TECHNITIUM_ASK",
 	"toolsets":      "TECHNITIUM_TOOLSETS",
 	"allow-tools":   "TECHNITIUM_ALLOW_TOOLS",
 	"deny-tools":    "TECHNITIUM_DENY_TOOLS",
@@ -55,7 +57,8 @@ func configureFlags(root *cobra.Command) error {
 	pflags.StringSliceP("token", "t", nil, "a Technitium API token for every server, or one each as ns1=<token>,ns2=<token> (consider exporting to TECHNITIUM_TOKEN instead)")
 	pflags.Bool("enable-write", false, "register the tools that change a server; without it every tool only reads")
 	pflags.Bool("enable-delete", false, "register the tools that delete as well; needs --enable-write")
-	pflags.Bool("read-only", false, "register only tools that never change a server: the default, said out loud, and refused beside --enable-write")
+	pflags.Bool("ask", false, "ask the person at the client before each call of a tool that changes or deletes, refusing a client that cannot ask; needs --enable-write")
+	pflags.Bool("read-only", false, "register only tools that never change a server: the default, said out loud, and refused beside --enable-write or --ask")
 	pflags.StringSlice("toolsets", nil, "groups of tools to register: all, "+strings.Join(tools.ToolsetOrder, ", ")+" (core is the default and always included), or a resource family like zone")
 	pflags.StringSlice("allow-tools", nil, "tools to register by name, prefix globs like zone_*, or the essential preset: added to the --toolsets given, or with no --toolsets the only tools registered")
 	pflags.StringSlice("deny-tools", nil, "never register these tools: names or prefix globs like *_delete; it is how a toolset is narrowed")
@@ -168,6 +171,9 @@ func (f *FlagData) ToolOptions() (tools.Options, error) {
 	if f.ReadOnly && f.EnableWrite {
 		return tools.Options{}, errors.New("--read-only and --enable-write contradict each other: give one")
 	}
+	if f.ReadOnly && f.Ask {
+		return tools.Options{}, errors.New("--read-only and --ask contradict each other: give one")
+	}
 	sets := f.Toolsets
 	if len(sets) == 0 && len(f.AllowTools) == 0 {
 		sets = DefaultToolsets
@@ -176,6 +182,7 @@ func (f *FlagData) ToolOptions() (tools.Options, error) {
 	return tools.Options{
 		EnableWrite:  f.EnableWrite,
 		EnableDelete: f.EnableDelete,
+		Ask:          f.Ask,
 		Toolsets:     sets,
 		Allow:        f.AllowTools,
 		Deny:         f.DenyTools,

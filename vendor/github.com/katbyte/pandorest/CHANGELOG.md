@@ -1,3 +1,22 @@
+## v0.19.0 (2026-12-23)
+
+- **A list's total may be a 64-bit count in the answer,** as UniFi sends, and the list still gets its pagers.
+- **A record made of others with `allOf` holds every part's fields,** where it was empty.
+- **A record that names its members by a field's value is a choice of them,** as UniFi writes one. `TypedUnions` turns it on.
+- **A yes or no can be 1 or 0,** as Proxmox VE reads and writes one. `Flags` turns it on.
+- **A number written as text is read.** A `NumbersAsText` workaround names each, held as `client.Integer` or `client.Decimal`.
+- **A record can learn fields its document leaves out,** from what a real server sent. `LearnFields` turns it on.
+- **A required list can be sent as `[]`.** `SendEmptyLists` turns it on, for a server that refuses a record without it.
+- **Numbered keys are one field.** Proxmox VE's `net[n]` is a map by number, read from and written as `net0`, `net1`.
+- **Built with go-kt v0.10.0,** so a server that takes this release moves to it too.
+- **Fixed: a Proxmox Backup Server call lost the values it takes** where they were written as several records together.
+- **Fixed: a list stopped early on a server that caps its page,** as UniFi does at 200. It now walks to the total.
+- **Fixed: five Proxmox VE calls took nothing,** such as making a storage. Each now takes one record with every kind's fields.
+- **Fixed: a download was learned as an answer's shape** when the file read as JSON. It is now noted as a file.
+- **Fixed: an option named like one of its record's methods,** such as `names`, made a client that did not compile.
+- **Fixed: the sweep could not call a paged list empty** when the server sent back its page size beside no rows.
+- **Fixed: a generated test failed for a text answer** on a server that wraps its answers.
+
 ## v0.18.0 (2026-12-21)
 
 - **Swagger 2.0 documents are read,** as Forgejo and Gitea publish. Set `Document` to `config.SwaggerDocument`.

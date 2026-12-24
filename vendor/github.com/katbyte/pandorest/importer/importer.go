@@ -45,6 +45,9 @@ func Import(cfg config.Service, all []workarounds.Workaround, log func(string)) 
 	// after the workarounds, since one may say an answer is JSON without saying what it holds
 	if cfg.Document != config.JSONRPCDocument {
 		learnAnswers(spec, answers)
+		if cfg.LearnFields {
+			learnFields(spec, answers)
+		}
 	}
 
 	return FromSpec(cfg, spec, applied, log)
@@ -115,6 +118,7 @@ func FromSpec(cfg config.Service, spec *openapi.Spec, applied []string, log func
 	}
 
 	im.checkWords()
+	im.foldParts()
 	im.importSchemas()
 	groups := im.importOperations()
 	im.checkReads()
@@ -158,6 +162,7 @@ func FromSpec(cfg config.Service, spec *openapi.Spec, applied []string, log func
 	if cfg.SendNull {
 		sendNull(svc)
 	}
+	sendEmptyLists(svc)
 	if err := definitions.Validate(svc); err != nil {
 		return nil, err
 	}
@@ -260,7 +265,7 @@ func (im *importer) keepNull(groups map[string]*definitions.Group) {
 
 // plain is whether a type is a boolean, a string or a number, which are what a pointer keeps the null of.
 func plain(t definitions.TypeRef) bool {
-	return t.Numeric() || t.Type == definitions.String || t.Type == definitions.Boolean
+	return t.Numeric() || t.Type == definitions.String || t.Type == definitions.Boolean || t.Type == definitions.Flag
 }
 
 // sendNull marks every field the document says may be null, in the records a request sends, for the generator to hold as a
@@ -271,6 +276,17 @@ func sendNull(svc *definitions.Service) {
 		m := models[name]
 		for i := range m.Fields {
 			m.Fields[i].SendsNull = m.Fields[i].Nullable
+		}
+	}
+}
+
+// sendEmptyLists keeps the mark on a required list only in the records a request sends: a record only ever answered is never written,
+// and stays as it was.
+func sendEmptyLists(svc *definitions.Service) {
+	sent := svc.SentModels()
+	for name, m := range svc.Models() {
+		for i := range m.Fields {
+			m.Fields[i].SendsEmpty = m.Fields[i].SendsEmpty && sent[name]
 		}
 	}
 }

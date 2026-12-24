@@ -401,7 +401,7 @@ func (g *gen) testFile(o *definitions.Operation) string {
 			fmt.Fprintf(&b, "\tif got := fields[%q]; !slices.Equal(got, []string{%s}) || r.URL.Query().Has(%q) {\n\t\tt.Errorf(\"part %s = %%q, want %%q in the body alone\", got, []string{%s})\n\t}\n", p.name, quoteAll(p.values), p.name, p.name, quoteAll(p.values))
 		}
 		for _, f := range call.files {
-			fmt.Fprintf(&b, "\tif got := files[%q]; got != %q {\n\t\tt.Errorf(\"file %s = %%q, want %%q\", got, %q)\n\t}\n", f.name, f.values[0], f.name, f.values[0])
+			fmt.Fprintf(&b, "\tif got := files[%q]; got != %q {\n\t\tt.Errorf(\"the file sent as %s = %%q, want %%q\", got, %q)\n\t}\n", f.name, f.values[0], f.name, f.values[0])
 		}
 	}
 	if asksFor := o.Response.AsksFor(); asksFor != "" && !acceptOption(o) {
@@ -647,6 +647,8 @@ func (g *gen) sampleOption(opt definitions.Option) (expr string, wire []string, 
 	switch opt.Type.Type {
 	case definitions.Boolean:
 		return "new(true)", []string{"true"}, true
+	case definitions.Flag:
+		return "new(true)", []string{"1"}, true
 	case definitions.Integer:
 		return "new(7)", []string{"7"}, true
 	case definitions.Integer64:
@@ -780,6 +782,9 @@ func (g *gen) sampleResponse(o *definitions.Operation) (contentType, body string
 		return "", ""
 	case o.Response.Type.Type == definitions.RawFile:
 		return concreteType(o.Response.ContentType), "file bytes"
+	case o.Response.Text() && g.opts.AnswerIn != "":
+		// under its own label, since the canned server wraps what is labelled JSON as such a service wraps its answers, and text is not wrapped
+		return concreteType(o.Response.ContentType), sampleText
 	case o.Response.Text():
 		// labelled JSON, as a server that sends text may label it: the method reads it as text all the same
 		return definitions.JSONContentType, sampleText
@@ -819,6 +824,13 @@ func (g *gen) sampleJSON(t definitions.TypeRef) string {
 		return "1.5"
 	case definitions.Boolean:
 		return "true"
+	case definitions.Flag:
+		// as the servers that need one write it
+		return "1"
+	case definitions.TextInteger:
+		return `"7"`
+	case definitions.TextNumber:
+		return `"1.5"`
 	case definitions.Reference:
 		if c := g.constants[t.ReferenceName]; c != nil && len(c.Values) > 0 {
 			b, _ := json.Marshal(c.Values[0].Value)
@@ -995,8 +1007,7 @@ func (g *gen) completeTest(o *definitions.Operation, call testCallInfo) string {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "\nfunc TestOperation%sComplete(t *testing.T) {\n\tt.Parallel()\n\n", o.Name)
-	b.WriteString("\t// the three ways a walk ends: the total is reached, an empty page when the\n")
-	b.WriteString("\t// server reports no total, and a page shorter than the limit\n")
+	b.WriteString("\t// the ways a walk ends: the total is reached, an empty page whatever the total says, and a page shorter than the limit\n")
 	b.WriteString("\tfor _, tc := range []struct {\n\t\tname          string\n\t\ttotal, pages  int\n\t\toptions       ")
 	fmt.Fprintf(&b, "%sOptions\n\t\titems         int\n\t\tstarts        []string\n\t}{\n", g.typeName(o.Name))
 	// a walk by index starts with no index and goes on from the count it
@@ -1009,6 +1020,8 @@ func (g *gen) completeTest(o *definitions.Operation, call testCallInfo) string {
 	}
 	fmt.Fprintf(&b, "\t\t{\"total reached\", 2, 9, %s, 2, []string{%s}},\n", options(1), starts[0])
 	fmt.Fprintf(&b, "\t\t{\"empty page\", 0, 2, %s, 2, []string{%s}},\n", options(1), starts[1])
+	// a server may report a total larger than what it answers (UniFi's, beside a filter, counts every row): the empty page past the end is the last
+	fmt.Fprintf(&b, "\t\t{\"total past the end\", 6, 1, %s, 1, []string{%s}},\n", options(2), starts[0])
 	switch {
 	case p.LimitOption == "":
 		// with the server's page size learnt from the first page, every page it answers is full
@@ -1017,6 +1030,8 @@ func (g *gen) completeTest(o *definitions.Operation, call testCallInfo) string {
 		fmt.Fprintf(&b, "\t\t{\"capped page\", 3, 9, %s, 3, []string{%s}},\n", options(2), starts[1])
 		fmt.Fprintf(&b, "\t\t{\"capped page, no total\", 0, 2, %s, 2, []string{%s}},\n", options(2), starts[1])
 	default:
+		// a server that answers fewer a page than asked for is walked to its total; with no total, a short page is the last
+		fmt.Fprintf(&b, "\t\t{\"capped page\", 3, 9, %s, 3, []string{%s}},\n", options(2), starts[1])
 		fmt.Fprintf(&b, "\t\t{\"short page\", 0, 9, %s, 1, []string{%s}},\n", options(2), starts[2])
 	}
 	server := "pagedServer"
@@ -1110,6 +1125,12 @@ func (g *gen) emptyBodyJSON(o *definitions.Operation) (string, bool) {
 	var parts []string
 	for i := range m.Fields {
 		f := &m.Fields[i]
+		if f.SendsEmpty {
+			// a list the server must be sent goes out as an empty one
+			parts = append(parts, strconv.Quote(f.JSONName)+":[]")
+
+			continue
+		}
 		if !f.Required {
 			continue
 		}
@@ -1130,9 +1151,9 @@ func (g *gen) zeroJSON(m *definitions.Model, f *definitions.Field) (string, bool
 		return "null", true
 	}
 	switch f.Type.Type {
-	case definitions.Boolean:
+	case definitions.Boolean, definitions.Flag:
 		return "false", true
-	case definitions.Integer, definitions.Integer64, definitions.Float, definitions.Double:
+	case definitions.Integer, definitions.Integer64, definitions.Float, definitions.Double, definitions.TextInteger, definitions.TextNumber:
 		return "0", true
 	case definitions.String:
 		return `""`, true

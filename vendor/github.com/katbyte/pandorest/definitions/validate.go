@@ -49,7 +49,7 @@ func Validate(svc *Service) error {
 				return
 			}
 			check(where, *t.NestedItem)
-		case Boolean, Integer, Integer64, Float, Double, String, RawObject, Any, RawFile, FilePart, DateTime, Date, UnixSeconds, UnixMillis, UnixFloat:
+		case Boolean, Flag, Integer, Integer64, Float, Double, TextInteger, TextNumber, String, RawObject, Any, RawFile, FilePart, DateTime, Date, UnixSeconds, UnixMillis, UnixFloat:
 		case ID:
 			if svc.IDBase(t.ReferenceName) == "" {
 				problems = append(problems, fmt.Sprintf("%s: id of a kind the service does not declare %q", where, t.ReferenceName))
@@ -107,6 +107,9 @@ func Validate(svc *Service) error {
 	for name, m := range models {
 		for _, f := range m.Fields {
 			check(name+"."+f.Name, f.Type)
+			if f.Numbered && (!strings.HasSuffix(f.JSONName, NumberedMark) || f.JSONName == NumberedMark || f.Required || f.KeepsNull || f.SendsNull) {
+				problems = append(problems, fmt.Sprintf("%s.%s: a field of numbered keys has a name ending %s and is neither required nor kept apart from null", name, f.Name, NumberedMark))
+			}
 		}
 		if m.ExtraKeys && slices.ContainsFunc(m.Fields, func(f Field) bool { return f.Name == "Extra" }) && slices.ContainsFunc(m.Fields, func(f Field) bool { return f.Name == "OtherKeys" }) {
 			problems = append(problems, name+": keeps extra keys and has fields called both Extra and OtherKeys, so they have nowhere to go")

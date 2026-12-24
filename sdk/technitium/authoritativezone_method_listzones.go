@@ -205,9 +205,16 @@ func (c Client) ListZonesComplete(ctx context.Context, options ...ListZonesOptio
 			return result, nil
 		}
 		result.Items = append(result.Items, page.Answer.Zones...)
-		// a short page is the last; so is the page that reaches the total, when
-		// the server reports one
-		if len(page.Answer.Zones) < limit || page.Answer.TotalZones > 0 && number*limit >= page.Answer.TotalZones {
+		// a short page is the last, unless it is the list's first and short of the total: the server then answers fewer a page
+		// than asked for, and the rest are asked for by that length
+		if len(page.Answer.Zones) < limit {
+			if number != 1 || page.Answer.TotalZones <= len(page.Answer.Zones) {
+				return result, nil
+			}
+			limit = len(page.Answer.Zones)
+		}
+		// so is the page that reaches the total, when the server reports one
+		if page.Answer.TotalZones > 0 && number*limit >= page.Answer.TotalZones {
 			return result, nil
 		}
 		number++
@@ -263,9 +270,16 @@ func (c Client) ListZonesEach(ctx context.Context, options ...ListZonesOptions) 
 					return
 				}
 			}
-			// a short page is the last; so is the page that reaches the total, when
-			// the server reports one
-			if len(page.Answer.Zones) < limit || page.Answer.TotalZones > 0 && number*limit >= page.Answer.TotalZones {
+			// a short page is the last, unless it is the list's first and short of the total: the server then answers fewer a page
+			// than asked for, and the rest are asked for by that length
+			if len(page.Answer.Zones) < limit {
+				if number != 1 || page.Answer.TotalZones <= len(page.Answer.Zones) {
+					return
+				}
+				limit = len(page.Answer.Zones)
+			}
+			// so is the page that reaches the total, when the server reports one
+			if page.Answer.TotalZones > 0 && number*limit >= page.Answer.TotalZones {
 				return
 			}
 			number++
