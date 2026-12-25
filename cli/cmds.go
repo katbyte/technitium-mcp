@@ -7,41 +7,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/katbyte/go-kt/text"
 	"github.com/katbyte/go-kt/version"
 	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/technitium-mcp/tools"
 	"github.com/spf13/cobra"
 )
-
-// firstSentence trims a tool description to its opening sentence, so the list
-// stays one line per tool. A full stop that ends an abbreviation ends no
-// sentence.
-func firstSentence(s string) string {
-	for from := 0; ; {
-		i := strings.Index(s[from:], ". ")
-		if i < 0 {
-			return s
-		}
-		end := from + i
-		if !endsInAbbreviation(s[:end+1]) {
-			return s[:end+1]
-		}
-		from = end + 2
-	}
-}
-
-// endsInAbbreviation reports whether a stretch of text ends in a dotted
-// abbreviation rather than a sentence.
-func endsInAbbreviation(s string) bool {
-	lower := strings.ToLower(s)
-	for _, abbr := range []string{"e.g.", "i.e.", "etc.", "vs."} {
-		if strings.HasSuffix(lower, abbr) {
-			return true
-		}
-	}
-
-	return false
-}
 
 func Make() (*cobra.Command, error) {
 	root := &cobra.Command{
@@ -147,7 +118,7 @@ Needs no server: it reports what would be registered, not what a server accepts.
 					if t.Asks {
 						kind += ", asks"
 					}
-					_, _ = fmt.Fprintf(out, "  %-32s %-*s %s\n", t.Name, width, kind, firstSentence(t.Description))
+					_, _ = fmt.Fprintf(out, "  %-32s %-*s %s\n", t.Name, width, kind, text.FirstSentence(t.Description))
 				}
 			}
 			_, _ = fmt.Fprintf(out, "\n%d tools: %d read, %d write, %d delete\n", len(list), counts["read"], counts["write"], counts["delete"])
