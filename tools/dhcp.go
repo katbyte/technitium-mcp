@@ -19,8 +19,7 @@ import (
 )
 
 const (
-	// leaseDynamic and leaseReserved are the two kinds of lease, as the
-	// server names them
+	// leaseDynamic and leaseReserved are the two kinds of lease, as the server names them
 	leaseDynamic  = "Dynamic"
 	leaseReserved = "Reserved"
 )
@@ -37,8 +36,7 @@ type dhcpHeld struct {
 	leases []technitium.ListDHCPLeasesAnswerLeases
 }
 
-// readDHCP reads a server's DHCP whole: every scope with its reservations,
-// and every lease.
+// readDHCP reads a server's DHCP whole: every scope with its reservations, and every lease.
 func readDHCP(ctx context.Context, srv *servers.Server) (dhcpHeld, error) {
 	listed, err := scopesOf(ctx, srv)
 	if err != nil {
@@ -106,10 +104,8 @@ func (h *dhcpHeld) scope(name string) *dhcpScope {
 	return nil
 }
 
-// macKey is a hardware address as two are compared, however each was
-// written - 00:11:22:AA:BB:CC, 00-11-22-aa-bb-cc, 0011.22aa.bbcc or
-// 001122aabbcc: its twelve hex digits in lower case. "" is text that is no
-// hardware address.
+// macKey is a hardware address as two are compared, however each was written - 00:11:22:AA:BB:CC, 00-11-22-aa-bb-cc, 0011.22aa.bbcc or 001122aabbcc:
+// its twelve hex digits in lower case. "" is text that is no hardware address.
 func macKey(text string) string {
 	key := macDigits(text)
 	if len(key) != 12 {
@@ -119,8 +115,7 @@ func macKey(text string) string {
 	return key
 }
 
-// macDigits are the hex digits of text that is written as a hardware
-// address or a part of one, "" for text that is anything else.
+// macDigits are the hex digits of text that is written as a hardware address or a part of one, "" for text that is anything else.
 func macDigits(text string) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(strings.TrimSpace(text)) {
@@ -189,8 +184,7 @@ func (s *dhcpScope) span() (span, bool) {
 	return span{first: number(first), last: number(last)}, true
 }
 
-// excluded are the runs of a scope's range it never leases from, cut to the
-// range, in order and with none overlapping.
+// excluded are the runs of a scope's range it never leases from, cut to the range, in order and with none overlapping.
 func (s *dhcpScope) excluded() []span {
 	whole, ok := s.span()
 	if !ok || s.details == nil {
@@ -224,8 +218,7 @@ func (s *dhcpScope) excluded() []span {
 	return merged
 }
 
-// leases reports whether an address is one the scope gives out by itself:
-// in its range, and in no exclusion.
+// leases reports whether an address is one the scope gives out by itself: in its range, and in no exclusion.
 func (s *dhcpScope) leases(addr netip.Addr) bool {
 	whole, ok := s.span()
 	if !ok || !addr.Is4() || number(addr) < whole.first || number(addr) > whole.last {
@@ -249,8 +242,7 @@ func (s *dhcpScope) size() int {
 	return n
 }
 
-// reservation is the address a scope keeps for a machine, nil when it keeps
-// none.
+// reservation is the address a scope keeps for a machine, nil when it keeps none.
 func (s *dhcpScope) reservation(key string) *technitium.GetDHCPScopeAnswerReservedLeases {
 	if s.details == nil {
 		return nil
@@ -264,8 +256,7 @@ func (s *dhcpScope) reservation(key string) *technitium.GetDHCPScopeAnswerReserv
 	return nil
 }
 
-// hostIn is a host name as the server records one for a scope: under the
-// scope's domain, unless it is written under it already.
+// hostIn is a host name as the server records one for a scope: under the scope's domain, unless it is written under it already.
 func hostIn(host, domain string) string {
 	host, domain = cleanName(host), cleanName(domain)
 	if host == "" || domain == "" || host == domain || strings.HasSuffix(host, "."+domain) {
@@ -275,8 +266,7 @@ func hostIn(host, domain string) string {
 	return host + "." + domain
 }
 
-// byDHCP reports whether a record's comment is the one the server gives the
-// records it writes for a scope's leases, and which scope it names.
+// byDHCP reports whether a record's comment is the one the server gives the records it writes for a scope's leases, and which scope it names.
 func byDHCP(comment string) (string, bool) {
 	scope, found := strings.CutPrefix(comment, "Via '")
 	if !found {
@@ -324,8 +314,7 @@ type scopeRow struct {
 	Reserved     int        `json:"reserved"                jsonschema:"how many addresses are kept for particular machines"`
 }
 
-// scopeMore is the rest of what a scope hands the machines it leases to,
-// and of how it leases: the options most networks leave alone.
+// scopeMore is the rest of what a scope hands the machines it leases to, and of how it leases: the options most networks leave alone.
 type scopeMore struct {
 	DNSTTL         int             `json:"dns_ttl,omitempty"            jsonschema:"the TTL of the records the scope writes for its leases, in seconds"`
 	DNSOverwrite   bool            `json:"dns_overwrite,omitempty"      jsonschema:"a lease may write over an address record made by hand at the machine's name"`
@@ -361,8 +350,7 @@ type genericOption struct {
 	Value string `json:"value" jsonschema:"its value as bytes in hex with colons between"`
 }
 
-// scopeMoreOf is the rest of a scope's options, nil when none is set to
-// anything but what a new scope has.
+// scopeMoreOf is the rest of a scope's options, nil when none is set to anything but what a new scope has.
 func scopeMoreOf(d *technitium.GetDHCPScopeAnswer) *scopeMore {
 	more := scopeMore{DNSOverwrite: d.DnsOverwriteForDynamicLease, DomainSearch: d.DomainSearchList, NTPServers: d.NtpServers, NTPServerNames: d.NtpServerDomainNames, WINSServers: d.WinsServers, BootServer: d.ServerAddress, BootServerName: d.ServerHostName, BootFile: d.BootFileName, TFTPServers: d.TftpServerAddresses, CAPWAP: d.CapwapAcIpAddresses, OfferDelayMS: d.OfferDelayTime, PingCheck: d.PingCheckEnabled, BlockLocalMAC: d.BlockLocallyAdministeredMacAddresses, IgnoreClientID: d.IgnoreClientIdentifierOption}
 	// the TTL of the records and the times of the ping are said only where they mean something
@@ -437,8 +425,7 @@ func scopeRowOf(server string, held *dhcpHeld, s *dhcpScope) scopeRow {
 	return row
 }
 
-// leaseRow is one lease, or one reservation no machine holds, as dhcp_leases
-// answers.
+// leaseRow is one lease, or one reservation no machine holds, as dhcp_leases answers.
 type leaseRow struct {
 	Server          string `json:"server"`
 	Scope           string `json:"scope"`
@@ -452,8 +439,7 @@ type leaseRow struct {
 	Comment         string `json:"comment,omitempty"   jsonschema:"the reservation's comment"`
 }
 
-// leaseRowsOf are a server's leases and the reservations no machine holds,
-// scope by scope in the order of their addresses.
+// leaseRowsOf are a server's leases and the reservations no machine holds, scope by scope in the order of their addresses.
 func leaseRowsOf(server string, held *dhcpHeld) []leaseRow {
 	rows := make([]leaseRow, 0, len(held.leases))
 	claimed := map[string]bool{}

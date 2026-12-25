@@ -14,8 +14,7 @@ const (
 	tokenB = "bbbb2222bbbb2222"
 )
 
-// One server is its address and a token, as the other katbyte MCP servers
-// are configured, and goes by "default".
+// One server is its address and a token, as the other katbyte MCP servers are configured, and goes by "default".
 func TestOneServer(t *testing.T) {
 	t.Parallel()
 
@@ -38,9 +37,8 @@ func TestOneServer(t *testing.T) {
 	}
 }
 
-// Several servers are each named, in a list a flag given twice and an
-// environment variable both arrive as; a token is one server's by name, or
-// every other server's when given alone.
+// Several servers are each named, in a list a flag given twice and an environment variable both arrive as; a token is one server's by name, or every
+// other server's when given alone.
 func TestSeveralServers(t *testing.T) {
 	t.Parallel()
 
@@ -99,8 +97,7 @@ func TestSeveralServers(t *testing.T) {
 	}
 }
 
-// A configuration that cannot work says what is wrong with it, and never
-// repeats a token doing so.
+// A configuration that cannot work says what is wrong with it, and never repeats a token doing so.
 func TestWhatCannotWork(t *testing.T) {
 	t.Parallel()
 

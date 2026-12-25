@@ -31,8 +31,8 @@ func (r *ListCachedZonesAnswerRecords) Seconds() int {
 	return n
 }
 
-// Negative is what the cache holds in place of an answer, NXDOMAIN say, and true when the record is one: a name the cache knows does not exist,
-// or a failure it remembers for a while.
+// Negative is what the cache holds in place of an answer, NXDOMAIN say, and true when the record is one: a name the cache knows does not exist, or a
+// failure it remembers for a while.
 func (r *ListCachedZonesAnswerRecords) Negative() (string, bool) {
 	if r.RData == nil || r.RData.DataType != "DnsSpecialCacheRecordData" {
 		return "", false

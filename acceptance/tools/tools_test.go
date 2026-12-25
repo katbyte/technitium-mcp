@@ -13,8 +13,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// names are the servers' names in this arrangement, skipping the test when
-// there are none to run against.
+// names are the servers' names in this arrangement, skipping the test when there are none to run against.
 func names(t *testing.T) []string {
 	t.Helper()
 
@@ -25,8 +24,7 @@ func names(t *testing.T) []string {
 	return world.Names()
 }
 
-// recent reports whether a time a tool gave is in UTC, as every time is, and
-// within the last while.
+// recent reports whether a time a tool gave is in UTC, as every time is, and within the last while.
 func recent(t *testing.T, v any, within time.Duration) bool {
 	t.Helper()
 
@@ -35,8 +33,7 @@ func recent(t *testing.T, v any, within time.Duration) bool {
 	return err == nil && at.Location() == time.UTC && strings.HasSuffix(acctest.Str(v), "Z") && time.Since(at) < within
 }
 
-// server_info describes every server from what each says of itself: on its
-// own, or as a node of the cluster with its role there.
+// server_info describes every server from what each says of itself: on its own, or as a node of the cluster with its role there.
 func TestServerInfo(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +48,7 @@ func TestServerInfo(t *testing.T) {
 	}
 	for i, name := range servers {
 		row := rows[i]
-		// each server calls itself what the script named it, under the
-		// cluster's domain once it is a node of one
+		// each server calls itself what the script named it, under the cluster's domain once it is a node of one
 		if row["server"] != name || row["domain"] != world.Domain(name) || row["account"] != "admin" || acctest.Str(row["version"]) == "" || acctest.Str(row["token_name"]) == "" || !strings.HasPrefix(acctest.Str(row["url"]), "http://127.0.0.1:") {
 			t.Errorf("%s = %v", name, row)
 		}
@@ -79,8 +75,7 @@ func TestServerInfo(t *testing.T) {
 			continue
 		}
 
-		// the first server made the cluster and is its primary; each lists
-		// the other
+		// the first server made the cluster and is its primary; each lists the other
 		role, other := "Primary", world.Second
 		if name == world.Second {
 			role, other = "Secondary", world.First
@@ -101,9 +96,8 @@ func TestServerInfo(t *testing.T) {
 	}
 }
 
-// zone_list lists the zones of every server side by side: one server's, two
-// servers' own copies with what differs between them, or a cluster's zone as
-// its primary and its secondary hold it.
+// zone_list lists the zones of every server side by side: one server's, two servers' own copies with what differs between them, or a cluster's zone
+// as its primary and its secondary hold it.
 func TestZoneList(t *testing.T) {
 	t.Parallel()
 
@@ -149,9 +143,8 @@ func TestZoneList(t *testing.T) {
 			t.Errorf("%s differs in %v and can be changed on %v, want its serial and its size, and nothing said of where", sharedZone, got, shared["change_on"])
 		}
 	case testenv.Cluster:
-		// the primary's zone and the copy the cluster gave the other node:
-		// the same serial and the same records, an NS for each node among
-		// them, and one place to change it
+		// the primary's zone and the copy the cluster gave the other node: the same serial and the same records, an NS for each node among them, and
+		// one place to change it
 		second := rowFor(t, on, "server", world.Second)
 		if first["type"] != "Primary" || second["type"] != "Secondary" || first["catalog"] != testenv.ClusterCatalog || second["catalog"] != testenv.ClusterCatalog {
 			t.Errorf("%s = %v on %s and %v on %s", sharedZone, first, world.First, second, world.Second)
@@ -191,8 +184,7 @@ func TestZoneList(t *testing.T) {
 	if got := acctest.Rows(t, fromSecond["zones"], "zones"); len(got) != 1 || got[0]["zone"] != sharedZone || got[0]["missing_on"] != nil {
 		t.Errorf("%s's zones = %v", world.Second, got)
 	}
-	// and what it holds as a copy: nothing when the two are apart, the
-	// shared zone in a cluster, which nowhere asked can change
+	// and what it holds as a copy: nothing when the two are apart, the shared zone in a cluster, which nowhere asked can change
 	secondaries := suite.Call(t, "zone_list", map[string]any{"server": world.Second, "name": sharedZone, "type": "Secondary"})
 	if !clustered() {
 		if acctest.Num(t, secondaries["total"], "total") != 0 {
@@ -210,8 +202,7 @@ func TestZoneList(t *testing.T) {
 	}
 }
 
-// line is a record row as one line: name, type, value, and who alone holds
-// it.
+// line is a record row as one line: name, type, value, and who alone holds it.
 func line(t *testing.T, row map[string]any) string {
 	t.Helper()
 
@@ -235,10 +226,8 @@ func lines(t *testing.T, out map[string]any) []string {
 	return got
 }
 
-// sharedRecords is the shared zone's records as zone_records should give
-// them, less the SOA, whose serial depends on the run: one server's own, two
-// servers' with who alone holds what, or a cluster's, held alike by both
-// nodes with an NS for each.
+// sharedRecords is the shared zone's records as zone_records should give them, less the SOA, whose serial depends on the run: one server's own, two
+// servers' with who alone holds what, or a cluster's, held alike by both nodes with an NS for each.
 func sharedRecords() []string {
 	switch world.Topology {
 	case testenv.Pair:
@@ -287,8 +276,7 @@ func sharedRecords() []string {
 	}
 }
 
-// zone_records reads the shared zone from every server holding it as one
-// table: what they hold alike once, and what only one holds, or holds
+// zone_records reads the shared zone from every server holding it as one table: what they hold alike once, and what only one holds, or holds
 // differently, naming it.
 func TestZoneRecords(t *testing.T) {
 	t.Parallel()
@@ -300,8 +288,7 @@ func TestZoneRecords(t *testing.T) {
 	}
 	got := lines(t, out)
 	want := sharedRecords()
-	// two servers on their own each have an SOA naming themselves; one
-	// server, and a cluster's two nodes, have one between them
+	// two servers on their own each have an SOA naming themselves; one server, and a cluster's two nodes, have one between them
 	soas := 1
 	if world.Topology == testenv.Pair {
 		soas = 2
@@ -319,8 +306,7 @@ func TestZoneRecords(t *testing.T) {
 	if dock["comment"] != "the docker host" || acctest.Num(t, dock["ttl"], "ttl") != 3600 || dock["disabled"] != nil || dock["on"] != nil {
 		t.Errorf("dock = %v", dock)
 	}
-	// one record held with two TTLs by two servers on their own is a row for
-	// each; anywhere else it is the first server's
+	// one record held with two TTLs by two servers on their own is a row for each; anywhere else it is the first server's
 	ttls := map[string]int{}
 	for _, row := range rows {
 		if row["name"] == "edge.van."+sharedZone {
@@ -366,23 +352,20 @@ func TestZoneRecords(t *testing.T) {
 		t.Errorf("summary = %v", summary)
 	}
 
-	// each server's own facts about a record every server holds: when it was
-	// changed, which was just now
+	// each server's own facts about a record every server holds: when it was changed, which was just now
 	details := acctest.Rows(t, suite.Call(t, "zone_records", map[string]any{"zone": sharedZone, "name": "emby", "details": true})["records"], "records")
 	seen := acctest.Rows(t, details[0]["on"], "on")
 	if len(seen) != len(servers) {
 		t.Fatalf("emby's own facts = %v, want one for each of %v", seen, servers)
 	}
 	for i, s := range seen {
-		// a cluster's second node holds a copy, which keeps no record of
-		// when a record was changed
+		// a cluster's second node holds a copy, which keeps no record of when a record was changed
 		wantModified := !clustered() || servers[i] == world.First
 		if s["server"] != servers[i] || recent(t, s["modified"], time.Hour) != wantModified || (!wantModified && s["modified"] != nil) {
 			t.Errorf("emby on %v: modified %v", s["server"], s["modified"])
 		}
 	}
-	// and when it last answered a query: never, for a record no test asks a
-	// server to resolve
+	// and when it last answered a query: never, for a record no test asks a server to resolve
 	unused := acctest.Rows(t, suite.Call(t, "zone_records", map[string]any{"zone": sharedZone, "name": "extra", "details": true, "server": world.First})["records"], "records")
 	if on := acctest.Rows(t, unused[0]["on"], "on"); len(on) != 1 || on[0]["last_used"] != nil {
 		t.Errorf("a record never asked for was last used %v", on)
@@ -414,8 +397,7 @@ func TestZoneRecords(t *testing.T) {
 	}
 }
 
-// only is how a row names the first server when it alone of the servers
-// asked holds a record: nothing with one server, since it is every server.
+// only is how a row names the first server when it alone of the servers asked holds a record: nothing with one server, since it is every server.
 func only() string {
 	if alone() {
 		return ""
@@ -424,14 +406,12 @@ func only() string {
 	return " @" + world.First
 }
 
-// found is every row record_find gave as one line: zone, name, type, value,
-// who alone holds it and the chain it was reached by.
+// found is every row record_find gave as one line: zone, name, type, value, who alone holds it and the chain it was reached by.
 func found(t *testing.T, args map[string]any) []string {
 	t.Helper()
 
 	out := suite.Call(t, "record_find", args)
-	// a zone that could not be read is not in the answer, which would then
-	// be short without a failure to show for it
+	// a zone that could not be read is not in the answer, which would then be short without a failure to show for it
 	if out["problems"] != nil || out["failed"] != nil {
 		t.Errorf("record_find %v could not read everything: problems %v, failed %v", args, out["problems"], out["failed"])
 	}
@@ -448,10 +428,8 @@ func found(t *testing.T, args map[string]any) []string {
 	return got
 }
 
-// record_find answers what a change to an address or a name would touch,
-// across every zone: here the emby host's address, held by one record, named
-// by a PTR in a zone only the first server has, and reached by two CNAMEs,
-// one through the other.
+// record_find answers what a change to an address or a name would touch, across every zone: here the emby host's address, held by one record, named
+// by a PTR in a zone only the first server has, and reached by two CNAMEs, one through the other.
 func TestRecordFind(t *testing.T) {
 	t.Parallel()
 
@@ -460,8 +438,7 @@ func TestRecordFind(t *testing.T) {
 	if out["reverse_name"] != "4."+reverseZone || !slices.Equal(acctest.Strs(t, out["asked"], "asked"), servers) || out["failed"] != nil || out["problems"] != nil || acctest.Num(t, out["total"], "total") != 4 {
 		t.Errorf("the answer = %v", out)
 	}
-	// every server follows the names to the address, so those are held
-	// alike; the PTR is the first server's alone, as its zone is
+	// every server follows the names to the address, so those are held alike; the PTR is the first server's alone, as its zone is
 	byAddress := []string{
 		"[0.0.10.in-addr.arpa] 4.0.0.10.in-addr.arpa PTR emby.van.acc.test" + only(),
 		"[acc.test] jf.acc.test CNAME m.acc.test via m.acc.test > emby.van.acc.test > 10.0.0.4",
@@ -507,10 +484,8 @@ func TestRecordFind(t *testing.T) {
 	}
 }
 
-// audit_names says of each host name what the servers' own zones give for
-// it: here a name every server holds, one reached through two CNAMEs, one a
-// wildcard answers, one the zone lacks, one in no zone, and the two that only
-// one server of a pair holds.
+// audit_names says of each host name what the servers' own zones give for it: here a name every server holds, one reached through two CNAMEs, one a
+// wildcard answers, one the zone lacks, one in no zone, and the two that only one server of a pair holds.
 func TestAuditNames(t *testing.T) {
 	t.Parallel()
 
@@ -541,8 +516,7 @@ func TestAuditNames(t *testing.T) {
 		t.Errorf("the name in no zone = %v", elsewhere)
 	}
 
-	// the two names that two servers on their own each hold one of: with one
-	// server, and in a cluster, the first server's is held by all and the
+	// the two names that two servers on their own each hold one of: with one server, and in a cluster, the first server's is held by all and the
 	// second's by none
 	dock, rpi := rows[5], rows[6]
 	counts := acctest.Object(t, out["counts"], "counts")
@@ -572,16 +546,14 @@ func TestAuditNames(t *testing.T) {
 	if len(unlisted) != 1 || unlisted[0]["name"] != "edge.van."+sharedZone {
 		t.Fatalf("unlisted = %v, want the edge host alone", unlisted)
 	}
-	// two servers on their own hold it with different TTLs, which is the
-	// same name with the same address
+	// two servers on their own hold it with different TTLs, which is the same name with the same address
 	if unlisted[0]["only_on"] != nil || !slices.Equal(acctest.Strs(t, unlisted[0]["records"], "records"), []string{"A 10.0.0.252"}) {
 		t.Errorf("the edge host = %v", unlisted[0])
 	}
 }
 
-// dns_resolve asks each server what it answers a client: here a name through
-// two CNAMEs in the shared zone, one that is not there, one that only one of
-// two servers on their own holds, and an address's name.
+// dns_resolve asks each server what it answers a client: here a name through two CNAMEs in the shared zone, one that is not there, one that only one
+// of two servers on their own holds, and an address's name.
 func TestDNSResolve(t *testing.T) {
 	t.Parallel()
 
@@ -623,8 +595,7 @@ func TestDNSResolve(t *testing.T) {
 		t.Errorf("%s's answer for a name it holds = %v", world.First, own)
 	}
 
-	// the same question put to a name server by its address, from every
-	// server: here the first server's, which every one can reach
+	// the same question put to a name server by its address, from every server: here the first server's, which every one can reach
 	address := world.Address(world.First)
 	asked := acctest.Rows(t, suite.Call(t, "dns_resolve", map[string]any{"name": "emby.van." + sharedZone, "resolvers": []string{address}})["answers"], "answers")
 	if len(asked) != 2*len(servers) {
@@ -656,12 +627,10 @@ func TestDNSResolve(t *testing.T) {
 	}
 }
 
-// cache_get and cache_flush, on a cache filled the one way a test can fill
-// one: the first server forwards a zone to the second, so what it resolves
+// cache_get and cache_flush, on a cache filled the one way a test can fill one: the first server forwards a zone to the second, so what it resolves
 // there it keeps. With one server nothing is ever kept, and both say so.
 //
-// It does not run beside the other tests: a zone made or deleted can empty a
-// server's cache, and some of them make zones.
+// It does not run beside the other tests: a zone made or deleted can empty a server's cache, and some of them make zones.
 //
 //nolint:paralleltest // it reads the server's cache, which a test making a zone beside it would empty
 func TestCache(t *testing.T) {
@@ -686,9 +655,8 @@ func TestCache(t *testing.T) {
 		return
 	}
 
-	// resolved through the forwarder: an address by way of a CNAME, and a
-	// name that is not there. Until it answers: a server that has just joined
-	// a cluster does not answer its neighbour for a moment
+	// resolved through the forwarder: an address by way of a CNAME, and a name that is not there. Until it answers: a server that has just joined a
+	// cluster does not answer its neighbour for a moment
 	for name, want := range map[string]string{"c." + cacheZone: "NoError", "nope." + cacheZone: "NxDomain"} {
 		if !acctest.EventuallyWithin(time.Minute, func() bool {
 			return acctest.Rows(t, suite.Call(t, "dns_resolve", map[string]any{"name": name, "server": world.First})["answers"], "answers")[0]["result"] == want
@@ -752,9 +720,8 @@ func TestCache(t *testing.T) {
 	}
 }
 
-// server_settings sets every server's settings side by side. New servers are
-// set up alike, and a cluster's nodes copy the primary's, so nothing differs;
-// a cluster's nodes serve their console over HTTPS too.
+// server_settings sets every server's settings side by side. New servers are set up alike, and a cluster's nodes copy the primary's, so nothing
+// differs; a cluster's nodes serve their console over HTTPS too.
 func TestServerSettings(t *testing.T) {
 	t.Parallel()
 
@@ -779,8 +746,7 @@ func TestServerSettings(t *testing.T) {
 		if apps := acctest.Strs(t, row["apps"], "apps"); len(apps) != 1 || !strings.HasPrefix(apps[0], "Query Logs (Sqlite) ") || !strings.HasSuffix(apps[0], "(keeps a searchable log of queries)") {
 			t.Errorf("%s: apps = %v, want the log app .scripts/testenv.sh installs", name, apps)
 		}
-		// a cluster makes itself the key its nodes transfer its catalog with:
-		// given by its name, and nothing of its secret
+		// a cluster makes itself the key its nodes transfer its catalog with: given by its name, and nothing of its secret
 		if !clustered() && row["tsig_keys"] != nil {
 			t.Errorf("%s has tsig_keys = %v", name, row["tsig_keys"])
 		}
@@ -799,8 +765,7 @@ func TestServerSettings(t *testing.T) {
 	}
 }
 
-// findings are what an audit found in the suite's own zones: the tests that
-// change records work in others, beside this one.
+// findings are what an audit found in the suite's own zones: the tests that change records work in others, beside this one.
 func findings(t *testing.T, tool string, args map[string]any) (found []map[string]any, counts map[string]any) {
 	t.Helper()
 
@@ -822,8 +787,7 @@ func findings(t *testing.T, tool string, args map[string]any) (found []map[strin
 	return acctest.Rows(t, out["findings"], "findings"), acctest.Object(t, out["counts"], "counts")
 }
 
-// one is the finding of a kind at a zone or a name; it fails the test when
-// there is not exactly one.
+// one is the finding of a kind at a zone or a name; it fails the test when there is not exactly one.
 func one(t *testing.T, found []map[string]any, problem, at string) map[string]any {
 	t.Helper()
 
@@ -840,10 +804,8 @@ func one(t *testing.T, found []map[string]any, problem, at string) map[string]an
 	return hit[0]
 }
 
-// audit_servers finds where the servers do not hold the same: nothing with
-// one server; with two on their own, the zone only one has, the zone each
-// holds as a primary and the records that differ in it; in a cluster, the
-// zone the catalog does not carry, and nothing in the one it does.
+// audit_servers finds where the servers do not hold the same: nothing with one server; with two on their own, the zone only one has, the zone each
+// holds as a primary and the records that differ in it; in a cluster, the zone the catalog does not carry, and nothing in the one it does.
 func TestAuditServers(t *testing.T) {
 	t.Parallel()
 
@@ -888,8 +850,7 @@ func TestAuditServers(t *testing.T) {
 	}
 }
 
-// The record audits, on the suite's own zones: one CNAME to nothing, two
-// addresses with no PTR, and a wildcard; and nothing else, which is as much
+// The record audits, on the suite's own zones: one CNAME to nothing, two addresses with no PTR, and a wildcard; and nothing else, which is as much
 // what they are for.
 func TestRecordAudits(t *testing.T) {
 	t.Parallel()
@@ -907,8 +868,7 @@ func TestRecordAudits(t *testing.T) {
 		t.Errorf("the MX whose host has no record = %v", mail)
 	}
 
-	// the reverse zone is the first server's alone, and holds the PTR for one
-	// of the three addresses its names have there
+	// the reverse zone is the first server's alone, and holds the PTR for one of the three addresses its names have there
 	found, counts := findings(t, "audit_reverse", map[string]any{"zone": reverseZone, "server": world.First})
 	if len(found) != 2 || acctest.NumOr0(counts["no_ptr"]) != 2 {
 		t.Fatalf("audit_reverse found %v, want the two addresses with no PTR", found)

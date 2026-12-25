@@ -9,8 +9,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// The log a canned server keeps for a day, and its queries as it exports
-// them: with the mark a Windows program puts at the start of a text file.
+// The log a canned server keeps for a day, and its queries as it exports them: with the mark a Windows program puts at the start of a text file.
 const (
 	dayLog    = "[2026-10-09 10:00:00 UTC] DNS Server was started\r\n[2026-10-09 10:00:05 UTC] [10.0.0.9:51000] [admin] Primary zone was created: example.com\r\n\r\n[2026-10-09 10:01:00 UTC] DNS Server failed to transfer zone: other.example\r\n[2026-10-09 10:02:00 UTC] Block list could not be fetched: ERROR timed out\n"
 	exported  = "\xef\xbb\xbfRowNumber,Timestamp,ClientIpAddress,Protocol,ResponseType,ResponseRtt,RCODE,Domain,Type,Class,Answer\n1,2026-10-09T10:00:03Z,10.0.0.5,Udp,Authoritative,,NoError,www.example.com,A,IN,\"A 10.0.0.9\"\n2,2026-10-09T10:00:02Z,10.0.0.5,Udp,Authoritative,,NxDomain,old.example.com,A,IN,\n3,2026-10-09T10:00:01Z,10.0.0.8,Tcp,Recursive,12.5,NoError,example.org,A,IN,\"A 203.0.113.9\"\n"
@@ -39,8 +38,7 @@ func opsPair(t *testing.T) *pair {
 	return p
 }
 
-// A server's own log is read from its end, a line an entry, or only its
-// lines with some text in them; a server with no files says so by itself.
+// A server's own log is read from its end, a line an entry, or only its lines with some text in them; a server with no files says so by itself.
 func TestLogFilesAndRead(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +76,7 @@ func TestLogFilesAndRead(t *testing.T) {
 	}
 }
 
-// A log file is deleted by name or all are, never both and never neither,
-// and a file the server does not have is said not to be there rather than
+// A log file is deleted by name or all are, never both and never neither, and a file the server does not have is said not to be there rather than
 // asked for: the server would say ok to it.
 func TestLogDelete(t *testing.T) {
 	t.Parallel()
@@ -119,8 +116,8 @@ func TestLogDelete(t *testing.T) {
 	}
 }
 
-// The queries are handed on as the CSV the server writes, without the mark
-// at its start, cut to the rows asked for with the count of all that matched.
+// The queries are handed on as the CSV the server writes, without the mark at its start, cut to the rows asked for with the count of all that
+// matched.
 func TestLogExportTool(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +166,7 @@ func TestLogExportTool(t *testing.T) {
 	}
 }
 
-// A server's counters since it started are given beside whether it can
-// resolve a name now, and a check that fails is the answer, not an error.
+// A server's counters since it started are given beside whether it can resolve a name now, and a check that fails is the answer, not an error.
 func TestServerMetrics(t *testing.T) {
 	t.Parallel()
 

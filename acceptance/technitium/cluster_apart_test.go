@@ -15,12 +15,10 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// A cluster's own calls, which end with there being no cluster: its options
-// set, a node asked to leave, a node dropped and left to leave by itself, a
+// A cluster's own calls, which end with there being no cluster: its options set, a node asked to leave, a node dropped and left to leave by itself, a
 // secondary made the primary, and the cluster deleted.
 //
-// Nothing can run after it, so it is skipped by every run but the one that
-// ends the suite, which make starts last and alone.
+// Nothing can run after it, so it is skipped by every run but the one that ends the suite, which make starts last and alone.
 //
 //nolint:paralleltest // it takes the cluster apart, which every other test of a cluster needs whole
 func TestClusterTakenApart(t *testing.T) {

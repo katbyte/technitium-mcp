@@ -1,7 +1,7 @@
 package main
 
-// vendor.go copies into api-defs the part of Technitium's C# source the document is read from: the files of every type and method reading the
-// API's answers takes, and the licence they are under.
+// vendor.go copies into api-defs the part of Technitium's C# source the document is read from: the files of every type and method reading the API's
+// answers takes, and the licence they are under.
 
 import (
 	"bytes"
@@ -17,8 +17,8 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/apidoc"
 )
 
-// vendorSource copies the source the document needs from checkouts of the server and its library, at the API document's release, into dir, and
-// checks the document read from the copy is the one read from the whole.
+// vendorSource copies the source the document needs from checkouts of the server and its library, at the API document's release, into dir, and checks
+// the document read from the copy is the one read from the whole.
 func vendorSource(dir, server, library string) (string, error) {
 	doc, err := apidoc.Vendored()
 	if err != nil {

@@ -16,10 +16,8 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// What a server counts: queries put to its DNS port - here by the server
-// itself, asked to resolve through its own address - show in its statistics
-// once the minute they came in is over, by how they were answered, by who
-// asked, and by name.
+// What a server counts: queries put to its DNS port - here by the server itself, asked to resolve through its own address - show in its statistics
+// once the minute they came in is over, by how they were answered, by who asked, and by name.
 func TestStats(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +79,7 @@ func TestStats(t *testing.T) {
 	if list, err := topOf(ctx, c, technitium.StatsWindow{}, technitium.TopBlockedDomains, 50); err != nil || hits(list.TopBlockedDomains, blocked) < 1 {
 		t.Errorf("the blocked names asked for = %+v, %v", list, err)
 	}
-	// the longer windows are counted by the hour and the day: when this was
-	// written the hour in progress was in none of them, so what was asked a
+	// the longer windows are counted by the hour and the day: when this was written the hour in progress was in none of them, so what was asked a
 	// minute ago is in the hour's count alone, which server_stats says
 	for _, window := range []string{technitium.StatsLastDay, technitium.StatsLastWeek, technitium.StatsLastMonth, technitium.StatsLastYear} {
 		if longer, err := statsOf(ctx, c, technitium.StatsWindow{Type: window}); err != nil || longer.Stats.Zones < 1 {

@@ -1,9 +1,6 @@
-// Package servers is the set of Technitium servers one technitium-mcp process
-// works on, each under a short name of the operator's choosing. The tools
-// take that name to say which server a call is about, and "all" to ask every
-// one and set the answers side by side - which is the point of holding
-// several: two servers meant to agree are only seen to disagree when both are
-// asked.
+// Package servers is the set of Technitium servers one technitium-mcp process works on, each under a short name of the operator's choosing. The tools
+// take that name to say which server a call is about, and "all" to ask every one and set the answers side by side - which is the point of holding
+// several: two servers meant to agree are only seen to disagree when both are asked.
 package servers
 
 import (
@@ -53,16 +50,13 @@ type Set struct {
 // validName is a name a tool argument and a setting can both carry.
 var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// New builds the set from the server and token settings as given: each a
-// list whose entries may themselves hold several joined by commas, as a flag
+// New builds the set from the server and token settings as given: each a list whose entries may themselves hold several joined by commas, as a flag
 // given twice and an environment variable both arrive.
 //
-// A server is name=url; a single server may be a url alone, and is then
-// called default. A token is name=token for the server of that name, or a
-// token alone for every server given none of its own.
+// A server is name=url; a single server may be a url alone, and is then called default. A token is name=token for the server of that name, or a token
+// alone for every server given none of its own.
 //
-// Every server's client is made with the options given: a logger for its
-// traffic, say.
+// Every server's client is made with the options given: a logger for its traffic, say.
 func New(serverSettings, tokenSettings []string, opts ...Option) (*Set, error) {
 	type named struct{ name, value string }
 
@@ -130,9 +124,8 @@ func New(serverSettings, tokenSettings []string, opts ...Option) (*Set, error) {
 	return set, nil
 }
 
-// splitServer takes a server entry apart: name=url, or a url alone. A url
-// has its own "=" only after its scheme, in a query the client refuses, so
-// an "=" before any "://" is the name's.
+// splitServer takes a server entry apart: name=url, or a url alone. A url has its own "=" only after its scheme, in a query the client refuses, so an
+// "=" before any "://" is the name's.
 func splitServer(entry string) (name, value string, hasName bool) {
 	before, after, found := strings.Cut(entry, "=")
 	if !found || strings.Contains(before, "://") {
@@ -142,8 +135,7 @@ func splitServer(entry string) (name, value string, hasName bool) {
 	return strings.TrimSpace(before), strings.TrimSpace(after), true
 }
 
-// splitTokens sorts the token settings into the ones named for a server and
-// the one given alone. A token is never part of an error: a name is said,
+// splitTokens sorts the token settings into the ones named for a server and the one given alone. A token is never part of an error: a name is said,
 // and how many there were.
 func splitTokens(settings []string, set *Set) (byName map[string]string, shared string, err error) {
 	byName = map[string]string{}
@@ -170,8 +162,7 @@ func splitTokens(settings []string, set *Set) (byName map[string]string, shared 
 	return byName, shared, nil
 }
 
-// entries splits a list whose entries may each hold several joined by
-// commas.
+// entries splits a list whose entries may each hold several joined by commas.
 func entries(raw []string) []string {
 	var out []string
 	for _, entry := range raw {
@@ -213,8 +204,7 @@ func (s *Set) Every() []*Server {
 	return append([]*Server(nil), s.list...)
 }
 
-// Pick is the servers a read is about: the one named, or every one for All
-// and for no name at all. A name that is no server's is an error saying
+// Pick is the servers a read is about: the one named, or every one for All and for no name at all. A name that is no server's is an error saying
 // which there are.
 func (s *Set) Pick(name string) ([]*Server, error) {
 	name = strings.ToLower(strings.TrimSpace(name))
@@ -228,8 +218,7 @@ func (s *Set) Pick(name string) ([]*Server, error) {
 	return nil, fmt.Errorf("no server is named %q: the configured servers are %s, and %s asks every one", name, strings.Join(s.Names(), ", "), All)
 }
 
-// One is the server a change is made on. A change is never made on "every
-// server" by leaving the name out: with more than one configured it must be
+// One is the server a change is made on. A change is never made on "every server" by leaving the name out: with more than one configured it must be
 // named, since two servers may hold a zone in different roles.
 func (s *Set) One(name string) (*Server, error) {
 	name = strings.ToLower(strings.TrimSpace(name))

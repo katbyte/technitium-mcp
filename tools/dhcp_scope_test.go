@@ -18,8 +18,7 @@ func guest(p *pair, enabled bool) {
 	p.dock.AnswerWhen("dhcp/scopes/get", "name", "Guest", strings.Replace(scopeJSON("Guest", "10.30.0.10", "10.30.0.99", `"domainName":"guest.example","dnsUpdates":false,"routerAddress":"10.30.0.1","useThisDnsServer":true`), `"leaseTimeDays":1,"leaseTimeHours":0`, `"leaseTimeDays":0,"leaseTimeHours":12`, 1))
 }
 
-// A scope is made switched off unless asked otherwise, changed by what is
-// given, and refused where it would lease what another does.
+// A scope is made switched off unless asked otherwise, changed by what is given, and refused where it would lease what another does.
 func TestDHCPScopeSet(t *testing.T) {
 	t.Parallel()
 

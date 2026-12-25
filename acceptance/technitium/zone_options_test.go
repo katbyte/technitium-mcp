@@ -14,8 +14,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// A zone's options as a server gives them, its policies set one at a time
-// with the rest left as they were, the zone exported as a zone file, and the
+// A zone's options as a server gives them, its policies set one at a time with the rest left as they were, the zone exported as a zone file, and the
 // sessions and tokens a server lists - the one these tests use among them.
 func TestZoneOptionsAndExport(t *testing.T) {
 	t.Parallel()

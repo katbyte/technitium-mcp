@@ -13,8 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// exportDefault is how many lines of a zone file zone_export gives when no
-// limit is asked for.
+// exportDefault is how many lines of a zone file zone_export gives when no limit is asked for.
 const exportDefault = 500
 
 // zoneSetup is how one server serves and copies a zone, as zone_get answers.
@@ -61,9 +60,8 @@ type zoneSetup struct {
 	policies []technitium.UpdatePolicy
 }
 
-// zoneSetupOf reads how a server serves a zone it holds: the zone's options,
-// and the SOA and NS records at its own name. held is nil for a server that
-// does not hold the zone.
+// zoneSetupOf reads how a server serves a zone it holds: the zone's options, and the SOA and NS records at its own name. held is nil for a server
+// that does not hold the zone.
 func zoneSetupOf(ctx context.Context, srv *servers.Server, zone string) (*zoneSetup, error) {
 	zones, err := zonesOf(ctx, srv)
 	if err != nil {
@@ -236,8 +234,7 @@ func registerZoneSetupTools(r *registry) {
 	})
 }
 
-// holderOf is the server a zone is read whole from: the one named; or with
-// none named, the one that holds the zone as its own, or the only one that
+// holderOf is the server a zone is read whole from: the one named; or with none named, the one that holds the zone as its own, or the only one that
 // holds it at all.
 func (r *registry) holderOf(ctx context.Context, server, zone string) (*servers.Server, error) {
 	if strings.TrimSpace(server) != "" || r.servers.Len() == 1 {

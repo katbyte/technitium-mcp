@@ -99,8 +99,7 @@ func cloneZone(ctx context.Context, c *technitium.Client, zone, from string) err
 	return err
 }
 
-// A zone is made from another, switched off and on, turned into another
-// type, and given the records of a zone file.
+// A zone is made from another, switched off and on, turned into another type, and given the records of a zone file.
 func TestZoneCopiesAndImports(t *testing.T) {
 	t.Parallel()
 
@@ -196,14 +195,12 @@ func TestZoneCopiesAndImports(t *testing.T) {
 	}
 }
 
-// publishedZSK reports whether a key is a zone signing key that is in the
-// zone and not yet in use.
+// publishedZSK reports whether a key is a zone signing key that is in the zone and not yet in use.
 func publishedZSK(k technitium.DnssecPrivateKey) bool {
 	return k.KeyType == technitium.ZoneSigningKey && k.State == "Published"
 }
 
-// A zone signed, its keys read, added to, published, rolled over and
-// retired, its proof of what is not there changed, and unsigned again.
+// A zone signed, its keys read, added to, published, rolled over and retired, its proof of what is not there changed, and unsigned again.
 func TestDNSSEC(t *testing.T) {
 	t.Parallel()
 

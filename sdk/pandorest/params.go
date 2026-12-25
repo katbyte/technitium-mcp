@@ -1,7 +1,7 @@
 package main
 
-// params.go reads what each call takes from Technitium's C# source: every parameter its handler reads, and as what: text, a number, true or
-// false, one of an enum's names, or a list.
+// params.go reads what each call takes from Technitium's C# source: every parameter its handler reads, and as what: text, a number, true or false,
+// one of an enum's names, or a list.
 
 import (
 	"cmp"
@@ -71,8 +71,8 @@ func (src *source) isParse(e *csharp.Expr) bool {
 	}
 }
 
-// reading is how a helper of the server's reads a parameter: where its parse function is, and its alternate name, when it takes them; whether
-// it reads an enum or a list.
+// reading is how a helper of the server's reads a parameter: where its parse function is, and its alternate name, when it takes them; whether it
+// reads an enum or a list.
 type reading struct {
 	parseAt, altAt int
 	enum, list     bool
@@ -199,8 +199,8 @@ func (src *source) reads(m method, out map[string]taken, visited map[*csharp.Met
 	}
 }
 
-// empties is how a method treats an empty value of what it reads: the variable each read lands in, the variables it tests for an empty value,
-// those it takes an empty value of for none, and its own functions that give an empty value a meaning.
+// empties is how a method treats an empty value of what it reads: the variable each read lands in, the variables it tests for an empty value, those
+// it takes an empty value of for none, and its own functions that give an empty value a meaning.
 type empties struct {
 	into                map[*csharp.Expr]string
 	tested, none, parse map[string]bool
@@ -272,9 +272,9 @@ func emptiesOf(stmts []*csharp.Stmt) empties {
 	return e
 }
 
-// matters reports whether an empty value of what the read c reads means something of its own to the method: one it tests for, one it reads
-// into a variable as it is and never tests, or one it hands to a function of its own that gives it a meaning. One the method takes for none, as
-// the helpers that are not r do, does not.
+// matters reports whether an empty value of what the read c reads means something of its own to the method: one it tests for, one it reads into a
+// variable as it is and never tests, or one it hands to a function of its own that gives it a meaning. One the method takes for none, as the helpers
+// that are not r do, does not.
 func (e empties) matters(c *csharp.Expr, r reading) bool {
 	if !r.keepsEmpty {
 		return false
@@ -302,8 +302,8 @@ func (e empties) matters(c *csharp.Expr, r reading) bool {
 	}
 }
 
-// fallbacks are the older names a method reads a parameter by when it is not given by its current one, each to the current: an if that reads one
-// name into a variable, whose else reads another name into the same variable.
+// fallbacks are the older names a method reads a parameter by when it is not given by its current one, each to the current: an if that reads one name
+// into a variable, whose else reads another name into the same variable.
 func fallbacks(stmts []*csharp.Stmt) map[string]string {
 	// readInto is the name a condition reads, and the variable it reads it into
 	readInto := func(e *csharp.Expr) (string, string) {
@@ -342,8 +342,8 @@ func fallbacks(stmts []*csharp.Stmt) map[string]string {
 // uploadedFile is the name an upload's file goes by among the parameters a call takes.
 const uploadedFile = "file"
 
-// guardsFile reports whether a method refuses a call that sends no file before anything else it does: an if on the request's files that throws,
-// not inside another if.
+// guardsFile reports whether a method refuses a call that sends no file before anything else it does: an if on the request's files that throws, not
+// inside another if.
 func guardsFile(stmts []*csharp.Stmt) bool {
 	for _, s := range stmts {
 		switch s.Kind {

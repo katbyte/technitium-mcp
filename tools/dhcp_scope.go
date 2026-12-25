@@ -16,8 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// maskOf reads a subnet mask written as one, 255.255.255.0, or as the number
-// of its bits, 24 or /24.
+// maskOf reads a subnet mask written as one, 255.255.255.0, or as the number of its bits, 24 or /24.
 func maskOf(text string) (netip.Addr, bool) {
 	text = strings.TrimPrefix(strings.TrimSpace(text), "/")
 	if n, err := strconv.Atoi(text); err == nil && n > 0 && n <= 30 {
@@ -31,8 +30,7 @@ func maskOf(text string) (netip.Addr, bool) {
 	return mask, true
 }
 
-// rangeOf reads one run of addresses written as its first and its last with
-// a dash between.
+// rangeOf reads one run of addresses written as its first and its last with a dash between.
 func rangeOf(text string) (first, last netip.Addr, ok bool) {
 	from, to, cut := strings.Cut(strings.TrimSpace(text), "-")
 	first, firstOK := ipv4(from)
@@ -65,9 +63,8 @@ func shared(a, b *dhcpScope) []span {
 	return out
 }
 
-// scopeMoreIn is the rest of what a scope can be set to hand out, and of how
-// it leases: each left out keeps what the scope has, and a list given empty
-// clears it.
+// scopeMoreIn is the rest of what a scope can be set to hand out, and of how it leases: each left out keeps what the scope has, and a list given
+// empty clears it.
 type scopeMoreIn struct {
 	NewName        string           `json:"new_name,omitempty"           jsonschema:"rename the scope"`
 	DNSTTL         *int             `json:"dns_ttl,omitempty"            jsonschema:"the TTL of the records the scope writes for its leases, in seconds"`
@@ -104,8 +101,7 @@ func routeOf(text string) (technitium.GetDHCPScopeAnswerStaticRoutes, bool) {
 	return technitium.GetDHCPScopeAnswerStaticRoutes{Destination: network.Masked().Addr().String(), SubnetMask: address(^uint32(0) << (32 - network.Bits())).String(), Router: router.String()}, true
 }
 
-// apply puts what was given into the scope to set, and says whether any of
-// it is other than what the scope has; have is nil for a scope being made.
+// apply puts what was given into the scope to set, and says whether any of it is other than what the scope has; have is nil for a scope being made.
 func (in *scopeMoreIn) apply(want *technitium.ScopeChange, have *technitium.GetDHCPScopeAnswer) (differs bool, err error) {
 	if have == nil {
 		have = &technitium.GetDHCPScopeAnswer{}

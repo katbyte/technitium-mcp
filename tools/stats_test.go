@@ -17,8 +17,7 @@ const (
 	idleStats = `{"stats":{"totalQueries":0,"totalClients":0,"zones":2,"cachedEntries":0},"queryTypeChartData":{"labels":[],"datasets":[{"data":[]}]},"protocolTypeChartData":{"labels":[],"datasets":[]},"topClients":[],"topDomains":[],"topBlockedDomains":[]}`
 )
 
-// server_stats sets what each server did over a window side by side: its
-// counts, the parts that failed or were blocked, and who and what lead.
+// server_stats sets what each server did over a window side by side: its counts, the parts that failed or were blocked, and who and what lead.
 func TestServerStats(t *testing.T) {
 	t.Parallel()
 

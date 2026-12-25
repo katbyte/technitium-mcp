@@ -1,5 +1,5 @@
-// Command pandorest writes the Technitium API as an OpenAPI document under api-defs, which pandorest generates the client from. Technitium
-// publishes no document a program can read, so spec writes one from the vendored APIDOCS.md and the server's own C# source, vendored beside it.
+// Command pandorest writes the Technitium API as an OpenAPI document under api-defs, which pandorest generates the client from. Technitium publishes
+// no document a program can read, so spec writes one from the vendored APIDOCS.md and the server's own C# source, vendored beside it.
 //
 // It is run from the repository root:
 //

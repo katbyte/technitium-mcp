@@ -21,8 +21,7 @@ func morePair(t *testing.T) *pair {
 	return p
 }
 
-// A zone is deleted with what it holds said first, and nothing is sent by a
-// dry run or for a zone the server does not hold.
+// A zone is deleted with what it holds said first, and nothing is sent by a dry run or for a zone the server does not hold.
 func TestZoneDelete(t *testing.T) {
 	t.Parallel()
 
@@ -113,8 +112,7 @@ func TestZoneCloneAndConvert(t *testing.T) {
 	}
 }
 
-// A zone file is counted before it is sent, sent as a file with how it is to
-// be taken in the address, and never sent to a copy.
+// A zone file is counted before it is sent, sent as a file with how it is to be taken in the address, and never sent to a copy.
 func TestZoneImport(t *testing.T) {
 	t.Parallel()
 
@@ -156,8 +154,7 @@ func TestZoneImport(t *testing.T) {
 	}
 }
 
-// A zone file's records are its lines that are not blank, a comment or a
-// directive.
+// A zone file's records are its lines that are not blank, a comment or a directive.
 func TestRecordLines(t *testing.T) {
 	t.Parallel()
 

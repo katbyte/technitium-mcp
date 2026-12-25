@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// The settings two servers have: alike but for the cache's size and their
-// own names, with a password and a key's secret among dock's.
+// The settings two servers have: alike but for the cache's size and their own names, with a password and a key's secret among dock's.
 const (
 	dockEverySetting = `{"version":"15.6","dnsServerDomain":"dock.example","forwarders":["9.9.9.9","1.1.1.1"],"cacheMaximumRecordTtl":10000,"enableBlocking":true,"webServiceHttpPort":5380,"proxy":{"type":"Http","address":"192.0.2.1","password":"pr0xy-5ecre7"},"tsigKeys":[{"keyName":"cluster-catalog.example","sharedSecret":"Y2x1c3Rlcg==","algorithmName":"hmac-sha256"},{"keyName":"old.example","sharedSecret":"b2xk","algorithmName":"hmac-sha512"}]}`
 	rpiEverySetting  = `{"version":"15.6","dnsServerDomain":"rpi.example","forwarders":["9.9.9.9","1.1.1.1"],"cacheMaximumRecordTtl":20000,"enableBlocking":true,"webServiceHttpPort":5380,"tsigKeys":[]}`
@@ -59,8 +58,7 @@ func zipOf(t *testing.T, names ...string) []byte {
 	return buf.Bytes()
 }
 
-// Every setting is given by the name the API knows it under, once where the
-// servers agree and side by side where they do not, with nothing secret.
+// Every setting is given by the name the API knows it under, once where the servers agree and side by side where they do not, with nothing secret.
 func TestSettingsGet(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +106,7 @@ func rowNames(rows []map[string]any) []string {
 	return names
 }
 
-// Only a setting that differs from what the server has is sent, under the
-// API's own spelling of its name, and a name it does not know is refused.
+// Only a setting that differs from what the server has is sent, under the API's own spelling of its name, and a name it does not know is refused.
 func TestSettingsSet(t *testing.T) {
 	t.Parallel()
 
@@ -154,8 +151,8 @@ func TestSettingsSet(t *testing.T) {
 	}
 }
 
-// A transfer key is added or changed with the server's other keys sent back
-// as they were, secrets and all, and none of it is in what the tool answers.
+// A transfer key is added or changed with the server's other keys sent back as they were, secrets and all, and none of it is in what the tool
+// answers.
 func TestTSIGKeyTools(t *testing.T) {
 	t.Parallel()
 
@@ -212,8 +209,7 @@ func TestTSIGKeyTools(t *testing.T) {
 	}
 }
 
-// A backup is written where it was asked for, for its owner alone, never
-// over a file that is there; a restore sends the file with the parts named.
+// A backup is written where it was asked for, for its owner alone, never over a file that is there; a restore sends the file with the parts named.
 func TestBackupAndRestoreTools(t *testing.T) {
 	t.Parallel()
 

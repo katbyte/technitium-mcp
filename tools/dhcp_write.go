@@ -13,14 +13,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// dhcpServerArg is the argument every change to a server's DHCP takes to say
-// which server it is made on.
+// dhcpServerArg is the argument every change to a server's DHCP takes to say which server it is made on.
 type dhcpServerArg struct {
 	Server string `json:"server,omitempty" jsonschema:"the configured server whose DHCP to change: a name server_info lists. It can be left out only when one server is configured: DHCP is each server's own, and a change is made on one"`
 }
 
-// reservationRow is an address a scope keeps for a machine, as the tools
-// that change one give it.
+// reservationRow is an address a scope keeps for a machine, as the tools that change one give it.
 type reservationRow struct {
 	Scope           string `json:"scope"`
 	HardwareAddress string `json:"hardware_address"`
@@ -33,8 +31,7 @@ func reservationRowOf(scope string, r *technitium.GetDHCPScopeAnswerReservedLeas
 	return &reservationRow{Scope: scope, HardwareAddress: r.HardwareAddress, Address: r.Address, HostName: r.HostName, Comment: r.Comments}
 }
 
-// machine is a machine as a refusal or a change names one: its hardware
-// address, and its name when it has one.
+// machine is a machine as a refusal or a change names one: its hardware address, and its name when it has one.
 func machine(hardwareAddress, hostName string) string {
 	if hostName == "" {
 		return hardwareAddress
@@ -57,8 +54,7 @@ func (r *registry) dhcpOn(ctx context.Context, server string) (*servers.Server, 
 	return srv, &held, nil
 }
 
-// scopeNames are a server's scopes as a refusal lists them, each with its
-// network.
+// scopeNames are a server's scopes as a refusal lists them, each with its network.
 func (h *dhcpHeld) scopeNames() string {
 	names := make([]string, 0, len(h.scopes))
 	for i := range h.scopes {
@@ -75,8 +71,7 @@ func (h *dhcpHeld) scopeNames() string {
 	return strings.Join(names, ", ")
 }
 
-// scopeFor finds the scope a reservation belongs in: the one named; or with
-// none named, the one whose network holds the address; or with no address
+// scopeFor finds the scope a reservation belongs in: the one named; or with none named, the one whose network holds the address; or with no address
 // either, the one the machine has a reservation in.
 func (h *dhcpHeld) scopeFor(server, name, key string, addr netip.Addr, hasAddr bool) (*dhcpScope, error) {
 	if strings.TrimSpace(name) != "" {
@@ -110,10 +105,8 @@ func (h *dhcpHeld) scopeFor(server, name, key string, addr netip.Addr, hasAddr b
 	}
 }
 
-// mayReserve refuses an address a scope cannot keep for a machine, which the
-// server itself would take without a word: one outside the scope's network,
-// one that is the network's own or the server's or the gateway's, one kept
-// for another machine, and one another machine holds now.
+// mayReserve refuses an address a scope cannot keep for a machine, which the server itself would take without a word: one outside the scope's
+// network, one that is the network's own or the server's or the gateway's, one kept for another machine, and one another machine holds now.
 func (h *dhcpHeld) mayReserve(server string, s *dhcpScope, key string, addr netip.Addr) error {
 	scope := s.listed.Name
 	if network, ok := s.network(); ok {
@@ -150,10 +143,8 @@ func (h *dhcpHeld) mayReserve(server string, s *dhcpScope, key string, addr neti
 	return nil
 }
 
-// dhcpRecords are the records a server holds at a host name and at the name
-// of an address's PTR: what the server keeps in its zones for a lease or a
-// reservation, when the scope has it do so. A name the server holds no zone
-// for has none.
+// dhcpRecords are the records a server holds at a host name and at the name of an address's PTR: what the server keeps in its zones for a lease or a
+// reservation, when the scope has it do so. A name the server holds no zone for has none.
 func dhcpRecords(ctx context.Context, srv *servers.Server, host string, addr netip.Addr) ([]technitium.Record, error) {
 	zones, err := zonesOf(ctx, srv)
 	if err != nil {
@@ -186,8 +177,7 @@ func dhcpRecords(ctx context.Context, srv *servers.Server, host string, addr net
 	return out, nil
 }
 
-// among reports whether a record is one of a list: the same name, type and
-// value.
+// among reports whether a record is one of a list: the same name, type and value.
 func among(records []technitium.Record, want *technitium.Record) bool {
 	for i := range records {
 		if rec := &records[i]; rec.Type == want.Type && sameName(rec.Name, want.Name) && rec.Value() == want.Value() {
@@ -597,8 +587,7 @@ func registerDHCPWriteTools(r *registry) {
 	})
 }
 
-// whichMachine reads how a reservation or a lease is named: by the machine's
-// hardware address, by the address, or by both.
+// whichMachine reads how a reservation or a lease is named: by the machine's hardware address, by the address, or by both.
 func whichMachine(hardwareAddress, address string) (key string, addr netip.Addr, hasAddr bool, err error) {
 	key = macKey(hardwareAddress)
 	if strings.TrimSpace(hardwareAddress) != "" && key == "" {

@@ -14,8 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The most lines of a log file a call gives, and how many it gives when it
-// is not told.
+// The most lines of a log file a call gives, and how many it gives when it is not told.
 const (
 	logLinesMost    = 2000
 	logLinesDefault = 200
@@ -29,8 +28,7 @@ func logFilesOf(ctx context.Context, srv *servers.Server) ([]technitium.ListLogs
 	return listed.LogFiles, err
 }
 
-// logFilter is what a search of the log of queries is narrowed by, as a
-// tool is given it.
+// logFilter is what a search of the log of queries is narrowed by, as a tool is given it.
 type logFilter struct {
 	Name     string `json:"name,omitempty"     jsonschema:"only queries for a name that matches: a * stands for any run of characters and the whole name must match, as *.example.com; without one the text may be anywhere in the name"`
 	Client   string `json:"client,omitempty"   jsonschema:"only queries from this client: one address, exactly"`

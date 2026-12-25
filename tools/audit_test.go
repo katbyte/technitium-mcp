@@ -89,8 +89,7 @@ func auditPair(t *testing.T) *pair {
 	zoneOf(p, false, "off.example", rec("off.example", "SOA", `{"primaryNameServer":"oldname","serial":1}`), addr("x.off.example", "192.0.2.1"))
 	zoneOf(p, false, "copy.example", addr("a.copy.example", "192.0.2.2"))
 
-	// rpi holds the zone as its own too, with one record of its own and one
-	// it cannot follow: it has no zone for where the CNAME points
+	// rpi holds the zone as its own too, with one record of its own and one it cannot follow: it has no zone for where the CNAME points
 	zoneOf(p, true, "example.com",
 		rec("example.com", "SOA", `{"primaryNameServer":"rpi","responsiblePerson":"hostadmin@example.com","serial":9}`),
 		rec("example.com", "NS", `{"nameServer":"dock.elsewhere.net"}`),
@@ -119,18 +118,12 @@ func appJSON(name, version string, logs bool) string {
 	return fmt.Sprintf(`{"name":%q,"version":%q,"dnsApps":[{"classPath":"App.%s","isQueryLogger":%v,"isQueryLogs":%v}]}`, name, version, strings.ReplaceAll(name, " ", ""), logs, logs)
 }
 
-// auditMoreOf gives the pair what each says of its cluster, its accounts,
-// its signed zone, its queries and its apps. They are a cluster that is not
-// whole: dock, its primary, cannot reach rpi and lists a third node nobody
-// configured; rpi, a version behind, has not fetched the configuration in
-// years and does not list the third. dock has an administrator with no
-// second factor, an account nobody used, one switched off with a token left,
-// and a section everyone may change; a signed zone with a key waiting for
-// its DS, one never published, one never replaced and one of an old
-// algorithm; a day in which a tenth of its queries failed, most from one
-// client, and a name asked for that does not exist; and an app behind the
-// store that rpi does not run. rpi cannot resolve, keeps no log, and will
-// not list its accounts.
+// auditMoreOf gives the pair what each says of its cluster, its accounts, its signed zone, its queries and its apps. They are a cluster that is not
+// whole: dock, its primary, cannot reach rpi and lists a third node nobody configured; rpi, a version behind, has not fetched the configuration in
+// years and does not list the third. dock has an administrator with no second factor, an account nobody used, one switched off with a token left, and
+// a section everyone may change; a signed zone with a key waiting for its DS, one never published, one never replaced and one of an old algorithm; a
+// day in which a tenth of its queries failed, most from one client, and a name asked for that does not exist; and an app behind the store that rpi
+// does not run. rpi cannot resolve, keeps no log, and will not list its accounts.
 func auditMoreOf(p *pair) {
 	p.dock.Answer("admin/cluster/state", `{"clusterInitialized":true,"dnsServerDomain":"dock.cluster.example","version":"15.6","clusterDomain":"cluster.example","configRefreshIntervalSeconds":900,"serverIpAddresses":["10.20.0.2","10.20.5.2"],"clusterNodes":[`+nodeJSON(2, "dock", "Primary", "Self", "15.6")+`,`+nodeJSON(3, "rpi", "Secondary", "Unreachable", "15.5")+`,`+nodeJSON(9, "ns3", "Secondary", "Connected", "15.6")+`]}`)
 	p.rpi.Answer("admin/cluster/state", `{"clusterInitialized":true,"dnsServerDomain":"rpi.cluster.example","version":"15.5","clusterDomain":"cluster.example","configRefreshIntervalSeconds":900,"serverIpAddresses":["10.20.0.3"],"clusterNodes":[`+nodeJSON(2, "dock", "Primary", "Connected", "15.6")+`,{"id":3,"name":"rpi.cluster.example","url":"https://rpi.cluster.example:53443/","ipAddresses":["10.0.0.3"],"type":"Secondary","state":"Self","version":"15.5","configLastSynced":"2020-01-01T00:00:00Z"}]}`)
@@ -163,10 +156,8 @@ func auditMoreOf(p *pair) {
 	p.dock.Answer("logs/query", `{"pageNumber":1,"totalPages":1,"totalEntries":`+strconv.Itoa(len(asked))+`,"entries":[`+strings.Join(asked, ",")+`]}`)
 }
 
-// auditSetupOf gives the pair what each says of itself and of its zones'
-// options: dock a zone anyone may transfer and change, another changed by
-// address alone, a token nobody uses and a version behind; rpi the password
-// it shipped with, a zone it will not give its copy, and sessions it will
+// auditSetupOf gives the pair what each says of itself and of its zones' options: dock a zone anyone may transfer and change, another changed by
+// address alone, a token nobody uses and a version behind; rpi the password it shipped with, a zone it will not give its copy, and sessions it will
 // not list.
 func auditSetupOf(p *pair) {
 	p.dock.AnswerWhole("status", `{"hasDefaultCredentials":false,"ssoEnabled":false,"server":"dock","status":"ok"}`)
@@ -183,8 +174,7 @@ func auditSetupOf(p *pair) {
 	p.rpi.Fail("user/checkForUpdate", "error", "Could not reach the update server.")
 }
 
-// auditBlockingOf gives the pair their blocking: dock blocks, by lists it
-// has not fetched and that hold nothing and by entries of its own, most of
+// auditBlockingOf gives the pair their blocking: dock blocks, by lists it has not fetched and that hold nothing and by entries of its own, most of
 // which do nothing; rpi has blocking off and one name on its list.
 func auditBlockingOf(p *pair) {
 	p.dock.Answer("settings/get", `{"recursion":"AllowOnlyForPrivateNetworks","webServiceEnableTls":true,"enableBlocking":true,"blockingType":"NxDomain","blockListUrls":["https://lists.example.org/ads.txt","!https://lists.example.org/fine.txt"],"blockListUpdateIntervalHours":24,"blockListNextUpdatedOn":"2020-01-01T00:00:00Z"}`)
@@ -231,8 +221,7 @@ const (
 	byLAN              = `"comments":"Via 'LAN' DHCP scope"`
 )
 
-// auditDHCPOf gives the pair their DHCP: dock leases on two networks and
-// holds the zone its scope records names in, with one of everything the DHCP
+// auditDHCPOf gives the pair their DHCP: dock leases on two networks and holds the zone its scope records names in, with one of everything the DHCP
 // audit looks for; rpi has the scope a server ships with, switched off.
 func auditDHCPOf(p *pair) {
 	p.dock.Answer("admin/cluster/state", `{"clusterInitialized":false,"dnsServerDomain":"dock","version":"15.6","serverIpAddresses":["10.20.0.2","10.20.5.2"]}`)
@@ -279,16 +268,14 @@ func auditDHCPOf(p *pair) {
 	)
 }
 
-// found is the findings of an audit, each as its problem, its name or zone,
-// and the servers it is on.
+// found is the findings of an audit, each as its problem, its name or zone, and the servers it is on.
 func auditFindings(t *testing.T, suite *acctest.Suite, tool string, args map[string]any) []map[string]any {
 	t.Helper()
 
 	return acctest.Rows(t, suite.Call(t, tool, args)["findings"], "findings")
 }
 
-// want fails the test unless the findings hold one of a kind at a name whose
-// detail says what it should, on the servers it should.
+// want fails the test unless the findings hold one of a kind at a name whose detail says what it should, on the servers it should.
 func want(t *testing.T, findings []map[string]any, problem, at, says string, servers ...string) {
 	t.Helper()
 
@@ -455,8 +442,7 @@ func TestAuditOverlapsNamingAndState(t *testing.T) {
 	}
 }
 
-// audit_all runs every audit in one reading and says how much each found;
-// what each found is the audit's own to give.
+// audit_all runs every audit in one reading and says how much each found; what each found is the audit's own to give.
 func TestAuditAll(t *testing.T) {
 	t.Parallel()
 
@@ -509,8 +495,7 @@ func TestAuditAll(t *testing.T) {
 	}
 }
 
-// audit_dhcp reads every scope, reservation and lease beside the zones, and
-// finds where they do not agree.
+// audit_dhcp reads every scope, reservation and lease beside the zones, and finds where they do not agree.
 func TestAuditDHCP(t *testing.T) {
 	t.Parallel()
 
@@ -608,8 +593,7 @@ func TestAuditDHCP(t *testing.T) {
 	}
 }
 
-// audit_blocking reads each server's blocking and its own two lists, and
-// finds what blocks nothing and where the servers do not block alike.
+// audit_blocking reads each server's blocking and its own two lists, and finds what blocks nothing and where the servers do not block alike.
 func TestAuditBlocking(t *testing.T) {
 	t.Parallel()
 
@@ -683,8 +667,7 @@ func TestAuditBlocking(t *testing.T) {
 	}
 }
 
-// audit_zones holds each zone's NS and SOA records and its options against
-// the servers that hold it and what each calls itself.
+// audit_zones holds each zone's NS and SOA records and its options against the servers that hold it and what each calls itself.
 func TestAuditZones(t *testing.T) {
 	t.Parallel()
 
@@ -743,10 +726,8 @@ func TestAuditZones(t *testing.T) {
 	}
 }
 
-// audit_security reads each server's settings, sessions and zone options
-// for what is left open.
-// Reverse zones of the wrong shape: one address each where no zone holds
-// the network, and one with no PTR in it.
+// audit_security reads each server's settings, sessions and zone options for what is left open.
+// Reverse zones of the wrong shape: one address each where no zone holds the network, and one with no PTR in it.
 func TestAuditReverseZoneShapes(t *testing.T) {
 	t.Parallel()
 

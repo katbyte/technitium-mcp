@@ -55,8 +55,8 @@ func TestOptionsRefuseWhatIsMissing(t *testing.T) {
 	}
 }
 
-// A file the server will not give is answered with a refusal in its place, which is the call's error, worded as every other; a file that is
-// JSON is the file.
+// A file the server will not give is answered with a refusal in its place, which is the call's error, worded as every other; a file that is JSON is
+// the file.
 func TestARefusedFile(t *testing.T) {
 	t.Parallel()
 

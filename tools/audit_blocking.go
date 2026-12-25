@@ -12,28 +12,23 @@ import (
 )
 
 const (
-	// listsLate is how long past the time they were due a server's block
-	// lists may be before they are said not to be fetched
+	// listsLate is how long past the time they were due a server's block lists may be before they are said not to be fetched
 	listsLate = time.Hour
 	// entriesMost is how many entries a finding about many names by name
 	entriesMost = 5
 )
 
-// selfAnswered are the domains a server answers for itself, as ones that do
-// not exist, before any list is looked at: an entry under one does nothing.
+// selfAnswered are the domains a server answers for itself, as ones that do not exist, before any list is looked at: an entry under one does nothing.
 var selfAnswered = []string{"test", "invalid", "home.arpa"}
 
-// blockingRead is one server's blocking as the audit reads it: its lists,
-// and how many names the lists it fetches hold, when its dashboard says.
+// blockingRead is one server's blocking as the audit reads it: its lists, and how many names the lists it fetches hold, when its dashboard says.
 type blockingRead struct {
 	held blockingHeld
-	// listNames is how many names the fetched lists hold, -1 when the
-	// dashboard would not say
+	// listNames is how many names the fetched lists hold, -1 when the dashboard would not say
 	listNames int
 }
 
-// readBlocking reads the blocking of every server asked, for the audit of
-// it. A server whose blocking will not be read is said beside the findings:
+// readBlocking reads the blocking of every server asked, for the audit of it. A server whose blocking will not be read is said beside the findings:
 // nothing of it was audited.
 func (a *audited) readBlocking(ctx context.Context, picked []*servers.Server) {
 	a.blocking = map[string]*blockingRead{}
@@ -76,8 +71,7 @@ func some(names []string) string {
 	return fmt.Sprintf("%s and %d more", strings.Join(names[:entriesMost], ", "), len(names)-entriesMost)
 }
 
-// auditBlocking finds what is wrong with what the servers block: blocking
-// that is off, lists that are not fetched, entries that do nothing, and
+// auditBlocking finds what is wrong with what the servers block: blocking that is off, lists that are not fetched, entries that do nothing, and
 // servers that do not block the same.
 func auditBlocking(a *audited) []finding {
 	// each server's own, said once with the servers it is so on: a cluster's nodes share their lists, and what is wrong with one's is wrong with them all

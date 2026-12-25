@@ -13,8 +13,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// reader makes an account for the length of a test and returns a client
-// that works under a token of its own.
+// reader makes an account for the length of a test and returns a client that works under a token of its own.
 func reader(t *testing.T, c *technitium.Client, name string) *technitium.Client {
 	t.Helper()
 
@@ -132,8 +131,7 @@ func TestGroups(t *testing.T) {
 	}
 }
 
-// Who may do what in a section, and with one zone: read, set for one
-// account, seen to hold when that account asks, and taken away again.
+// Who may do what in a section, and with one zone: read, set for one account, seen to hold when that account asks, and taken away again.
 func TestPermissions(t *testing.T) {
 	t.Parallel()
 
@@ -246,11 +244,9 @@ func TestPermissions(t *testing.T) {
 	}
 }
 
-// Single sign-on is read, and what of it can be set without a provider to
-// sign in through is set and read back.
+// Single sign-on is read, and what of it can be set without a provider to sign in through is set and read back.
 //
-// It does not run beside the other tests: a change to single sign-on can
-// have the server restart its console.
+// It does not run beside the other tests: a change to single sign-on can have the server restart its console.
 //
 //nolint:paralleltest // it changes single sign-on, which can restart the console every other test is asking
 func TestSSO(t *testing.T) {

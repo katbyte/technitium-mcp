@@ -15,15 +15,13 @@ import (
 )
 
 const (
-	// topDefault is how many of each top list server_stats gives, which is
-	// how many the server sends with its totals, and topMost the most it
-	// will fetch
+	// topDefault is how many of each top list server_stats gives, which is how many the server sends with its totals, and topMost the most it will
+	// fetch
 	topDefault = 10
 	topMost    = 1000
 )
 
-// statWindows are the windows a server keeps its statistics by, as
-// server_stats names them.
+// statWindows are the windows a server keeps its statistics by, as server_stats names them.
 var statWindows = map[string]string{
 	"hour":  technitium.StatsLastHour,
 	"day":   technitium.StatsLastDay,
@@ -89,8 +87,7 @@ func percent(part, whole int) *float64 {
 	return &p
 }
 
-// statsRowOf reads one server's statistics for a window, with top lists to
-// the length asked for.
+// statsRowOf reads one server's statistics for a window, with top lists to the length asked for.
 func statsRowOf(ctx context.Context, srv *servers.Server, window technitium.StatsWindow, top int) (statsRow, error) {
 	row := statsRow{Server: srv.Name}
 	stats, err := statsOf(ctx, srv, window)
@@ -163,8 +160,7 @@ func statsOf(ctx context.Context, srv *servers.Server, window technitium.StatsWi
 	return &stats, nil
 }
 
-// when reads a time a window is given by: a whole time in UTC or with its
-// zone, or a date, which is that day's start in UTC.
+// when reads a time a window is given by: a whole time in UTC or with its zone, or a date, which is that day's start in UTC.
 func when(text string) (time.Time, error) {
 	text = strings.TrimSpace(text)
 	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05", time.DateOnly} {

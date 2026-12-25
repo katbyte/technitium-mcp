@@ -1,16 +1,11 @@
-// Package apidoc reads the Technitium API document vendored under api-defs:
-// the calls it describes, by path, with the parameters each takes. Technitium
-// publishes no machine-readable description of its API, only this document
-// written for people, so this is what the client in sdk/technitium is held
-// against - which calls exist, and what each is sent.
+// Package apidoc reads the Technitium API document vendored under api-defs: the calls it describes, by path, with the parameters each takes.
+// Technitium publishes no machine-readable description of its API, only this document written for people, so this is what the client in
+// sdk/technitium is held against - which calls exist, and what each is sent.
 //
-// The document is regular enough to read: every call is a "###" section
-// holding a "URL:" line with an example address, an optional "OBSOLETE PATH:"
-// list, and a "WHERE:" list of parameters before its "RESPONSE:". A call that
-// is sent a body says so under "REQUEST:", where a form's fields are shown as
-// they are posted. A section that does not read that way is an error, never
-// a call quietly left out: a document whose layout changed must not pass for
-// one fully covered.
+// The document is regular enough to read: every call is a "###" section holding a "URL:" line with an example address, an optional "OBSOLETE PATH:"
+// list, and a "WHERE:" list of parameters before its "RESPONSE:". A call that is sent a body says so under "REQUEST:", where a form's fields are
+// shown as they are posted. A section that does not read that way is an error, never a call quietly left out: a document whose layout changed must
+// not pass for one fully covered.
 package apidoc
 
 import (
@@ -32,12 +27,10 @@ type Call struct {
 	Title string
 	// Path is the call's path under /api/: zones/list
 	Path string
-	// Obsolete are the paths the call went by in older versions, which a
-	// current client must not use
+	// Obsolete are the paths the call went by in older versions, which a current client must not use
 	Obsolete []string
-	// Params are the names of the parameters the call takes: those its
-	// WHERE list gives, those its example address carries, and the fields of
-	// a form its REQUEST shows
+	// Params are the names of the parameters the call takes: those its WHERE list gives, those its example address carries, and the fields of a form
+	// its REQUEST shows
 	Params []string
 	// Upload is the call taking a file, posted as a form's
 	Upload bool
@@ -90,8 +83,7 @@ func (d *Doc) Call(path string) *Call {
 	return nil
 }
 
-// ReplacedBy is the call that now stands where an obsolete path did, nil
-// when the path is no call's old one.
+// ReplacedBy is the call that now stands where an obsolete path did, nil when the path is no call's old one.
 func (d *Doc) ReplacedBy(obsolete string) *Call {
 	for i := range d.Calls {
 		if slices.Contains(d.Calls[i].Obsolete, obsolete) {
@@ -113,18 +105,15 @@ func (d *Doc) Paths() []string {
 	return out
 }
 
-// filePattern is how a vendored document is named: by the server version it
-// is for.
+// filePattern is how a vendored document is named: by the server version it is for.
 var filePattern = regexp.MustCompile(`^technitium-apidocs-(\d+(?:\.\d+)*)\.md$`)
 
-// Vendored reads the document vendored in this repository, for the highest
-// server version there.
+// Vendored reads the document vendored in this repository, for the highest server version there.
 func Vendored() (*Doc, error) {
 	return Load(apidefs.Docs)
 }
 
-// Load reads the document in a directory for the highest server version
-// there.
+// Load reads the document in a directory for the highest server version there.
 func Load(dir fs.FS) (*Doc, error) {
 	entries, err := fs.ReadDir(dir, ".")
 	if err != nil {
@@ -178,8 +167,7 @@ func newer(a, b string) bool {
 }
 
 var (
-	// an example address: any host, then the call's path under /api/. The
-	// document leaves the closing backtick off a few, so it is not asked for
+	// an example address: any host, then the call's path under /api/. The document leaves the closing backtick off a few, so it is not asked for
 	exampleURL = regexp.MustCompile("^`https?://[^/`]+/api/([^`?]+)(?:\\?([^`]*))?`?$")
 	// an old path, as the lists under OBSOLETE PATH give them
 	obsoletePath = regexp.MustCompile("^`/api/([^`]+)`")
@@ -288,8 +276,7 @@ func Parse(text string) (*Doc, error) {
 			continue
 		}
 
-		// a marker ends a line with a backslash, and the document writes two
-		// of them with the backslash before the colon
+		// a marker ends a line with a backslash, and the document writes two of them with the backslash before the colon
 		marker := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(line), `\`, ""))
 		switch {
 		case marker == "URL:":

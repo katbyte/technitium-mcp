@@ -13,18 +13,15 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// poolLow is the part of a scope's addresses left free, one in this many,
-// at and under which the scope is said to be running out, and poolLowFrom
-// the size under which a scope is too small for that to mean anything.
+// poolLow is the part of a scope's addresses left free, one in this many, at and under which the scope is said to be running out, and poolLowFrom the
+// size under which a scope is too small for that to mean anything.
 const (
 	poolLow     = 10
 	poolLowFrom = 10
 )
 
-// readDHCP reads the DHCP of every server asked, and the addresses each
-// server has, for the audits that weigh one against the other. A server
-// whose DHCP will not be read is said beside the findings: nothing of its
-// DHCP was audited.
+// readDHCP reads the DHCP of every server asked, and the addresses each server has, for the audits that weigh one against the other. A server whose
+// DHCP will not be read is said beside the findings: nothing of its DHCP was audited.
 func (a *audited) readDHCP(ctx context.Context, picked []*servers.Server) {
 	type read struct {
 		held      dhcpHeld
@@ -70,9 +67,7 @@ type holder struct {
 	rec        *technitium.Record
 }
 
-// holders are the names holding each address in a server's zones, by
-// records that are not disabled and not wildcards, in the order of the
-// names.
+// holders are the names holding each address in a server's zones, by records that are not disabled and not wildcards, in the order of the names.
 func (v *view) holders() map[netip.Addr][]holder {
 	out := map[netip.Addr][]holder{}
 	for _, z := range v.zones {
@@ -91,8 +86,7 @@ func (v *view) holders() map[netip.Addr][]holder {
 	return out
 }
 
-// runs are the runs of addresses a scope gives out by itself: its range
-// with its exclusions cut out.
+// runs are the runs of addresses a scope gives out by itself: its range with its exclusions cut out.
 func (s *dhcpScope) runs() []span {
 	whole, ok := s.span()
 	if !ok {
@@ -114,8 +108,7 @@ func (s *dhcpScope) runs() []span {
 	return append(out, span{first: at, last: whole.last})
 }
 
-// leaseAt is the lease a scope has given on an address, nil when it has
-// given none.
+// leaseAt is the lease a scope has given on an address, nil when it has given none.
 func (h *dhcpHeld) leaseAt(scope string, addr netip.Addr) *technitium.ListDHCPLeasesAnswerLeases {
 	for i := range h.leases {
 		if leased, ok := ipv4(h.leases[i].Address); ok && leased == addr && strings.EqualFold(h.leases[i].Scope, scope) {
@@ -145,8 +138,7 @@ func address(n uint32) netip.Addr {
 	return netip.AddrFrom4(b)
 }
 
-// auditDHCP finds what is wrong with the servers' DHCP, and where it and
-// their zones do not agree.
+// auditDHCP finds what is wrong with the servers' DHCP, and where it and their zones do not agree.
 func auditDHCP(a *audited) []finding {
 	var found []finding
 	// DHCP is each server's own, so each finding names its server when more than one was asked

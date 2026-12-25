@@ -82,8 +82,7 @@ func TestStatusAndSession(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// the script names each server after itself, a cluster renames it
-		// under its own domain, and the script sets a password
+		// the script names each server after itself, a cluster renames it under its own domain, and the script sets a password
 		if status.Server != domain || status.HasDefaultCredentials {
 			t.Errorf("%s: Status = %+v, want it to call itself %s", name, status, domain)
 		}
@@ -114,8 +113,7 @@ func TestStatusAndSession(t *testing.T) {
 	}
 }
 
-// The update check answers whether or not the server can reach its maker's
-// site, which a test container may not.
+// The update check answers whether or not the server can reach its maker's site, which a test container may not.
 func TestCheckForUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -133,8 +131,7 @@ func TestCheckForUpdate(t *testing.T) {
 	}
 }
 
-// A token the server does not know is refused in the body of a 200, which
-// the client turns into the error that says so.
+// A token the server does not know is refused in the body of a 200, which the client turns into the error that says so.
 func TestARefusedToken(t *testing.T) {
 	t.Parallel()
 
@@ -148,8 +145,7 @@ func TestARefusedToken(t *testing.T) {
 	}
 }
 
-// Zones are made, listed with what the listing says of them, filtered on the
-// server's side, and deleted.
+// Zones are made, listed with what the listing says of them, filtered on the server's side, and deleted.
 func TestZones(t *testing.T) {
 	t.Parallel()
 
@@ -247,8 +243,7 @@ func TestZones(t *testing.T) {
 	}
 }
 
-// Every type of record the client writes goes in, reads back with the value
-// it was given, and comes out again.
+// Every type of record the client writes goes in, reads back with the value it was given, and comes out again.
 func TestRecords(t *testing.T) {
 	t.Parallel()
 
@@ -412,10 +407,8 @@ func countA(records []technitium.Record) int {
 	return n
 }
 
-// A server resolves a name as it would for a client: through the CNAMEs in
-// its own zone to the address, saying the name is not there when it is not,
-// and answering nothing for a type the name has no record of. Asked to put
-// the question to a name server by its address, it gets the same.
+// A server resolves a name as it would for a client: through the CNAMEs in its own zone to the address, saying the name is not there when it is not,
+// and answering nothing for a type the name has no record of. Asked to put the question to a name server by its address, it gets the same.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
@@ -499,8 +492,7 @@ func TestResolve(t *testing.T) {
 	}
 }
 
-// A record is changed in place and keeps what the change says it keeps: the
-// server resets whatever an update leaves out, so the client sends it all.
+// A record is changed in place and keeps what the change says it keeps: the server resets whatever an update leaves out, so the client sends it all.
 // Every type the client writes is changed and read back.
 func TestUpdateRecord(t *testing.T) {
 	t.Parallel()
@@ -597,10 +589,8 @@ func TestUpdateRecord(t *testing.T) {
 	}
 }
 
-// What the server does to the other records of a type at a name, which the
-// tools that write work around: they share one TTL, and a write that changes
-// it rewrites them all without their comments. And an address deleted takes
-// the PTR naming its name with it.
+// What the server does to the other records of a type at a name, which the tools that write work around: they share one TTL, and a write that changes
+// it rewrites them all without their comments. And an address deleted takes the PTR naming its name with it.
 func TestWhatAWriteDoesToTheRecordsBesideIt(t *testing.T) {
 	t.Parallel()
 
@@ -661,8 +651,7 @@ func TestWhatAWriteDoesToTheRecordsBesideIt(t *testing.T) {
 	}
 }
 
-// A server's cache is read, has a name dropped from it, and is flushed. On
-// its own a server has nothing in it that came from elsewhere; with a second
+// A server's cache is read, has a name dropped from it, and is flushed. On its own a server has nothing in it that came from elsewhere; with a second
 // to forward a zone to, it keeps what it resolved there.
 //
 //nolint:paralleltest // a test beside it that makes a reverse zone empties the cache it reads (TestWhatEmptiesTheCache)
@@ -691,9 +680,8 @@ func TestCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	makeZone(t, c, technitium.NewZone{Name: z, Type: technitium.ZoneForwarder, Forwarder: world.Address(world.Second)})
-	// resolved through the forwarder until it answers: a server that has
-	// just joined a cluster does not answer its neighbour for a moment, and
-	// the failure is what the first server would then keep
+	// resolved through the forwarder until it answers: a server that has just joined a cluster does not answer its neighbour for a moment, and the
+	// failure is what the first server would then keep
 	for name, want := range map[string]string{"a." + z: "NoError", "nope." + z: "NxDomain"} {
 		var last string
 		if !acctest.EventuallyWithin(time.Minute, func() bool {
@@ -749,15 +737,13 @@ func TestCache(t *testing.T) {
 	if gone, err := cached(t.Context(), c, "a."+z); err != nil || len(gone.Records) != 0 {
 		t.Errorf("after the drop of the zone = %+v, %v", gone, err)
 	}
-	// a flush drops every name, which would take what the tests beside
-	// this one keep: it is called on the second server, which keeps nothing
+	// a flush drops every name, which would take what the tests beside this one keep: it is called on the second server, which keeps nothing
 	if _, err := second.FlushDNSCache(t.Context()); err != nil {
 		t.Errorf("FlushDNSCache: %v", err)
 	}
 }
 
-// A server's settings read into the client's own, and its apps: the one
-// the suites' servers are started with. A cluster's node serves its console
+// A server's settings read into the client's own, and its apps: the one the suites' servers are started with. A cluster's node serves its console
 // over HTTPS as well, which is how the nodes reach each other.
 func TestSettingsAndApps(t *testing.T) {
 	t.Parallel()
@@ -779,10 +765,8 @@ func TestSettingsAndApps(t *testing.T) {
 		if got.WebServiceEnableTls != clustered || (clustered && (got.WebServiceTlsPort != 53443 || !got.WebServiceUseSelfSignedTlsCertificate)) {
 			t.Errorf("%s: the console over TLS = %v on %d (signed for itself: %v), in the %s topology", name, got.WebServiceEnableTls, got.WebServiceTlsPort, got.WebServiceUseSelfSignedTlsCertificate, world.Topology)
 		}
-		// a cluster makes itself the key its nodes transfer its catalog with,
-		// named for the catalog, and every node has it; a key another test
-		// made and took away again may still be on a node until it next
-		// fetches the configuration
+		// a cluster makes itself the key its nodes transfer its catalog with, named for the catalog, and every node has it; a key another test made
+		// and took away again may still be on a node until it next fetches the configuration
 		if !clustered && len(got.TsigKeys) != 0 {
 			t.Errorf("%s: a new server's transfer keys = %+v", name, got.TsigKeys)
 		}
@@ -798,8 +782,7 @@ func TestSettingsAndApps(t *testing.T) {
 	}
 }
 
-// A server says how it stands in a cluster: on its own it is in none and
-// lists the addresses it has; in one, every node gives the same two nodes,
+// A server says how it stands in a cluster: on its own it is in none and lists the addresses it has; in one, every node gives the same two nodes,
 // itself as Self, and comes to see the other as connected.
 func TestClusterState(t *testing.T) {
 	t.Parallel()
@@ -856,8 +839,7 @@ func TestClusterState(t *testing.T) {
 	}
 }
 
-// In a cluster, a zone made a member of the cluster's catalog on the primary
-// is given to the other node as a secondary, its records follow, and the
+// In a cluster, a zone made a member of the cluster's catalog on the primary is given to the other node as a secondary, its records follow, and the
 // copy there takes no changes. Deleted on the primary, it goes from both.
 func TestAClustersZones(t *testing.T) {
 	t.Parallel()
@@ -948,8 +930,8 @@ func TestAClustersZones(t *testing.T) {
 	}
 }
 
-// Every call the client offers is made by a test in this suite: the unit tests prove a call is the one the document describes, and only a call
-// made here proves it is one a server takes.
+// Every call the client offers is made by a test in this suite: the unit tests prove a call is the one the document describes, and only a call made
+// here proves it is one a server takes.
 func TestEveryMethodHasALiveTest(t *testing.T) {
 	t.Parallel()
 

@@ -15,31 +15,25 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// The zone the audits of how zones are set up are given something to find
-// in, on the first server alone: it names a name server that is no server
+// The zone the audits of how zones are set up are given something to find in, on the first server alone: it names a name server that is no server
 // here, and is open to anyone to transfer and to change.
 const (
 	setupZone = "acc-setup.test"
 	strangeNS = "ns9.acc-elsewhere.test"
 )
 
-// The zones the split audit reads. splitZone is one the first server holds
-// for the inside and the second, standing for the outside, holds as its own
-// with other answers: one name answered differently, which is the split
-// working; one the outside does not have; one it gives a private address
-// for; and one it alone has. Their addresses are ones no network uses, of
-// the public kind, so that a private one stands out. mirrorZone is a domain
-// on the first server meant to answer as splitZone does, with one name
-// alike, one elsewhere and one missing. madeZone is the zone the test of the
-// changes makes.
+// The zones the split audit reads. splitZone is one the first server holds for the inside and the second, standing for the outside, holds as its own
+// with other answers: one name answered differently, which is the split working; one the outside does not have; one it gives a private address for;
+// and one it alone has. Their addresses are ones no network uses, of the public kind, so that a private one stands out. mirrorZone is a domain on the
+// first server meant to answer as splitZone does, with one name alike, one elsewhere and one missing. madeZone is the zone the test of the changes
+// makes.
 const (
 	splitZone  = "acc-split.test"
 	mirrorZone = "acc-mirror.test"
 	madeZone   = "acc-made.test"
 )
 
-// makeSplit lays the split audit's zones out. One server has no other to
-// stand for the outside, and is its own.
+// makeSplit lays the split audit's zones out. One server has no other to stand for the outside, and is its own.
 func makeSplit(ctx context.Context, first *technitium.Client) error {
 	add := func(c *technitium.Client, on, zone string, records map[string]string) error {
 		for name, address := range records {
@@ -71,8 +65,7 @@ func makeSplit(ctx context.Context, first *technitium.Client) error {
 	return add(second, world.Second, splitZone, map[string]string{"www": "203.0.113.4", "leak": "10.6.6.6", "ext": "203.0.113.7"})
 }
 
-// makeSetup gives the first server's setup zone its mistakes. The zone
-// itself is made with the first server's other zones.
+// makeSetup gives the first server's setup zone its mistakes. The zone itself is made with the first server's other zones.
 func makeSetup(ctx context.Context, first *technitium.Client) error {
 	if err := testenv.AddRecord(ctx, first, technitium.NewRecord{Zone: setupZone, Name: setupZone, Type: "NS", Data: technitium.RData{"nameServer": strangeNS}}); err != nil {
 		return fmt.Errorf("%s: adding a name server to %s: %w", world.First, setupZone, err)
@@ -88,10 +81,8 @@ func makeSetup(ctx context.Context, first *technitium.Client) error {
 	return nil
 }
 
-// zone_get sets how each server holding a zone serves and copies it side by
-// side; zone_export gives one whole as a zone file; and the two audits of
-// how zones are set up find the mistakes the setup zone was given, and
-// nothing in the zones that have none.
+// zone_get sets how each server holding a zone serves and copies it side by side; zone_export gives one whole as a zone file; and the two audits of
+// how zones are set up find the mistakes the setup zone was given, and nothing in the zones that have none.
 func TestZoneSetup(t *testing.T) {
 	t.Parallel()
 
@@ -181,11 +172,9 @@ func TestZoneSetup(t *testing.T) {
 	}
 }
 
-// audit_split asks the outside - here the second server, or with one server
-// itself - for the names of a zone the first holds: a name answered
-// differently is the split working and is not found; the name the outside
-// lacks, the one it gives a private address for and the one it alone has
-// are; and the mirror's names are held against the zone's.
+// audit_split asks the outside - here the second server, or with one server itself - for the names of a zone the first holds: a name answered
+// differently is the split working and is not found; the name the outside lacks, the one it gives a private address for and the one it alone has are;
+// and the mirror's names are held against the zone's.
 func TestAuditSplit(t *testing.T) {
 	t.Parallel()
 
@@ -233,11 +222,10 @@ func TestAuditSplit(t *testing.T) {
 	}
 }
 
-// A zone made, changed and, where there is a second server, copied there and
-// resynced - each change first as a dry run, then read back from the server.
+// A zone made, changed and, where there is a second server, copied there and resynced - each change first as a dry run, then read back from the
+// server.
 //
-// It does not run beside the other tests: several of them read every zone a
-// server lists, and a zone deleted between the listing and the reading is a
+// It does not run beside the other tests: several of them read every zone a server lists, and a zone deleted between the listing and the reading is a
 // zone they could not read.
 //
 //nolint:paralleltest // it makes and deletes a zone, which a test reading every zone beside it would list and then not find

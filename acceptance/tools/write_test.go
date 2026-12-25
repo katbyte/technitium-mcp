@@ -12,8 +12,7 @@ import (
 	"github.com/katbyte/technitium-mcp/lib/testenv"
 )
 
-// on is the server argument a change takes for the first server: nothing
-// with one server, which is how one is configured, and its name with two.
+// on is the server argument a change takes for the first server: nothing with one server, which is how one is configured, and its name with two.
 func on(args map[string]any) map[string]any {
 	if !alone() {
 		args["server"] = world.First
@@ -35,10 +34,8 @@ func values(t *testing.T, v any, field string) []string {
 	return out
 }
 
-// The records a zone changes hands through: a host is given an address and
-// its PTR, moved to another address, given a second, made to have one alone
-// again, aliased, and taken away - each change first as a dry run that
-// changes nothing, then for real, read back from the server.
+// The records a zone changes hands through: a host is given an address and its PTR, moved to another address, given a second, made to have one alone
+// again, aliased, and taken away - each change first as a dry run that changes nothing, then for real, read back from the server.
 func TestRecordSetAndDelete(t *testing.T) {
 	t.Parallel()
 
@@ -95,15 +92,13 @@ func TestRecordSetAndDelete(t *testing.T) {
 		t.Errorf("the PTRs after moving = %v, want the new address's alone", got)
 	}
 
-	// a second address beside the first takes the TTL the name's addresses
-	// share, and the first keeps its comment
+	// a second address beside the first takes the TTL the name's addresses share, and the first keeps its comment
 	out = set(map[string]any{"value": "10.9.8.23"})
 	after := acctest.Rows(t, out["after"], "after")
 	if !slices.Equal(values(t, out["after"], "after"), []string{"10.9.8.22", "10.9.8.23"}) || acctest.Num(t, after[0]["ttl"], "ttl") != 300 || acctest.Num(t, after[1]["ttl"], "ttl") != 300 || after[0]["comment"] != "the emby vm" || len(acctest.Strs(t, out["changes"], "changes")) != 1 {
 		t.Errorf("a second address = %v", out)
 	}
-	// a third with a TTL of its own: the server sets it on all three and
-	// drops their comments, and the tool puts the comment back
+	// a third with a TTL of its own: the server sets it on all three and drops their comments, and the tool puts the comment back
 	out = set(map[string]any{"value": "10.9.8.24", "ttl": 900})
 	after = acctest.Rows(t, out["after"], "after")
 	if got := acctest.Strs(t, out["changes"], "changes"); len(got) != 2 || !strings.Contains(got[0], "set the TTL of the other 2 A records there from 300 to 900") || !strings.HasPrefix(got[1], "kept the comment and state of A 10.9.8.22") {
@@ -168,8 +163,7 @@ func TestRecordSetAndDelete(t *testing.T) {
 		}
 	}
 
-	// in a cluster the other node takes what was set, and refuses a change
-	// of its own, saying where one is made
+	// in a cluster the other node takes what was set, and refuses a change of its own, saying where one is made
 	if clustered() {
 		if !acctest.EventuallyWithin(2*time.Minute, func() bool {
 			return slices.Equal(values(t, suite.Call(t, "zone_records", map[string]any{"zone": writeZone, "server": world.Second, "name": host, "types": []string{"A"}})["records"], "records"), []string{"10.9.8.22"})
@@ -196,8 +190,7 @@ func TestRecordSetAndDelete(t *testing.T) {
 		}
 	}
 
-	// deleted: first what would go, then gone, with what it was. The server
-	// takes the address's PTR away with it, which is said either way
+	// deleted: first what would go, then gone, with what it was. The server takes the address's PTR away with it, which is said either way
 	del := map[string]any{"name": host, "type": "A", "dry_run": true}
 	gone := []string{"deleted A 10.9.8.22 at " + host, "removed PTR " + host + " at 22." + writeReverseZone + ", which the server takes away with the address"}
 	dry = suite.Call(t, "record_delete", on(del))
@@ -222,8 +215,7 @@ func TestRecordSetAndDelete(t *testing.T) {
 	}
 }
 
-// record_repoint moves every record at one address to another, with the PTR:
-// here two names at one address, a third reaching it by a CNAME, and a
+// record_repoint moves every record at one address to another, with the PTR: here two names at one address, a third reaching it by a CNAME, and a
 // neighbour at the address moved to.
 func TestRecordRepoint(t *testing.T) {
 	t.Parallel()

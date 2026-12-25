@@ -26,8 +26,8 @@ func addRecord(ctx context.Context, srv *servers.Server, rec technitium.NewRecor
 	return err
 }
 
-// updateRecord changes one record in place. A record the server does not hold is refused in the server's words about the zone: it is the
-// record that is not there.
+// updateRecord changes one record in place. A record the server does not hold is refused in the server's words about the zone: it is the record that
+// is not there.
 func updateRecord(ctx context.Context, srv *servers.Server, zone string, current *technitium.Record, want technitium.RecordUpdate) error {
 	options, err := want.Options(zone, current)
 	if err != nil {
@@ -71,23 +71,19 @@ func deleteRecord(ctx context.Context, srv *servers.Server, zone string, rec *te
 	return err
 }
 
-// writeServerArg is the argument every change takes to say which server it is
-// made on.
+// writeServerArg is the argument every change takes to say which server it is made on.
 type writeServerArg struct {
 	Server string `json:"server,omitempty" jsonschema:"the configured server to make the change on: a name server_info lists. It can be left out only when one server is configured: a change is made on one server at a time, and in a cluster on the server that holds the zone as a primary, which zone_list names in change_on"`
 }
 
-// place is where a change to a name is made: the server, and the zone on it
-// that holds the name.
+// place is where a change to a name is made: the server, and the zone on it that holds the name.
 type place struct {
 	srv  *servers.Server
 	zone string
 }
 
-// placeFor finds where a change to a name is made on the server asked for:
-// the zone named, or the closest zone the server holds for the name. A zone
-// the server holds only as a copy takes no changes, and the refusal names the
-// configured server that holds it as its own, when one does.
+// placeFor finds where a change to a name is made on the server asked for: the zone named, or the closest zone the server holds for the name. A zone
+// the server holds only as a copy takes no changes, and the refusal names the configured server that holds it as its own, when one does.
 func (r *registry) placeFor(ctx context.Context, server, zoneArg, name string) (place, error) {
 	srv, err := r.servers.One(server)
 	if err != nil {
@@ -142,8 +138,7 @@ func recordAt(rec *technitium.Record) string {
 	return rec.Type + " " + rec.Value() + " at " + rec.Name
 }
 
-// sameValue reports whether two values of one type are the same record's:
-// names in them compare without case, as DNS compares them.
+// sameValue reports whether two values of one type are the same record's: names in them compare without case, as DNS compares them.
 func sameValue(a, b string) bool {
 	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
@@ -166,16 +161,14 @@ func rowsAt(records []technitium.Record, recordType string) []recordRow {
 	return rows
 }
 
-// ptrPlan is what setting or removing an address's PTR for a name comes to
-// on a server: the reverse zone, the PTR's own name, and what is there.
+// ptrPlan is what setting or removing an address's PTR for a name comes to on a server: the reverse zone, the PTR's own name, and what is there.
 type ptrPlan struct {
 	zone, name string
 	// held are the PTR records at the name now
 	held []technitium.Record
 }
 
-// planPTR finds where the PTR for an address belongs on a server. It is an
-// error for the server to hold no reverse zone for the address, or to hold
+// planPTR finds where the PTR for an address belongs on a server. It is an error for the server to hold no reverse zone for the address, or to hold
 // one only as a copy: there is then nowhere here to set one.
 func (r *registry) planPTR(ctx context.Context, srv *servers.Server, addr netip.Addr) (ptrPlan, error) {
 	name := reverseName(addr)
@@ -197,15 +190,13 @@ func (r *registry) planPTR(ctx context.Context, srv *servers.Server, addr netip.
 	return plan, nil
 }
 
-// changes is what a write did, or with a dry run would do, in words and in
-// order.
+// changes is what a write did, or with a dry run would do, in words and in order.
 type changes struct {
 	dry  bool
 	said []string
 }
 
-// did records one change, and reports whether it is to be made: with a dry
-// run it is said and not made.
+// did records one change, and reports whether it is to be made: with a dry run it is said and not made.
 func (c *changes) did(format string, args ...any) bool {
 	text := fmt.Sprintf(format, args...)
 	if c.dry {
@@ -216,10 +207,8 @@ func (c *changes) did(format string, args ...any) bool {
 	return !c.dry
 }
 
-// setPTR makes the PTR for an address name a host, adding it or changing the
-// one that names another. One that names the host already is brought to the
-// TTL the address record has: the two are one host's, and a TTL changed on
-// one and left on the other is half a change.
+// setPTR makes the PTR for an address name a host, adding it or changing the one that names another. One that names the host already is brought to
+// the TTL the address record has: the two are one host's, and a TTL changed on one and left on the other is half a change.
 func setPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string, ttl int, done *changes) error {
 	if i := slices.IndexFunc(plan.held, func(rec technitium.Record) bool { return sameValue(rec.Target(), host) }); i >= 0 {
 		old := &plan.held[i]
@@ -257,8 +246,7 @@ func setPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string,
 	return nil
 }
 
-// dropPTR removes the PTR for an address that names a host, leaving one that
-// names another.
+// dropPTR removes the PTR for an address that names a host, leaving one that names another.
 func dropPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string, done *changes) error {
 	for i := range plan.held {
 		old := &plan.held[i]
@@ -275,14 +263,11 @@ func dropPTR(ctx context.Context, srv *servers.Server, plan ptrPlan, host string
 	return nil
 }
 
-// keepOthers puts back what the server drops from the other records of a
-// type at a name when a write changes the TTL they share: it rewrites every
-// one of them at the new TTL, and their comments, their disabled state and
-// their expiry do not survive it. others are those records as they were;
+// keepOthers puts back what the server drops from the other records of a type at a name when a write changes the TTL they share: it rewrites every
+// one of them at the new TTL, and their comments, their disabled state and their expiry do not survive it. others are those records as they were;
 // each is read again and, where it has lost something, given it back.
 //
-// With a dry run nothing can be read back, so what the server is known to
-// drop - when the TTL changes - is said of each record that has it.
+// With a dry run nothing can be read back, so what the server is known to drop - when the TTL changes - is said of each record that has it.
 func keepOthers(ctx context.Context, srv *servers.Server, zone, name string, others []*technitium.Record, ttl int, done *changes) error {
 	if len(others) == 0 {
 		return nil
@@ -387,9 +372,8 @@ func registerRecordWriteTools(r *registry) {
 		}
 		out := recordSetOut{Server: srv.Name, Zone: where.zone, Before: rowsAt(at.Records, recordType)}
 
-		// a CNAME is the only record at its name, which the server enforces
-		// too: said here first, so a dry run says it and a refusal names what
-		// is in the way
+		// a CNAME is the only record at its name, which the server enforces too: said here first, so a dry run says it and a refusal names what is in
+		// the way
 		var sameType []*technitium.Record
 		for i := range at.Records {
 			rec := &at.Records[i]
@@ -503,8 +487,7 @@ func registerRecordWriteTools(r *registry) {
 					return nil, recordSetOut{}, err
 				}
 			}
-			// the value was there already, beside the one it was to replace:
-			// that one goes
+			// the value was there already, beside the one it was to replace: that one goes
 			if target != nil && replaced != nil && replaced != target && done.did("removed %s, which %s replaces", recordAt(replaced), value) {
 				if err := deleteRecord(ctx, srv, where.zone, replaced); err != nil {
 					return nil, recordSetOut{}, fmt.Errorf("removing %s: %w", recordAt(replaced), err)
@@ -518,8 +501,7 @@ func registerRecordWriteTools(r *registry) {
 			}
 			sameType, others = nil, nil
 		default:
-			// beside records of its type it takes their TTL unless given one:
-			// they share one, and the server's default would be set on them all
+			// beside records of its type it takes their TTL unless given one: they share one, and the server's default would be set on them all
 			if ttl == 0 && len(others) > 0 {
 				ttl = others[0].Ttl
 			}
@@ -676,9 +658,8 @@ func registerRecordWriteTools(r *registry) {
 			}
 		}
 		for _, rec := range going {
-			// the PTR naming this name at the address, when the server holds
-			// the reverse zone for it: the server takes it away with the
-			// address by itself, which is a change this answer owes
+			// the PTR naming this name at the address, when the server holds the reverse zone for it: the server takes it away with the address by
+			// itself, which is a change this answer owes
 			var ptr ptrPlan
 			if addr, isAddr := rec.Address(); isAddr {
 				if plan, err := r.planPTR(ctx, srv, addr); err == nil && slices.ContainsFunc(plan.held, func(held technitium.Record) bool { return sameValue(held.Target(), name) }) {
@@ -728,8 +709,7 @@ func registerRecordWriteTools(r *registry) {
 		case in.DryRun:
 			return nil, recordDeleteOut{}, err
 		default:
-			// the last record at a name takes the name with it, and the
-			// server then has nothing to read there
+			// the last record at a name takes the name with it, and the server then has nothing to read there
 			out.Left = []recordRow{}
 		}
 		if in.DryRun {

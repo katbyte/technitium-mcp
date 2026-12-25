@@ -11,12 +11,10 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// What the store offers: a newer Split Horizon than dock has, the log app in
-// the version dock has, and an app nobody has installed.
+// What the store offers: a newer Split Horizon than dock has, the log app in the version dock has, and an app nobody has installed.
 const storeJSON = `{"storeApps":[{"name":"Split Horizon","version":"1.1","description":"Different answers for public and private networks.","url":"https://download.example.org/SplitHorizonApp.zip","size":"11 KB","installed":true,"installedVersion":"1.0","updateAvailable":true},{"name":"Query Logs (Sqlite)","version":"8","url":"https://download.example.org/QueryLogsSqliteApp.zip","size":"1 MB","installed":true,"installedVersion":"8","updateAvailable":false},{"name":"Wild IP","version":"1.0","description":"Answers for an address written in a name.","url":"https://download.example.org/WildIpApp.zip","size":"9 KB","installed":false}]}`
 
-// appsPair is the pair with two apps on dock, none on rpi, and a store only
-// dock can reach.
+// appsPair is the pair with two apps on dock, none on rpi, and a store only dock can reach.
 func appsPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -36,8 +34,7 @@ func appsPair(t *testing.T) *pair {
 	return p
 }
 
-// appWrites are how many calls that install, update, configure or uninstall
-// an app a server got.
+// appWrites are how many calls that install, update, configure or uninstall an app a server got.
 func appWrites(server *technitiumtest.Server) int {
 	n := 0
 	for _, call := range []string{"downloadAndInstall", "downloadAndUpdate", "install", "update", "uninstall", "config/set"} {
@@ -71,8 +68,7 @@ func TestAppList(t *testing.T) {
 	}
 }
 
-// An app comes from the store by its name, from an address the server
-// fetches, or from a zip file sent to it; one that is installed is updated.
+// An app comes from the store by its name, from an address the server fetches, or from a zip file sent to it; one that is installed is updated.
 func TestAppInstall(t *testing.T) {
 	t.Parallel()
 
@@ -138,8 +134,7 @@ func TestAppInstall(t *testing.T) {
 	}
 }
 
-// An app's configuration is read as JSON where it is JSON, written whole
-// with what it was given back, and refused when it would break the app.
+// An app's configuration is read as JSON where it is JSON, written whole with what it was given back, and refused when it would break the app.
 func TestAppConfig(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +194,7 @@ func TestAppConfig(t *testing.T) {
 	}
 }
 
-// An app is uninstalled by the name the server has it under, with what goes
-// with it said, and a server that says ok and still has it is not believed.
+// An app is uninstalled by the name the server has it under, with what goes with it said, and a server that says ok and still has it is not believed.
 func TestAppDelete(t *testing.T) {
 	t.Parallel()
 

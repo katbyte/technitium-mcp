@@ -1,5 +1,5 @@
-// Package cli implements the technitium-mcp command line interface: the cobra commands, flag and
-// config handling, and the MCP server exposing Technitium DNS server tools to AI clients.
+// Package cli implements the technitium-mcp command line interface: the cobra commands, flag and config handling, and the MCP server exposing
+// Technitium DNS server tools to AI clients.
 package cli
 
 import (

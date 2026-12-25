@@ -17,8 +17,7 @@ import (
 )
 
 const (
-	// outsideAskers is how many names are asked of the outside at once, and
-	// outsideMost how many one call asks before it stops and says so
+	// outsideAskers is how many names are asked of the outside at once, and outsideMost how many one call asks before it stops and says so
 	outsideAskers = 4
 	outsideMost   = 2000
 )
@@ -35,8 +34,7 @@ type outside struct {
 // resolves reports whether the outside has an address for the name.
 func (o *outside) resolves() bool { return o.err == "" && len(o.addresses) > 0 }
 
-// askOutside has a server put a name to the name servers that stand for the
-// outside, in turn, until one answers.
+// askOutside has a server put a name to the name servers that stand for the outside, in turn, until one answers.
 func askOutside(ctx context.Context, srv *servers.Server, resolvers []string, name, recordType string) outside {
 	var out outside
 	for _, resolver := range resolvers {
@@ -60,12 +58,10 @@ func askOutside(ctx context.Context, srv *servers.Server, resolvers []string, na
 	return out
 }
 
-// inside is a name the servers' own zones hold an address for, or lead to
-// one from.
+// inside is a name the servers' own zones hold an address for, or lead to one from.
 type inside struct {
 	name, zone string
-	// ends are the addresses it ends at, and holds whether it holds one
-	// itself rather than by a CNAME
+	// ends are the addresses it ends at, and holds whether it holds one itself rather than by a CNAME
 	ends  []string
 	holds bool
 	// on are the servers whose zones have it so

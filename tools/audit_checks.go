@@ -14,21 +14,18 @@ import (
 )
 
 const (
-	// chainMost is how many CNAMEs a name may take to reach an address
-	// before it is a long chain
+	// chainMost is how many CNAMEs a name may take to reach an address before it is a long chain
 	chainMost = 4
 	// differMost is how many of a zone's differing records a finding names
 	differMost = 5
 	// ttlShort and ttlLong are the TTLs under and over which one is said
 	ttlShort = 60
 	ttlLong  = 7 * 24 * 3600
-	// normMost is how many records a zone needs before one of them can be
-	// said to stand apart from the rest, and ttlApart how many times its
-	// TTL must be the usual one's, or the usual one its
+	// normMost is how many records a zone needs before one of them can be said to stand apart from the rest, and ttlApart how many times its TTL must
+	// be the usual one's, or the usual one its
 	normMost = 5
 	ttlApart = 10
-	// placeFew is how many addresses of the other kind a zone may hold and
-	// have them said to be out of place
+	// placeFew is how many addresses of the other kind a zone may hold and have them said to be out of place
 	placeFew = 2
 )
 
@@ -103,8 +100,7 @@ func auditServers(a *audited) []finding {
 	return found
 }
 
-// missingFix is what would give a zone to the servers that lack it: in a
-// cluster, making it a member of the catalog they follow.
+// missingFix is what would give a zone to the servers that lack it: in a cluster, making it a member of the catalog they follow.
 func (a *audited) missingFix(zone *inventoryZone, missing []string) string {
 	for i := range zone.copies {
 		c := &zone.copies[i]
@@ -192,8 +188,7 @@ func auditTargets(a *audited) []finding {
 	})
 }
 
-// reverseAddr reads the address a PTR record's own name stands for, IPv4 or
-// IPv6.
+// reverseAddr reads the address a PTR record's own name stands for, IPv4 or IPv6.
 func reverseAddr(name string) (netip.Addr, bool) {
 	if labels, ok := strings.CutSuffix(name, ".in-addr.arpa"); ok {
 		parts := strings.Split(labels, ".")
@@ -224,8 +219,7 @@ func reverseAddr(name string) (netip.Addr, bool) {
 	return parseAddr(text.String())
 }
 
-// subnetOf is the network an address is counted in when no reverse zone
-// holds it: its /24, or for IPv6 its /64.
+// subnetOf is the network an address is counted in when no reverse zone holds it: its /24, or for IPv6 its /64.
 func subnetOf(addr netip.Addr) netip.Prefix {
 	bits := 24
 	if addr.Is6() {
@@ -236,8 +230,7 @@ func subnetOf(addr netip.Addr) netip.Prefix {
 	return prefix
 }
 
-// reverseZoneFor is the name of the reverse zone that would hold a /24's PTR
-// records: the form a tool that makes one is given.
+// reverseZoneFor is the name of the reverse zone that would hold a /24's PTR records: the form a tool that makes one is given.
 func reverseZoneFor(prefix netip.Prefix) string {
 	if !prefix.Addr().Is4() {
 		return prefix.String()
@@ -350,9 +343,8 @@ func auditOverlaps(a *audited) []finding {
 				if len(live) == 0 {
 					continue
 				}
-				// the closest zone for the name answers for it: a record of the
-				// same name in a zone above never does. The NS and DS records
-				// that hand the lower zone over are what belong there
+				// the closest zone for the name answers for it: a record of the same name in a zone above never does. The NS and DS records that hand
+				// the lower zone over are what belong there
 				if closest := v.zoneFor(name); closest != z {
 					var never []string
 					for _, rec := range live {
@@ -396,8 +388,7 @@ func auditOverlaps(a *audited) []finding {
 	})
 }
 
-// sortedNames are the names of a zone that have records, in order, so that
-// what is found in it comes out the same way every time.
+// sortedNames are the names of a zone that have records, in order, so that what is found in it comes out the same way every time.
 func sortedNames(z *viewZone) []string {
 	names := make([]string, 0, len(z.records))
 	for name := range z.records {
@@ -408,9 +399,8 @@ func sortedNames(z *viewZone) []string {
 	return names
 }
 
-// outOfPlace finds the few public addresses in a zone of private ones, or
-// the few private ones in a zone of public: probably not meant, and in a
-// zone the outside is served, the inside's addressing published.
+// outOfPlace finds the few public addresses in a zone of private ones, or the few private ones in a zone of public: probably not meant, and in a zone
+// the outside is served, the inside's addressing published.
 func outOfPlace(z *viewZone) []finding {
 	type held struct {
 		name string
@@ -445,10 +435,8 @@ func outOfPlace(z *viewZone) []finding {
 	return found
 }
 
-// ttlOutliers finds the records of a zone whose TTL is far from the one
-// nearly all its records have: ten times it or a tenth of it. The records
-// that hold an address or a CNAME are the ones counted, the zone's own SOA
-// and NS having times of their own.
+// ttlOutliers finds the records of a zone whose TTL is far from the one nearly all its records have: ten times it or a tenth of it. The records that
+// hold an address or a CNAME are the ones counted, the zone's own SOA and NS having times of their own.
 func ttlOutliers(z *viewZone) []finding {
 	counts := map[int]int{}
 	total := 0
@@ -487,8 +475,7 @@ func ttlOutliers(z *viewZone) []finding {
 	return found
 }
 
-// namedTwoWays finds a host's names made two ways in one zone: one written
-// with a hyphen, as emby-dock, where the same host's other names are written
+// namedTwoWays finds a host's names made two ways in one zone: one written with a hyphen, as emby-dock, where the same host's other names are written
 // under it with a dot, as jf.dock.
 func namedTwoWays(z *viewZone) []finding {
 	// the names that have names under them, each with one of those
@@ -524,8 +511,7 @@ func namedTwoWays(z *viewZone) []finding {
 	return found
 }
 
-// underscored reports whether a host's name has an underscore that does not
-// belong: anywhere but at the start of a label, where one names a service
+// underscored reports whether a host's name has an underscore that does not belong: anywhere but at the start of a label, where one names a service
 // (_sip._tcp, _dmarc, _acme-challenge) and is as it should be.
 func underscored(name string) bool {
 	for label := range strings.SplitSeq(name, ".") {
@@ -537,8 +523,7 @@ func underscored(name string) bool {
 	return false
 }
 
-// numbered reports whether two names differ only in their digits: host1 and
-// host2 are two hosts, not one mistyped.
+// numbered reports whether two names differ only in their digits: host1 and host2 are two hosts, not one mistyped.
 func numbered(a, b string) bool {
 	strip := func(s string) string {
 		return strings.Map(func(r rune) rune {
@@ -578,8 +563,7 @@ func auditNaming(a *audited) []finding {
 						holdsAddress = true
 					}
 					for what, text := range map[string]string{"name": rec.Name, "value": rec.Value(), "comment": rec.Comments} {
-						// a TXT record's value is free text, its spaces its own,
-						// and an SOA's is the server's to write
+						// a TXT record's value is free text, its spaces its own, and an SOA's is the server's to write
 						if text == "" || (what == "value" && (rec.Type == "TXT" || rec.Type == "SOA")) {
 							continue
 						}

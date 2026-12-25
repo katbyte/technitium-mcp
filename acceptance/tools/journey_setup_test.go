@@ -30,15 +30,11 @@ const (
 	setupJourneyAllowed = "good.acc-j-setup.example"
 )
 
-// A setup made from nothing with the tools alone, and taken down again: what
-// the server holds is recorded; then, in the order a person would, a zone with
-// its records and the reverse zone with their PTRs, a forwarder zone, a DHCP
-// scope for the zone, a name blocked and one allowed, a group, an account in
-// it with a token and the right to change the zone, a transfer key, a setting
-// changed and the zone signed; every audit is run and finds nothing of the
-// journey's own but the one thing a freshly signed zone must carry, its DS
-// record waiting for the parent; then each piece is taken down in the order
-// that lets it go, and the server holds exactly what it held before.
+// A setup made from nothing with the tools alone, and taken down again: what the server holds is recorded; then, in the order a person would, a zone
+// with its records and the reverse zone with their PTRs, a forwarder zone, a DHCP scope for the zone, a name blocked and one allowed, a group, an
+// account in it with a token and the right to change the zone, a transfer key, a setting changed and the zone signed; every audit is run and finds
+// nothing of the journey's own but the one thing a freshly signed zone must carry, its DS record waiting for the parent; then each piece is taken
+// down in the order that lets it go, and the server holds exactly what it held before.
 //
 //nolint:paralleltest // it makes and deletes zones, a scope, an account and a group, and changes a setting, under any test running beside it
 func TestJourneySetupAndTeardown(t *testing.T) {

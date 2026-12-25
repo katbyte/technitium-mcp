@@ -30,8 +30,7 @@ type FlagData struct {
 	AllowNoAuth  bool     `mapstructure:"allow-no-auth"`
 }
 
-// configName is the settings file read from $HOME and from the working
-// directory.
+// configName is the settings file read from $HOME and from the working directory.
 const configName = ".technitium-mcp"
 
 // envNames binds each flag to its environment variable.
@@ -78,11 +77,9 @@ func configureFlags(root *cobra.Command) error {
 
 	readConfigFiles()
 
-	// a config file spells a setting the way the environment does, with or
-	// without the prefix - READ_ONLY or TECHNITIUM_READ_ONLY for --read-only -
-	// and viper only matches a key spelled as the flag is, so every two-word
-	// setting would be ignored. Carried across as defaults, they still lose
-	// to a flag or the environment.
+	// a config file spells a setting the way the environment does, with or without the prefix - READ_ONLY or TECHNITIUM_READ_ONLY for --read-only -
+	// and viper only matches a key spelled as the flag is, so every two-word setting would be ignored. Carried across as defaults, they still lose to
+	// a flag or the environment.
 	for name, env := range envNames {
 		for _, alt := range []string{strings.ReplaceAll(name, "-", "_"), strings.ToLower(env)} {
 			if alt != name && viper.InConfig(alt) {
@@ -96,11 +93,9 @@ func configureFlags(root *cobra.Command) error {
 	return nil
 }
 
-// readConfigFiles reads ~/.technitium-mcp and then ./.technitium-mcp over it,
-// key by key: the home file holds the global settings and a project's file
-// changes the ones it names. viper on its own reads only the first file it
-// finds, so a project file that set one thing would lose the servers and
-// tokens from home.
+// readConfigFiles reads ~/.technitium-mcp and then ./.technitium-mcp over it, key by key: the home file holds the global settings and a project's
+// file changes the ones it names. viper on its own reads only the first file it finds, so a project file that set one thing would lose the servers
+// and tokens from home.
 func readConfigFiles() {
 	viper.SetConfigType("env")
 
@@ -132,9 +127,8 @@ func readConfigFiles() {
 }
 
 // GetFlags returns the fully populated FlagData.
-// We must unmarshal from Viper instead of using globally bound pflags variables
-// because pflags only parses command-line arguments. Viper merges environment
-// variables (and config files) on top of the CLI flags.
+// We must unmarshal from Viper instead of using globally bound pflags variables because pflags only parses command-line arguments. Viper merges
+// environment variables (and config files) on top of the CLI flags.
 func GetFlags() *FlagData {
 	var f FlagData
 	if err := viper.Unmarshal(&f); err != nil {
@@ -150,23 +144,16 @@ func (f *FlagData) Servers() (*servers.Set, error) {
 	return servers.New(f.Server, f.Token, servers.WithLog(clog.Log))
 }
 
-// DefaultToolsets is what the binary registers when neither --toolsets nor
-// --allow-tools is given: enough to see what the servers are and read what
-// they hold, and nothing that writes. Every tool's definition is spent from a
-// client's context before a question is asked, which is a poor thing to spend
-// it on by default. Ask for more with --toolsets, or --toolsets all for
-// everything.
+// DefaultToolsets is what the binary registers when neither --toolsets nor --allow-tools is given: enough to see what the servers are and read what
+// they hold, and nothing that writes. Every tool's definition is spent from a client's context before a question is asked, which is a poor thing to
+// spend it on by default. Ask for more with --toolsets, or --toolsets all for everything.
 var DefaultToolsets = []string{"core"}
 
-// ToolOptions maps the flags onto the tool registration options. An allow
-// list with no --toolsets is the whole choice: it already says which tools
-// to load, so the default set is not added to it. Beside --toolsets it adds
-// its tools to the sets.
+// ToolOptions maps the flags onto the tool registration options. An allow list with no --toolsets is the whole choice: it already says which tools to
+// load, so the default set is not added to it. Beside --toolsets it adds its tools to the sets.
 //
-// A session only reads unless --enable-write says otherwise. --read-only is
-// taken because the other katbyte MCP servers are started with it, and here
-// says what is already so: beside --enable-write it is a contradiction, and
-// refused.
+// A session only reads unless --enable-write says otherwise. --read-only is taken because the other katbyte MCP servers are started with it, and here
+// says what is already so: beside --enable-write it is a contradiction, and refused.
 func (f *FlagData) ToolOptions() (tools.Options, error) {
 	if f.ReadOnly && f.EnableWrite {
 		return tools.Options{}, errors.New("--read-only and --enable-write contradict each other: give one")

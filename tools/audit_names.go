@@ -60,8 +60,7 @@ func nameOnOf(v *view, name string) nameOn {
 	return on
 }
 
-// meets says how a server's answer falls short of what a name is expected to
-// end at - an address, or a name it should pass through or end at - and ""
+// meets says how a server's answer falls short of what a name is expected to end at - an address, or a name it should pass through or end at - and ""
 // when it does not fall short.
 func meets(on *nameOn, expected string) string {
 	if on.Status != nameExists && on.Status != nameWildcard {

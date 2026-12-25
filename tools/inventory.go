@@ -34,13 +34,11 @@ type held struct {
 // inventoryZone is one zone name as each server read holds it.
 type inventoryZone struct {
 	name string
-	// copies are the servers holding the zone, in the servers' own order,
-	// each with its records
+	// copies are the servers holding the zone, in the servers' own order, each with its records
 	copies []zoneCopy
 }
 
-// inventory is every zone of the servers asked with every record in it,
-// read once for a call: what the tools that look across zones work from.
+// inventory is every zone of the servers asked with every record in it, read once for a call: what the tools that look across zones work from.
 type inventory struct {
 	// asked are the servers that answered
 	asked    []string
@@ -48,17 +46,14 @@ type inventory struct {
 	problems []zoneProblem
 	// zones are in the order a zone tree reads
 	zones []*inventoryZone
-	// catalogs are the catalog zones each server holds, by server, each
-	// with whether it is the catalog itself or a copy the server follows:
-	// they are in no other list here, since nothing resolves from one
+	// catalogs are the catalog zones each server holds, by server, each with whether it is the catalog itself or a copy the server follows: they are
+	// in no other list here, since nothing resolves from one
 	catalogs map[string][]technitium.ZoneInfo
 }
 
-// readInventory reads every zone the servers hold that keep lets through,
-// whole: the servers at once, and a few of a server's zones at a time. A
-// zone a server will not give the records of is a problem said beside the
-// rest; a server that cannot be asked at all is a failure; and only every
-// server failing is an error.
+// readInventory reads every zone the servers hold that keep lets through, whole: the servers at once, and a few of a server's zones at a time. A zone
+// a server will not give the records of is a problem said beside the rest; a server that cannot be asked at all is a failure; and only every server
+// failing is an error.
 func readInventory(ctx context.Context, picked []*servers.Server, keep func(z *technitium.ZoneInfo) bool) (*inventory, error) {
 	answers := ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (held, error) {
 		zones, err := zonesOf(ctx, srv)
@@ -75,8 +70,7 @@ func readInventory(ctx context.Context, picked []*servers.Server, keep func(z *t
 
 		out := held{zones: zones, catalogs: catalogs, records: make([][]technitium.Record, len(zones))}
 		failed := make([]error, len(zones))
-		// a zone that cannot be read is kept as that zone's own failure, and
-		// the rest are read all the same
+		// a zone that cannot be read is kept as that zone's own failure, and the rest are read all the same
 		if err := parallel.Each(ctx, len(zones), zoneReaders, func(ctx context.Context, i int) error {
 			read, readErr := zoneRecords(ctx, srv, zones[i].Name)
 			if failed[i] = readErr; readErr == nil {
@@ -127,21 +121,19 @@ func readInventory(ctx context.Context, picked []*servers.Server, keep func(z *t
 	return inv, nil
 }
 
-// served reports whether a zone is one a server answers names from: not a catalog, whose records are the list of its member zones kept as PTR
-// and TXT records - bookkeeping that points at every zone it lists, and nothing anyone resolves.
+// served reports whether a zone is one a server answers names from: not a catalog, whose records are the list of its member zones kept as PTR and TXT
+// records - bookkeeping that points at every zone it lists, and nothing anyone resolves.
 func served(z *technitium.ZoneInfo) bool {
 	return z.Type != technitium.ZoneCatalog && z.Type != technitium.ZoneSecondaryCatalog
 }
 
-// cleanName is a domain name as two are compared: lower case, with no dot at
-// its end.
+// cleanName is a domain name as two are compared: lower case, with no dot at its end.
 func cleanName(name string) string {
 	return strings.ToLower(strings.TrimSuffix(strings.TrimSpace(name), "."))
 }
 
-// reverseName is the name the PTR record for an address is at:
-// 4.0.0.10.in-addr.arpa for 10.0.0.4, and for an IPv6 address its 32 hex
-// digits backwards under ip6.arpa.
+// reverseName is the name the PTR record for an address is at: 4.0.0.10.in-addr.arpa for 10.0.0.4, and for an IPv6 address its 32 hex digits
+// backwards under ip6.arpa.
 func reverseName(addr netip.Addr) string {
 	addr = addr.Unmap()
 	if addr.Is4() {
@@ -160,18 +152,15 @@ func reverseName(addr netip.Addr) string {
 	return strings.Join(parts, ".") + ".ip6.arpa"
 }
 
-// parseAddr reads an IPv4 or IPv6 address, reporting false for anything
-// else.
+// parseAddr reads an IPv4 or IPv6 address, reporting false for anything else.
 func parseAddr(text string) (netip.Addr, bool) {
 	addr, err := netip.ParseAddr(strings.TrimSpace(text))
 
 	return addr, err == nil
 }
 
-// aliases reports whether a record of this type makes its own name another
-// name for its target, so that what points at the one ends at the other: a
-// CNAME does, and Technitium's ANAME; an MX or an NS names a host and stays
-// what it is.
+// aliases reports whether a record of this type makes its own name another name for its target, so that what points at the one ends at the other: a
+// CNAME does, and Technitium's ANAME; an MX or an NS names a host and stays what it is.
 func aliases(recordType string) bool {
 	return recordType == "CNAME" || recordType == "ANAME"
 }

@@ -45,8 +45,7 @@ func TestCheckSchemas(t *testing.T) {
 	}
 }
 
-// A session gets the read tools alone until writes are enabled, the delete
-// tools are held back until they are asked for as well, and what is
+// A session gets the read tools alone until writes are enabled, the delete tools are held back until they are asked for as well, and what is
 // registered is told sorted.
 func TestRegisterAllKinds(t *testing.T) {
 	t.Parallel()
@@ -77,8 +76,7 @@ func TestRegisterAllKinds(t *testing.T) {
 		t.Error("registered names not sorted")
 	}
 
-	// a delete is a change: enabled without writes, it is refused rather
-	// than registering nothing without a word
+	// a delete is a change: enabled without writes, it is refused rather than registering nothing without a word
 	if msg := refused(t, Options{EnableDelete: true}); !strings.Contains(msg, "--enable-delete needs --enable-write") {
 		t.Errorf("deletes enabled without writes = %q", msg)
 	}
@@ -87,9 +85,8 @@ func TestRegisterAllKinds(t *testing.T) {
 	}
 }
 
-// The surface is 43 tools: 28 that read, 11 that write and 4 that delete. A tool added, merged, removed or
-// moved between kinds changes these on purpose, and this is where that is
-// said.
+// The surface is 43 tools: 28 that read, 11 that write and 4 that delete. A tool added, merged, removed or moved between kinds changes these on
+// purpose, and this is where that is said.
 func TestSurfaceSize(t *testing.T) {
 	t.Parallel()
 
@@ -103,9 +100,8 @@ func TestSurfaceSize(t *testing.T) {
 	}
 }
 
-// Every tool is about the configured servers, so every tool takes the
-// argument that says which: a tool without it could only ever ask them all,
-// or one nobody chose.
+// Every tool is about the configured servers, so every tool takes the argument that says which: a tool without it could only ever ask them all, or
+// one nobody chose.
 func TestEveryToolTakesAServer(t *testing.T) {
 	t.Parallel()
 
@@ -134,11 +130,9 @@ func TestEveryToolTakesAServer(t *testing.T) {
 	}
 }
 
-// Every tool tells a client what it changes, without the client reading the
-// text: a read tool says it changes nothing (unless it writes a file on this
-// machine, which it does not deny), every write tool says whether it can take
-// away what was there and whether a repeat changes more, from its own entry
-// rather than its kind, and every delete is destructive.
+// Every tool tells a client what it changes, without the client reading the text: a read tool says it changes nothing (unless it writes a file on
+// this machine, which it does not deny), every write tool says whether it can take away what was there and whether a repeat changes more, from its
+// own entry rather than its kind, and every delete is destructive.
 func TestEveryWriteToolIsHinted(t *testing.T) {
 	t.Parallel()
 
@@ -221,8 +215,7 @@ func TestRegisterAllFilters(t *testing.T) {
 	}
 }
 
-// Every tool belongs to exactly one toolset, every toolset names only real
-// tools and has its place in the order a listing shows them, and core comes
+// Every tool belongs to exactly one toolset, every toolset names only real tools and has its place in the order a listing shows them, and core comes
 // along with whatever else is asked for.
 func TestToolsetsPartition(t *testing.T) {
 	t.Parallel()
@@ -275,10 +268,8 @@ func TestToolsetsPartition(t *testing.T) {
 	}
 }
 
-// A session reads the tools it loaded and follows where they point, so a tool
-// names only tools that load with it: its own set's, or core's, which comes
-// with every set. A core tool loads on its own by default, so it names only
-// core tools.
+// A session reads the tools it loaded and follows where they point, so a tool names only tools that load with it: its own set's, or core's, which
+// comes with every set. A core tool loads on its own by default, so it names only core tools.
 func TestToolsetsNameOnlyWhatTheyLoad(t *testing.T) {
 	t.Parallel()
 
@@ -307,8 +298,7 @@ func TestToolsetsNameOnlyWhatTheyLoad(t *testing.T) {
 	}
 }
 
-// Describe reports the same selection RegisterAll makes, with its kinds and
-// sets, and needs no server.
+// Describe reports the same selection RegisterAll makes, with its kinds and sets, and needs no server.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
@@ -344,8 +334,7 @@ func TestDescribe(t *testing.T) {
 	}
 }
 
-// A handler that panics answers its call with an error naming the tool and
-// logs the stack, rather than ending the session: the next call is served.
+// A handler that panics answers its call with an error naming the tool and logs the stack, rather than ending the session: the next call is served.
 func TestAPanicInAToolIsAnErrorNotACrash(t *testing.T) {
 	t.Parallel()
 

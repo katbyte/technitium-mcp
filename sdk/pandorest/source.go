@@ -1,7 +1,7 @@
 package main
 
-// source.go reads Technitium's C# source: which method answers each call, and what it writes as its answer, followed call by call through the
-// methods it hands its JSON writer to.
+// source.go reads Technitium's C# source: which method answers each call, and what it writes as its answer, followed call by call through the methods
+// it hands its JSON writer to.
 
 import (
 	"cmp"
@@ -62,8 +62,8 @@ func (src *source) derives(t, of *csharp.Type) bool {
 	return i >= 0
 }
 
-// memberType is the type of a field or property of t or the classes it derives from, "" when it has none of that name, noting the files of the
-// types down to the part that declares it.
+// memberType is the type of a field or property of t or the classes it derives from, "" when it has none of that name, noting the files of the types
+// down to the part that declares it.
 func (src *source) memberType(t *csharp.Type, name string) string {
 	typ, in := src.MemberType(t, name)
 	if in == nil {
@@ -185,9 +185,9 @@ func (src *source) wrapping() (map[string]string, error) {
 // pathKinds is the method that says which node of a cluster each call must run on, by its path, and passedOn reads what it says.
 const pathKinds = "GetClusterNodeTypeForPath"
 
-// passedOn is how a call is sent to another node of a cluster: the parameter that names the node, and whether the server passes a call on to
-// the node it names, by path under /api/. pathKinds gives each path a kind of node; the server's switch on that kind handles some kinds itself,
-// and in its default case reads the parameter and passes the call on. A path pathKinds gives a kind the switch handles is not passed on.
+// passedOn is how a call is sent to another node of a cluster: the parameter that names the node, and whether the server passes a call on to the node
+// it names, by path under /api/. pathKinds gives each path a kind of node; the server's switch on that kind handles some kinds itself, and in its
+// default case reads the parameter and passes the call on. A path pathKinds gives a kind the switch handles is not passed on.
 func (src *source) passedOn() (node string, passed func(call string) bool, err error) {
 	found := src.Methods(pathKinds)
 	if len(found) != 1 {
@@ -637,8 +637,8 @@ var decimals = []string{"double", "float", "decimal", "Double", "Single", "Decim
 // timeSpanTotals are the members of a TimeSpan that are not whole.
 var timeSpanTotals = []string{"TotalDays", "TotalHours", "TotalMinutes", "TotalSeconds", "TotalMilliseconds", "TotalMicroseconds", "TotalNanoseconds"}
 
-// numberKind is whether a number written is whole, by the type of what is written, or a cast or a literal with a decimal point in it; one whose
-// type is not known is a problem.
+// numberKind is whether a number written is whole, by the type of what is written, or a cast or a literal with a decimal point in it; one whose type
+// is not known is a problem.
 func (f *follow) numberKind(e *csharp.Expr) kind {
 	if slices.Contains(decimals, strings.TrimSuffix(f.typeOfExpr(e), "?")) {
 		return kindNumber
@@ -776,8 +776,8 @@ func (f *follow) write(c *csharp.Expr, verb string, writer *csharp.Expr) {
 	}
 }
 
-// candidates are the methods a call of name on an expression could be, which take the writer as argument at: the nearest of the type it is
-// called on and its bases, and the overrides of the types derived from it, any of which may be the one run.
+// candidates are the methods a call of name on an expression could be, which take the writer as argument at: the nearest of the type it is called on
+// and its bases, and the overrides of the types derived from it, any of which may be the one run.
 func (f *follow) candidates(name string, on *csharp.Expr, n, at int) []method {
 	var all []method
 	for _, m := range f.src.Methods(name) {
@@ -853,8 +853,8 @@ func (f *follow) into(line int, name string, found []method, args []csharp.Arg, 
 		if len(inner.stack) != len(f.stack) {
 			f.fail(line, "%s.%s leaves the answer %d deeper than it found it", found[0].In.Name, name, len(inner.stack)-len(f.stack))
 		}
-		// an object handed to a method empty that it writes the fields of is named for it, as one it opened itself would be: the cluster
-		// state every cluster call answers with
+		// an object handed to a method empty that it writes the fields of is named for it, as one it opened itself would be: the cluster state every
+		// cluster call answers with
 		if handed && len(top.s.order) > 0 && top.s.from == "" {
 			top.s.label(recordName(found[0]))
 			f.whole[top.s] = len(top.s.order)
@@ -863,8 +863,8 @@ func (f *follow) into(line int, name string, found []method, args []csharp.Arg, 
 		return
 	}
 
-	// each of the methods it may run writes into a container of its own, and what they write is joined: a field only some write is not in
-	// every answer
+	// each of the methods it may run writes into a container of its own, and what they write is joined: a field only some write is not in every
+	// answer
 	var merged *shape
 	took := false
 	for _, m := range found {

@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// This file is written by hand, beside the generated ones: a server's settings by the names it knows them by, its transfer keys, and what a
-// backup holds.
+// This file is written by hand, beside the generated ones: a server's settings by the names it knows them by, its transfer keys, and what a backup
+// holds.
 
 // SettingNames are the names of every setting the server takes, as it knows them: every option of settings/set but the node it is sent to.
 func SettingNames() []string {
@@ -23,8 +23,8 @@ func SettingNames() []string {
 // SettingsNeverRead are settings the server takes and never gives back by the same name: passwords, and the proxy, which it gives as one object.
 var SettingsNeverRead = []string{"webServiceTlsCertificatePassword", "dnsTlsCertificatePassword", "proxyType", "proxyAddress", "proxyPort", "proxyUsername", "proxyPassword", "proxyBypass"}
 
-// SettingsValues are a settings answer by the names the server gives them, with every password and secret taken out, at any depth, so nothing
-// that prints them can print a credential.
+// SettingsValues are a settings answer by the names the server gives them, with every password and secret taken out, at any depth, so nothing that
+// prints them can print a credential.
 func SettingsValues(answer any) (map[string]any, error) {
 	raw, err := json.Marshal(answer)
 	if err != nil {
@@ -84,8 +84,7 @@ func SettingsOptions(values map[string]string) (SetDNSSettingsOptions, error) {
 	return out, err
 }
 
-// PassedOver are the settings sent that the server's answer does not have, which a server older than the setting says nothing of: the rest were
-// set.
+// PassedOver are the settings sent that the server's answer does not have, which a server older than the setting says nothing of: the rest were set.
 func PassedOver(sent map[string]string, answer map[string]any) error {
 	var passed []string
 	for name := range sent {
@@ -129,8 +128,7 @@ func WithoutTSIGKey(keys []DnsSettingsTsigKeys, name string) ([]DnsSettingsTsigK
 	return out, len(out) != len(keys)
 }
 
-// TSIGKeysOptions are the settings change that leaves the server with exactly these keys: a table of name, secret and algorithm rows, empty
-// for none.
+// TSIGKeysOptions are the settings change that leaves the server with exactly these keys: a table of name, secret and algorithm rows, empty for none.
 func TSIGKeysOptions(keys []DnsSettingsTsigKeys) SetDNSSettingsOptions {
 	cells := make([]string, 0, 3*len(keys))
 	for _, k := range keys {
@@ -216,8 +214,8 @@ func IsZip(data []byte) bool {
 	return bytes.HasPrefix(data, []byte("PK\x03\x04"))
 }
 
-// FormFile is a file as the body of a form a browser would post it in, under the name file, with the content type that says where its parts
-// end: what a restore, an app's install and a zone's import upload.
+// FormFile is a file as the body of a form a browser would post it in, under the name file, with the content type that says where its parts end: what
+// a restore, an app's install and a zone's import upload.
 func FormFile(name string, data []byte) (body io.Reader, contentType string, err error) {
 	var form bytes.Buffer
 	w := multipart.NewWriter(&form)

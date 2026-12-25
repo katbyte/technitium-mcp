@@ -10,8 +10,7 @@ import (
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 )
 
-// loggedSession is a session over a pair whose write line goes to a builder,
-// so a test can read what the line said of a call.
+// loggedSession is a session over a pair whose write line goes to a builder, so a test can read what the line said of a call.
 func loggedSession(t *testing.T, p *pair, mu *sync.Mutex, logged *strings.Builder) *acctest.Suite {
 	t.Helper()
 
@@ -25,11 +24,9 @@ func loggedSession(t *testing.T, p *pair, mu *sync.Mutex, logged *strings.Builde
 	return hostRegistry(t, r)
 }
 
-// One line is written for every write, with what it was sent; and no secret a
-// tool is sent reaches it: a password, a one-time code, an app's configuration
-// or its record's data, a proxy's password among a record's options or among
-// the settings, the transfer keys of a call that is refused - while the
-// settings that are no secret are written as sent.
+// One line is written for every write, with what it was sent; and no secret a tool is sent reaches it: a password, a one-time code, an app's
+// configuration or its record's data, a proxy's password among a record's options or among the settings, the transfer keys of a call that is
+// refused - while the settings that are no secret are written as sent.
 func TestTheWriteLineShowsNoSecret(t *testing.T) {
 	t.Parallel()
 

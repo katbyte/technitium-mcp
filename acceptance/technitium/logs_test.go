@@ -16,14 +16,11 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// logApp is the app .scripts/testenv.sh gives each server: the one that keeps
-// a log of queries that can be searched.
+// logApp is the app .scripts/testenv.sh gives each server: the one that keeps a log of queries that can be searched.
 const logApp = "Query Logs (Sqlite)"
 
-// A server's log of queries, as the app that keeps it gives it: queries put
-// to the server's DNS port - here by the server itself - are in it at once,
-// each with who asked, for what, how it was answered and with what, and the
-// log is searched by each of those. A name is matched whole, with a * for
+// A server's log of queries, as the app that keeps it gives it: queries put to the server's DNS port - here by the server itself - are in it at once,
+// each with who asked, for what, how it was answered and with what, and the log is searched by each of those. A name is matched whole, with a * for
 // any run of characters.
 func TestQueryLog(t *testing.T) {
 	t.Parallel()

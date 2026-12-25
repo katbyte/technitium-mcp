@@ -95,8 +95,7 @@ func TestParse(t *testing.T) {
 	if list.Title != "List Zones" || !slices.Equal(list.Obsolete, []string{"zone/list", "listZones"}) {
 		t.Errorf("zones/list = %+v", list)
 	}
-	// its parameters are the WHERE list's and the example address's, and
-	// nothing from the answer's own WHERE
+	// its parameters are the WHERE list's and the example address's, and nothing from the answer's own WHERE
 	if !slices.Equal(list.Params, []string{"filterName", "filterType", "pageNumber", "token", "zonesPerPage"}) {
 		t.Errorf("zones/list takes %v", list.Params)
 	}
@@ -132,8 +131,7 @@ func TestParse(t *testing.T) {
 	}
 }
 
-// A document that cannot be read as expected is an error, never a shorter
-// list of calls: one whose layout changed must not pass for one fully
+// A document that cannot be read as expected is an error, never a shorter list of calls: one whose layout changed must not pass for one fully
 // covered.
 func TestParseRefusesWhatItCannotRead(t *testing.T) {
 	t.Parallel()
@@ -149,8 +147,7 @@ func TestParseRefusesWhatItCannotRead(t *testing.T) {
 	}
 }
 
-// The document read is the one for the highest server version vendored,
-// compared number by number: 15.10 is above 15.6.
+// The document read is the one for the highest server version vendored, compared number by number: 15.10 is above 15.6.
 func TestLoadTakesTheHighestVersion(t *testing.T) {
 	t.Parallel()
 
@@ -179,8 +176,7 @@ func TestLoadTakesTheHighestVersion(t *testing.T) {
 	}
 }
 
-// The vendored document reads whole: every call the server has, each with
-// the token it is documented to take but one.
+// The vendored document reads whole: every call the server has, each with the token it is documented to take but one.
 func TestTheVendoredDocument(t *testing.T) {
 	t.Parallel()
 

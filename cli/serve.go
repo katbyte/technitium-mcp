@@ -64,8 +64,7 @@ not a reason to have no tools.`,
 	}
 }
 
-// serveOptions is how this tool serves: stdio, or HTTP at --listen behind
-// --auth-token, with the health probe a container asks outside the check.
+// serveOptions is how this tool serves: stdio, or HTTP at --listen behind --auth-token, with the health probe a container asks outside the check.
 func (f *FlagData) serveOptions() server.Options {
 	return server.Options{
 		Listen:      f.Listen,

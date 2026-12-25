@@ -15,8 +15,7 @@ import (
 // pauseMost is the longest a pause of blocking may be asked for: a day.
 const pauseMost = 24 * 60
 
-// blockListOf reads the address of a list for a server to fetch: an http or
-// https address, with a ! before it for a list of names to allow.
+// blockListOf reads the address of a list for a server to fetch: an http or https address, with a ! before it for a list of names to allow.
 func blockListOf(text string) (string, error) {
 	text = strings.TrimSpace(text)
 	address := strings.TrimPrefix(text, "!")

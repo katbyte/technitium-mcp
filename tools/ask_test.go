@@ -12,8 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// askingSession is a session of every tool the options load, to a client that answers each question it is asked with reply. asked is what it has
-// been asked so far.
+// askingSession is a session of every tool the options load, to a client that answers each question it is asked with reply. asked is what it has been
+// asked so far.
 func (p *pair) askingSession(t *testing.T, opts Options, reply string) (cs *mcp.ClientSession, asked func() []string) {
 	t.Helper()
 
@@ -62,8 +62,8 @@ func called(t *testing.T, cs *mcp.ClientSession, name string, args map[string]an
 	return res.IsError
 }
 
-// With Ask, each call of a tool that changes runs only once the person at the client says yes to it. A tool that only reads is not asked about,
-// and neither is a dry run, which changes nothing.
+// With Ask, each call of a tool that changes runs only once the person at the client says yes to it. A tool that only reads is not asked about, and
+// neither is a dry run, which changes nothing.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 

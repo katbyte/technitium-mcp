@@ -53,8 +53,8 @@ func fromSource(dir fs.FS) (reader, *source, error) {
 		return t
 	}
 
-	// each call's answer is read once, and an answer with nothing around it has the wrapper's fields beside its own, which makes it more than
-	// the record it may be named for
+	// each call's answer is read once, and an answer with nothing around it has the wrapper's fields beside its own, which makes it more than the
+	// record it may be named for
 	type read struct {
 		s        *shape
 		problems []error
@@ -114,9 +114,9 @@ func fromSource(dir fs.FS) (reader, *source, error) {
 	return reader{answers: answers, takes: takes, prepare: prepare}, src, nil
 }
 
-// recordsOf are the objects the answers name, each the union of every one of that name: a field only some calls write is in the record, and
-// not in every answer. The cluster calls answer with the cluster state, its server addresses written by one alone. One that writes a field
-// another kind of value than the record has, as the cache writes an SOA's times as text, stays written out where it is.
+// recordsOf are the objects the answers name, each the union of every one of that name: a field only some calls write is in the record, and not in
+// every answer. The cluster calls answer with the cluster state, its server addresses written by one alone. One that writes a field another kind of
+// value than the record has, as the cache writes an SOA's times as text, stays written out where it is.
 func recordsOf(answers []*shape) map[string]*shape {
 	out := map[string]*shape{}
 	seen := map[*shape]bool{}
@@ -151,8 +151,8 @@ func recordsOf(answers []*shape) map[string]*shape {
 	return out
 }
 
-// schema is a shape as a schema, an object a method writes the whole of as a reference to the record of the name it gives it: the union of every
-// one of that name when named has them, and otherwise the first, any that differs from it written out where it is.
+// schema is a shape as a schema, an object a method writes the whole of as a reference to the record of the name it gives it: the union of every one
+// of that name when named has them, and otherwise the first, any that differs from it written out where it is.
 func schema(s *shape, records map[string]*openapi.Schema, named map[string]*shape) *openapi.Schema {
 	if whole := named[s.from]; whole != nil && recordable(s) {
 		if _, done := records[s.from]; !done {

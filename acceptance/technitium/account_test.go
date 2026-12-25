@@ -47,8 +47,7 @@ func userOf(ctx context.Context, c *technitium.Client, name string, groups bool)
 	return client.Record(c.GetUserDetails(ctx, technitium.GetUserDetailsOptions{User: name, IncludeGroups: new(groups)}))
 }
 
-// code is the one-time code an authenticator app shows for a secret at a
-// time (RFC 6238: six digits, a new one every thirty seconds).
+// code is the one-time code an authenticator app shows for a secret at a time (RFC 6238: six digits, a new one every thirty seconds).
 func code(t *testing.T, secret string, at time.Time) string {
 	t.Helper()
 
@@ -66,8 +65,7 @@ func code(t *testing.T, secret string, at time.Time) string {
 	return fmt.Sprintf("%06d", (binary.BigEndian.Uint32(sum[at4:at4+4])&0x7fffffff)%1000000)
 }
 
-// An account from its making to its deletion: signed in as, given tokens,
-// its password changed, a second factor put on and taken off, its sessions
+// An account from its making to its deletion: signed in as, given tokens, its password changed, a second factor put on and taken off, its sessions
 // ended one by one.
 func TestAccountLife(t *testing.T) {
 	t.Parallel()

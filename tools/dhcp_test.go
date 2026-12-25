@@ -9,8 +9,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// The reservations the LAN scope starts with in dhcpPair, by the machine
-// each is for.
+// The reservations the LAN scope starts with in dhcpPair, by the machine each is for.
 var lanReserved = map[string]string{
 	"emby":    reservedJSON("AA-00-00-00-00-01", "10.20.0.4", "emby", "the emby vm"),
 	"nas":     reservedJSON("AA-00-00-00-00-02", "10.20.0.30", "nas", ""),
@@ -25,8 +24,7 @@ var lanLeases = map[string]string{
 	"laptop": leaseJSON("LAN", "Dynamic", "AA-00-00-00-00-10", "10.20.0.100", "laptop.lan.example"),
 }
 
-// lanScope makes dock answer for its LAN scope with these reservations, and
-// lanLeased for its leases with these.
+// lanScope makes dock answer for its LAN scope with these reservations, and lanLeased for its leases with these.
 func lanScope(p *pair, reserved ...string) {
 	p.dock.AnswerWhen("dhcp/scopes/get", "name", "LAN", scopeJSON("LAN", "10.20.0.100", "10.20.0.119", lanScopeOptions, reserved...))
 }
@@ -35,8 +33,7 @@ func lanLeased(p *pair, leases ...string) {
 	p.dock.Answer("dhcp/leases/list", `{"leases":[`+strings.Join(leases, ",")+`]}`)
 }
 
-// dhcpPair is two servers for the changes to DHCP: dock leases on its LAN
-// and holds the zone the scope records names in and the reverse zone for its
+// dhcpPair is two servers for the changes to DHCP: dock leases on its LAN and holds the zone the scope records names in and the reverse zone for its
 // addresses; rpi leases nothing.
 func dhcpPair(t *testing.T) *pair {
 	t.Helper()
@@ -61,8 +58,7 @@ func dhcpPair(t *testing.T) *pair {
 
 var dhcpWrites = []string{"dhcp/scopes/addReservedLease", "dhcp/scopes/removeReservedLease", "dhcp/leases/remove", "dhcp/scopes/set", "dhcp/scopes/delete"}
 
-// dhcpWritten are the calls a server was sent that change its DHCP, in the
-// order of dhcpWrites.
+// dhcpWritten are the calls a server was sent that change its DHCP, in the order of dhcpWrites.
 func dhcpWritten(server *technitiumtest.Server) []string {
 	var out []string
 	for _, path := range dhcpWrites {
@@ -74,8 +70,7 @@ func dhcpWritten(server *technitiumtest.Server) []string {
 	return out
 }
 
-// Each server's scopes side by side, with what is free, and which servers
-// lease at all.
+// Each server's scopes side by side, with what is free, and which servers lease at all.
 func TestDHCPScopes(t *testing.T) {
 	t.Parallel()
 
@@ -124,8 +119,7 @@ func TestDHCPScopes(t *testing.T) {
 	}
 }
 
-// Every lease and every reservation nobody holds, found by name, address or
-// hardware address however written.
+// Every lease and every reservation nobody holds, found by name, address or hardware address however written.
 func TestDHCPLeases(t *testing.T) {
 	t.Parallel()
 
@@ -178,9 +172,8 @@ func TestDHCPLeases(t *testing.T) {
 	}
 }
 
-// A reservation is added, left alone when it is already so, and replaced
-// when it differs; the answer is the reservation before and after, read
-// back, with the records the server keeps for it.
+// A reservation is added, left alone when it is already so, and replaced when it differs; the answer is the reservation before and after, read back,
+// with the records the server keeps for it.
 func TestDHCPReservationSet(t *testing.T) {
 	t.Parallel()
 
@@ -298,8 +291,7 @@ func TestDHCPReservationSet(t *testing.T) {
 	}
 }
 
-// A reservation is removed by its machine or its address, and the answer is
-// what it was and what the server took out of its zones with it.
+// A reservation is removed by its machine or its address, and the answer is what it was and what the server took out of its zones with it.
 func TestDHCPReservationDelete(t *testing.T) {
 	t.Parallel()
 
@@ -372,8 +364,7 @@ func TestDHCPReservationDelete(t *testing.T) {
 	}
 }
 
-// A lease is forgotten by its machine or its address; a reserved one's
-// reservation, which the server drops with it, is put back.
+// A lease is forgotten by its machine or its address; a reserved one's reservation, which the server drops with it, is put back.
 func TestDHCPLeaseDelete(t *testing.T) {
 	t.Parallel()
 

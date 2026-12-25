@@ -40,17 +40,14 @@ type match struct {
 type seeds struct {
 	// direct are the records that are themselves the answer
 	direct []located
-	// ends are the names that end at what was asked for, each with the
-	// chain from it: for an address, the names holding it; for a target,
-	// the target itself
+	// ends are the names that end at what was asked for, each with the chain from it: for an address, the names holding it; for a target, the target
+	// itself
 	ends map[string][]string
 }
 
-// chase finds, among one server's records, every record that ends at what
-// the seeds stand for: the direct ones, and then whatever points at a name
-// already known to end there, round after round until a round finds nothing
-// new or the rounds allowed are used (fewer than none is no limit). A CNAME's
-// own name becomes such a name; an MX's or an NS's does not.
+// chase finds, among one server's records, every record that ends at what the seeds stand for: the direct ones, and then whatever points at a name
+// already known to end there, round after round until a round finds nothing new or the rounds allowed are used (fewer than none is no limit). A
+// CNAME's own name becomes such a name; an MX's or an NS's does not.
 func chase(all []located, from seeds, rounds int) []match {
 	found := make([]match, 0, len(from.direct))
 	seen := map[*technitium.Record]bool{}
@@ -60,8 +57,7 @@ func chase(all []located, from seeds, rounds int) []match {
 
 	ends := from.ends
 	for round := 0; rounds < 0 || round < rounds; round++ {
-		// what a round learns is for the next: a record is reached by the
-		// shortest chain there is to it
+		// what a round learns is for the next: a record is reached by the shortest chain there is to it
 		learned := map[string][]string{}
 		for _, l := range all {
 			if seen[l.record] {
@@ -92,10 +88,8 @@ func chase(all []located, from seeds, rounds int) []match {
 	return found
 }
 
-// seedsFor is where a search of one server's records starts: every record
-// when neither an address nor a target is asked for, and otherwise the
-// records holding the address (with the PTR for it) or pointing at the
-// target, with the names a chain may end at.
+// seedsFor is where a search of one server's records starts: every record when neither an address nor a target is asked for, and otherwise the
+// records holding the address (with the PTR for it) or pointing at the target, with the names a chain may end at.
 func seedsFor(all []located, addr netip.Addr, hasAddr bool, target string) seeds {
 	from := seeds{ends: map[string][]string{}}
 	if hasAddr {
@@ -187,10 +181,8 @@ func registerRecordTools(r *registry) {
 			out.ReverseName = reverseName(addr)
 		}
 
-		// each server is searched by itself: a chain is followed through the
-		// records one server holds, never from one server's into another's.
-		// Asked for the direct ones alone, an address is its holders and no
-		// round of pointers, and a target is the one round that points at it
+		// each server is searched by itself: a chain is followed through the records one server holds, never from one server's into another's. Asked
+		// for the direct ones alone, an address is its holders and no round of pointers, and a target is the one round that points at it
 		searching := hasAddr || target != ""
 		rounds := -1
 		if in.Direct {
@@ -233,12 +225,10 @@ func registerRecordTools(r *registry) {
 	})
 }
 
-// mergeFound is what each server's search found, as one table: zone by zone,
-// a record the servers holding its zone found alike - by the same chain - as
-// one row, and one only some found naming them.
+// mergeFound is what each server's search found, as one table: zone by zone, a record the servers holding its zone found alike - by the same chain -
+// as one row, and one only some found naming them.
 func mergeFound(inv *inventory, matches map[string][]match, filter recordFilter, details bool) []foundRow {
-	// each zone's matches, apart by the chain they were reached through: two
-	// servers that reach a record differently have not found it alike
+	// each zone's matches, apart by the chain they were reached through: two servers that reach a record differently have not found it alike
 	type group struct {
 		via    []string
 		copies []zoneCopy
@@ -252,10 +242,8 @@ func mergeFound(inv *inventory, matches map[string][]match, filter recordFilter,
 			key := strings.Join(m.via, "\x00")
 			g := groups[m.zone][key]
 			if g == nil {
-				// every server asked is in the group, with what it found or
-				// with nothing - a server that does not hold the zone
-				// included: that is how a record comes to be only on the
-				// others, which is the answer to "is it there on both"
+				// every server asked is in the group, with what it found or with nothing - a server that does not hold the zone included: that is how
+				// a record comes to be only on the others, which is the answer to "is it there on both"
 				g = &group{via: m.via}
 				for _, asked := range inv.asked {
 					g.copies = append(g.copies, zoneCopy{server: asked, copied: slices.ContainsFunc(inv.zones[m.zone].copies, func(c zoneCopy) bool { return c.server == asked && c.copied })})

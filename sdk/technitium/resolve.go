@@ -14,8 +14,8 @@ import (
 
 // Who a server can be asked to put a query to.
 const (
-	// ResolveThisServer asks the server itself, as a client of it would: its own zones first, then its cache, its forwarders or recursion, with
-	// its block lists applied
+	// ResolveThisServer asks the server itself, as a client of it would: its own zones first, then its cache, its forwarders or recursion, with its
+	// block lists applied
 	ResolveThisServer = "this-server"
 	// ResolveRecursively has the server resolve from the root, past its own zones, cache, forwarders and block lists
 	ResolveRecursively = "recursive-resolver"
@@ -31,8 +31,8 @@ type ResolveQuery struct {
 	Protocol string
 	// DNSSEC asks for validation
 	DNSSEC bool
-	// ClientSubnet is a network the question is asked as if from, 203.0.113.0/24 say: what a name server that answers by where the asker is
-	// would tell a client there
+	// ClientSubnet is a network the question is asked as if from, 203.0.113.0/24 say: what a name server that answers by where the asker is would
+	// tell a client there
 	ClientSubnet string
 }
 
@@ -68,8 +68,8 @@ func (d *DnsDatagram) Meta() DnsDatagramMetadata {
 
 // Block is why a name server refused a name, as its answer says: a Technitium server says which of its lists the name is on.
 type Block struct {
-	// Source is where the entry is: BlockedZone for the server's own list of blocked names, BlockList for a list it fetches, and for anything
-	// else - an app's - the server's own word
+	// Source is where the entry is: BlockedZone for the server's own list of blocked names, BlockList for a list it fetches, and for anything else -
+	// an app's - the server's own word
 	Source string
 	// List is the address of the list the entry is on, for a fetched one
 	List string
@@ -123,8 +123,8 @@ func (r *DnsResourceRecord) Seconds() int {
 	return n
 }
 
-// Data is the record's data by field. It is laid out as a DNS message's is, which is not how a zone's record carries the same data: IPAddress
-// where a zone's record has ipAddress, Domain for a CNAME's target.
+// Data is the record's data by field. It is laid out as a DNS message's is, which is not how a zone's record carries the same data: IPAddress where a
+// zone's record has ipAddress, Domain for a CNAME's target.
 func (r *DnsResourceRecord) Data() RData {
 	if data, ok := r.RDATA.(map[string]any); ok {
 		return data

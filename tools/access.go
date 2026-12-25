@@ -476,8 +476,7 @@ func registerAccessTools(r *registry) {
 			return nil, accountEditOut{}, fmt.Errorf("signing in to %s as %s: %w", srv.Name, name, err)
 		}
 		session := srv.API.WithToken(who.Token)
-		// the session is ended whatever happens, and under a context that
-		// outlives a call that was cut short
+		// the session is ended whatever happens, and under a context that outlives a call that was cut short
 		defer func() { _, _ = session.Logout(context.WithoutCancel(ctx)) }()
 
 		out := accountEditOut{Server: srv.Name, Username: who.Username, Changes: []string{}}
@@ -544,8 +543,7 @@ func registerAccessTools(r *registry) {
 			said("made a token for %s that works for one call", who.Username)
 		default:
 		}
-		// the password last: it is the one thing that changes what the rest
-		// was signed in with
+		// the password last: it is the one thing that changes what the rest was signed in with
 		if in.NewPassword != "" {
 			if _, err := session.ChangePassword(ctx, technitium.ChangePasswordOptions{Pass: in.Password, NewPass: in.NewPassword, Totp: strings.TrimSpace(in.TOTP)}); err != nil {
 				return nil, accountEditOut{}, fmt.Errorf("changing the password: %w", err)
@@ -561,8 +559,7 @@ func registerAccessTools(r *registry) {
 	})
 }
 
-// readSSOAgain reads single sign-on once the server answers again: a change
-// to it can have the server restart its console.
+// readSSOAgain reads single sign-on once the server answers again: a change to it can have the server restart its console.
 func readSSOAgain(ctx context.Context, srv *servers.Server) (*technitium.SsoConfig, error) {
 	if _, err := settledCluster(ctx, srv); err != nil {
 		return nil, err

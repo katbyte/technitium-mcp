@@ -23,9 +23,8 @@ const (
 	noSuchName = `{"result":{"Metadata":{"NameServer":"rpi (127.0.0.1)","Protocol":"Udp","RoundTripTime":"0.9 ms"},"AuthoritativeAnswer":true,"RCODE":"NxDomain","Answer":[],"Authority":[{"Name":"example.com","Type":"SOA","TTL":"900 (15m)","RDATA":{"PrimaryNameServer":"rpi"}}]}}`
 )
 
-// dns_resolve asks each server what it would answer a client, side by side,
-// and says when they do not agree; a resolver named beside them is asked the
-// same from each server.
+// dns_resolve asks each server what it would answer a client, side by side, and says when they do not agree; a resolver named beside them is asked
+// the same from each server.
 func TestDNSResolve(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +59,7 @@ func TestDNSResolve(t *testing.T) {
 		t.Errorf("rpi's own answer = %v", rpi)
 	}
 
-	// what the outside is told: no chain for a name that is no CNAME there,
-	// the signature beside the answer left out, and that it was validated
+	// what the outside is told: no chain for a name that is no CNAME there, the signature beside the answer left out, and that it was validated
 	public := rows[2]
 	if public["server"] != "dock" || public["asked"] != "1.1.1.1" || !slices.Equal(acctest.Strs(t, public["answers"], "answers"), []string{"203.0.113.9"}) || public["chain"] != nil || public["own_zone"] != nil || !acctest.BoolOf(public["validated"]) || acctest.Num(t, public["ttl"], "ttl") != 60 {
 		t.Errorf("what 1.1.1.1 told dock = %v", public)
@@ -90,8 +88,7 @@ func TestDNSResolve(t *testing.T) {
 	}
 }
 
-// An address is resolved to its name, at the name its PTR is at; a server
-// that cannot answer for itself is said, and takes nothing from the other.
+// An address is resolved to its name, at the name its PTR is at; a server that cannot answer for itself is said, and takes nothing from the other.
 func TestDNSResolveAnAddressAndAFailure(t *testing.T) {
 	t.Parallel()
 
@@ -126,9 +123,8 @@ func TestDNSResolveAnAddressAndAFailure(t *testing.T) {
 	}
 }
 
-// A name a server blocks is said to be, and by what; and one server blocking
-// what another resolves is the servers not agreeing, though both say the name
-// does not exist.
+// A name a server blocks is said to be, and by what; and one server blocking what another resolves is the servers not agreeing, though both say the
+// name does not exist.
 func TestDNSResolveSaysWhatIsBlocked(t *testing.T) {
 	t.Parallel()
 

@@ -16,8 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The policies a zone's options take, each as the server writes it, by how
-// it may be typed. The server passes over a name it does not know without a
+// The policies a zone's options take, each as the server writes it, by how it may be typed. The server passes over a name it does not know without a
 // word, so one is refused here first.
 var (
 	queryPolicies    = canonical("Deny", "Allow", "AllowOnlyPrivateNetworks", "AllowOnlyZoneNameServers", "UseSpecifiedNetworkACL", "AllowZoneNameServersAndUseSpecifiedNetworkACL")
@@ -26,8 +25,7 @@ var (
 	zoneKinds        = canonical(technitium.ZoneTypes...)
 )
 
-// zoneNameOf reads the name a zone is to have: a domain name, or for a
-// reverse zone the network it is for, which is written as its arpa name.
+// zoneNameOf reads the name a zone is to have: a domain name, or for a reverse zone the network it is for, which is written as its arpa name.
 func zoneNameOf(text string) (string, error) {
 	text = strings.TrimSpace(text)
 	if prefix, err := netip.ParsePrefix(text); err == nil {
@@ -49,8 +47,7 @@ func zoneNameOf(text string) (string, error) {
 	}
 }
 
-// given is a list an argument gave, with what is empty in it left out; nil
-// for an argument that was not given.
+// given is a list an argument gave, with what is empty in it left out; nil for an argument that was not given.
 func given(list *[]string) []string {
 	if list == nil {
 		return nil
@@ -65,18 +62,15 @@ func given(list *[]string) []string {
 	return out
 }
 
-// tsigKeyOn is whether a server has a transfer key by a name. A server that
-// cannot be asked is taken to have it, and says so itself when it does not.
+// tsigKeyOn is whether a server has a transfer key by a name. A server that cannot be asked is taken to have it, and says so itself when it does not.
 func tsigKeyOn(ctx context.Context, srv *servers.Server, name string) bool {
 	keys, err := client.Record(srv.API.GetTSIGKeyNames(ctx))
 
 	return err != nil || slices.ContainsFunc(keys.TsigKeyNames, func(held string) bool { return sameName(held, name) })
 }
 
-// withoutPorts is the addresses a server holds as they compare with the ones
-// asked for: the server writes the port of the protocol after each address
-// of a copy's primary, 10.0.0.2:853 for one transferred over TLS, and when
-// what was asked for names no port that is the same address.
+// withoutPorts is the addresses a server holds as they compare with the ones asked for: the server writes the port of the protocol after each address
+// of a copy's primary, 10.0.0.2:853 for one transferred over TLS, and when what was asked for names no port that is the same address.
 func withoutPorts(held, asked []string) []string {
 	if slices.ContainsFunc(asked, hasPort) {
 		return held
@@ -99,18 +93,15 @@ func hasPort(address string) bool {
 	return err == nil
 }
 
-// updateKey is one key a DNS update may be signed with, and what an update
-// signed with it may change.
+// updateKey is one key a DNS update may be signed with, and what an update signed with it may change.
 type updateKey struct {
 	Key   string   `json:"key"   jsonschema:"the name of a transfer key (TSIG) the server has"`
 	Name  string   `json:"name"  jsonschema:"the name the key may change records at, or with a * every name under one, as *.example.com"`
 	Types []string `json:"types" jsonschema:"the record types it may change there, as A and AAAA, or ANY for all"`
 }
 
-// transferProtocols are what a copy transfers a zone over, forwarderProtocols
-// how a forwarder zone's name server is asked, proxyTypes what it is reached
-// through, and catalogOverrides what a member of a catalog may keep its own
-// setting for.
+// transferProtocols are what a copy transfers a zone over, forwarderProtocols how a forwarder zone's name server is asked, proxyTypes what it is
+// reached through, and catalogOverrides what a member of a catalog may keep its own setting for.
 var (
 	transferProtocols  = canonical("Tcp", "Tls", "Quic")
 	forwarderProtocols = canonical("Udp", "Tcp", "Tls", "Https", "Quic")

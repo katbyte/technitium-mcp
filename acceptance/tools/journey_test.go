@@ -1,16 +1,11 @@
 //go:build acceptance
 
-// Journeys: the tools chained the way a real session chains them, against
-// state the server changes underneath, across accounts, and repeated. The
-// per-tool tests prove each tool answers; these prove that what one tool
-// changed is what the next one sees, and that the server did what the tool
-// said it did - an ok from Technitium is not proof, so what a journey changes
-// is read back from the server itself, by the client and not by a tool.
+// Journeys: the tools chained the way a real session chains them, against state the server changes underneath, across accounts, and repeated. The
+// per-tool tests prove each tool answers; these prove that what one tool changed is what the next one sees, and that the server did what the tool
+// said it did - an ok from Technitium is not proof, so what a journey changes is read back from the server itself, by the client and not by a tool.
 //
-// A journey makes the zones it needs and takes them away again, so none of
-// them runs beside the other tests: several tools read every zone a server
-// lists, and a zone deleted between the listing and the reading is one they
-// could not read.
+// A journey makes the zones it needs and takes them away again, so none of them runs beside the other tests: several tools read every zone a server
+// lists, and a zone deleted between the listing and the reading is one they could not read.
 package tools_test
 
 import (
@@ -38,8 +33,7 @@ const (
 	bothZone     = "acc-j-both.test"
 )
 
-// journeyZones makes zones on the first server for the length of a journey,
-// through the tool, and takes them away from every server when it ends,
+// journeyZones makes zones on the first server for the length of a journey, through the tool, and takes them away from every server when it ends,
 // whatever state the journey left them in.
 func journeyZones(t *testing.T, zones ...string) {
 	t.Helper()
@@ -67,8 +61,7 @@ func journeyZones(t *testing.T, zones ...string) {
 	}
 }
 
-// onServer are the values of the records of a type at a name as a server
-// itself holds them, read by the client and not by a tool.
+// onServer are the values of the records of a type at a name as a server itself holds them, read by the client and not by a tool.
 func onServer(t *testing.T, server, zone, name, recordType string) []string {
 	t.Helper()
 
@@ -99,10 +92,8 @@ func has(found []map[string]any, problem, name string) bool {
 	return slices.ContainsFunc(found, func(f map[string]any) bool { return f["problem"] == problem && f["name"] == name })
 }
 
-// A host moved to a new address: everything that reaches the old address is
-// found, the move is rehearsed and changes nothing, then made, and every name
-// and the PTR follow - which the server says for itself, and the audits
-// agree. Asked again, there is nothing left to move.
+// A host moved to a new address: everything that reaches the old address is found, the move is rehearsed and changes nothing, then made, and every
+// name and the PTR follow - which the server says for itself, and the audits agree. Asked again, there is nothing left to move.
 //
 //nolint:paralleltest // it makes and deletes zones, which a test reading every zone beside it would list and then not find
 func TestJourneyAHostMovedToANewAddress(t *testing.T) {
@@ -191,8 +182,7 @@ func TestJourneyAHostMovedToANewAddress(t *testing.T) {
 	}
 }
 
-// What the audits find, the tools they name put right, and the audits then
-// find nothing: a CNAME that ends nowhere, a TTL of seconds, a host with an
+// What the audits find, the tools they name put right, and the audits then find nothing: a CNAME that ends nowhere, a TTL of seconds, a host with an
 // underscore, a record switched off, and an address with no PTR.
 //
 //nolint:paralleltest // it makes and deletes zones, which a test reading every zone beside it would list and then not find
@@ -252,8 +242,7 @@ func TestJourneyEveryFixableFindingIsFixed(t *testing.T) {
 	}
 }
 
-// A zone's whole life through the tools: made, filled from a file, read back
-// as one, its options set, signed and unsigned, copied, and both deleted -
+// A zone's whole life through the tools: made, filled from a file, read back as one, its options set, signed and unsigned, copied, and both deleted -
 // each step read back from the server.
 //
 //nolint:paralleltest // it makes and deletes zones, which a test reading every zone beside it would list and then not find

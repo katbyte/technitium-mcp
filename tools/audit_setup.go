@@ -17,19 +17,16 @@ import (
 // tokenIdle is how long an API token may go unused before it is said to be.
 const tokenIdle = 90 * 24 * time.Hour
 
-// setupRead is what one server says of itself and of how each of its zones
-// is served, for the audits of that and of what is left open.
+// setupRead is what one server says of itself and of how each of its zones is served, for the audits of that and of what is left open.
 type setupRead struct {
 	// name is the server's own domain name
 	name string
-	// options are each zone's, by the zone's name; a zone whose options
-	// would not be read has none
+	// options are each zone's, by the zone's name; a zone whose options would not be read has none
 	options map[string]*technitium.GetZoneOptionsAnswer
 	// cluster is how the server stands in a cluster, nil when it would not say
 	cluster *technitium.ClusterState
 
-	// read for the audit of what is left open; nil or empty for what would
-	// not be read, which unread says
+	// read for the audit of what is left open; nil or empty for what would not be read, which unread says
 	settings        *technitium.DnsSettings
 	sessions        []technitium.UserSessionDetails
 	defaultPassword bool
@@ -37,10 +34,8 @@ type setupRead struct {
 	unread          []string
 }
 
-// readSetup reads how every server asked serves each of its zones, and with
-// security what each leaves open besides. What a server will not give is
-// said beside the findings: nothing was found there because nothing was
-// looked at.
+// readSetup reads how every server asked serves each of its zones, and with security what each leaves open besides. What a server will not give is
+// said beside the findings: nothing was found there because nothing was looked at.
 func (a *audited) readSetup(ctx context.Context, picked []*servers.Server, security bool) {
 	a.setup = map[string]*setupRead{}
 	for _, answer := range ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (setupRead, error) {
@@ -94,8 +89,7 @@ func (a *audited) readSetup(ctx context.Context, picked []*servers.Server, secur
 	}
 }
 
-// apex are the name servers a copy of a zone names in its own NS records,
-// and the primary its SOA record names.
+// apex are the name servers a copy of a zone names in its own NS records, and the primary its SOA record names.
 func apex(c *zoneCopy, zone string) (nameServers []string, primary string) {
 	for i := range c.records {
 		rec := &c.records[i]
@@ -115,10 +109,8 @@ func apex(c *zoneCopy, zone string) (nameServers []string, primary string) {
 	return nameServers, primary
 }
 
-// auditZones finds where a zone's own records and options do not fit the
-// servers that hold it: name servers that are none of them, a holder none
-// of them names, a primary the SOA does not name, and a primary that will
-// not give its copies the zone or tell them it changed.
+// auditZones finds where a zone's own records and options do not fit the servers that hold it: name servers that are none of them, a holder none of
+// them names, a primary the SOA does not name, and a primary that will not give its copies the zone or tell them it changed.
 func auditZones(a *audited) []finding {
 	var found []finding
 	// every server asked by its own name, and every node of their cluster by its: a node that could not be read is a server all the same
@@ -186,10 +178,8 @@ func auditZones(a *audited) []finding {
 	return append(found, reverseZoneShapes(a)...)
 }
 
-// reverseZoneShapes finds reverse zones that are the wrong shape: one made
-// for a single address, which the server makes one of per machine when a
-// scope's network is smaller than a /24 and no zone covers it, and one that
-// holds no PTR record at all.
+// reverseZoneShapes finds reverse zones that are the wrong shape: one made for a single address, which the server makes one of per machine when a
+// scope's network is smaller than a /24 and no zone covers it, and one that holds no PTR record at all.
 func reverseZoneShapes(a *audited) []finding {
 	type under struct {
 		singles []string
@@ -271,8 +261,7 @@ func orNone(names []string) string {
 	return strings.Join(names, ", ")
 }
 
-// auditSecurity finds what the servers leave open: resolving for anyone, a
-// console in the clear, the password a server ships with, zones anyone may
+// auditSecurity finds what the servers leave open: resolving for anyone, a console in the clear, the password a server ships with, zones anyone may
 // transfer or change, tokens nobody uses, and a version that is behind.
 func auditSecurity(a *audited) []finding {
 	return a.perServer(func(v *view) []finding {

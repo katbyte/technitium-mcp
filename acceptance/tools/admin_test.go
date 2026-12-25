@@ -19,8 +19,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// oneTimeCode is the code an authenticator app shows for a secret now (RFC
-// 6238: six digits, a new one every thirty seconds).
+// oneTimeCode is the code an authenticator app shows for a secret now (RFC 6238: six digits, a new one every thirty seconds).
 func oneTimeCode(t *testing.T, secret string) string {
 	t.Helper()
 
@@ -38,8 +37,7 @@ func oneTimeCode(t *testing.T, secret string) string {
 	return fmt.Sprintf("%06d", (binary.BigEndian.Uint32(sum[at:at+4])&0x7fffffff)%1000000)
 }
 
-// entry finds what an account or a group may do in a list of permissions,
-// nil when it is not on it.
+// entry finds what an account or a group may do in a list of permissions, nil when it is not on it.
 func entry(rows []map[string]any, name string) map[string]any {
 	if i := slices.IndexFunc(rows, func(row map[string]any) bool { return row["name"] == name }); i >= 0 {
 		return rows[i]
@@ -48,8 +46,7 @@ func entry(rows []map[string]any, name string) map[string]any {
 	return nil
 }
 
-// Accounts, groups, tokens and sessions, from their making to their
-// deletion: each change first as a dry run, then read back.
+// Accounts, groups, tokens and sessions, from their making to their deletion: each change first as a dry run, then read back.
 func TestAccountsGroupsAndTokens(t *testing.T) {
 	t.Parallel()
 
@@ -236,8 +233,7 @@ func TestAccountsGroupsAndTokens(t *testing.T) {
 	}
 }
 
-// Who may do what: read for every section and for one zone, given to an
-// account by name, seen to hold when that account asks, and taken away.
+// Who may do what: read for every section and for one zone, given to an account by name, seen to hold when that account asks, and taken away.
 func TestAccess(t *testing.T) {
 	t.Parallel()
 
@@ -338,11 +334,9 @@ func TestAccess(t *testing.T) {
 	}
 }
 
-// Single sign-on read, and what of it can be set with no provider to sign in
-// through set and put back.
+// Single sign-on read, and what of it can be set with no provider to sign in through set and put back.
 //
-// It does not run beside the other tests: a change to single sign-on can
-// have a server restart its console.
+// It does not run beside the other tests: a change to single sign-on can have a server restart its console.
 //
 //nolint:paralleltest // it changes single sign-on, which can restart the console every other test is asking
 func TestSSO(t *testing.T) {

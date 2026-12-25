@@ -47,8 +47,7 @@ type zoneSigning struct {
 	Error     string       `json:"error,omitempty"`
 }
 
-// signingOf reads how a server has a zone signed; nil for a server that does
-// not hold the zone.
+// signingOf reads how a server has a zone signed; nil for a server that does not hold the zone.
 func signingOf(ctx context.Context, srv *servers.Server, zone string) (*zoneSigning, error) {
 	zones, err := zonesOf(ctx, srv)
 	if err != nil {
@@ -96,8 +95,7 @@ func signingOfHeld(ctx context.Context, srv *servers.Server, held *technitium.Zo
 	return out, nil
 }
 
-// signedPrimary is a zone on the one server a change to its signing is made
-// on, which must hold it as a primary.
+// signedPrimary is a zone on the one server a change to its signing is made on, which must hold it as a primary.
 func (r *registry) signedPrimary(ctx context.Context, server, zoneArg string) (*servers.Server, *technitium.ZoneInfo, error) {
 	zone := cleanName(zoneArg)
 	if zone == "" {
@@ -144,8 +142,7 @@ func keyOptionsOf(algorithm, hash, curve string) (technitium.KeyOptions, error) 
 	return options, nil
 }
 
-// signingChangeOut is what the tools that change a zone's signing answer
-// with.
+// signingChangeOut is what the tools that change a zone's signing answer with.
 type signingChangeOut struct {
 	Server  string       `json:"server"`
 	Zone    string       `json:"zone"`

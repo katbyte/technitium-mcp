@@ -8,8 +8,7 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// repointPair is two servers for a move of address: dock holds two zones as
-// its own, a third as a copy, and the reverse zone.
+// repointPair is two servers for a move of address: dock holds two zones as its own, a third as a copy, and the reverse zone.
 func repointPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -34,9 +33,8 @@ func repointPair(t *testing.T) *pair {
 	return p
 }
 
-// A move of address is every record holding the old one given the new, each
-// keeping what it had, and the PTRs with them: listed whole by a dry run, and
-// then made.
+// A move of address is every record holding the old one given the new, each keeping what it had, and the PTRs with them: listed whole by a dry run,
+// and then made.
 func TestRecordRepoint(t *testing.T) {
 	t.Parallel()
 
@@ -88,8 +86,7 @@ func TestRecordRepoint(t *testing.T) {
 	}
 }
 
-// A move onto an address another host has is refused unless that is meant;
-// what cannot be a move is refused before anything is read.
+// A move onto an address another host has is refused unless that is meant; what cannot be a move is refused before anything is read.
 func TestRecordRepointRefusals(t *testing.T) {
 	t.Parallel()
 

@@ -31,8 +31,7 @@ func rowFor(t *testing.T, rows []map[string]any, server string) map[string]any {
 	return nil
 }
 
-// server_info describes every configured server side by side: what each is,
-// who the token acts as on it and what that account may not do. The token
+// server_info describes every configured server side by side: what each is, who the token acts as on it and what that account may not do. The token
 // the server sends back with a session is in none of it.
 func TestServerInfo(t *testing.T) {
 	t.Parallel()
@@ -104,8 +103,7 @@ func TestServerInfo(t *testing.T) {
 	}
 }
 
-// A server that cannot be asked is a row saying why, beside the ones that
-// can: the connectivity check does not fail because one server is down, and
+// A server that cannot be asked is a row saying why, beside the ones that can: the connectivity check does not fail because one server is down, and
 // says so when all are.
 func TestServerInfoWhenAServerCannotBeAsked(t *testing.T) {
 	t.Parallel()
@@ -125,9 +123,8 @@ func TestServerInfoWhenAServerCannotBeAsked(t *testing.T) {
 		t.Errorf("dock, whose update check failed = %v, want it described with a note", dock)
 	}
 
-	// a token that may not read the Administration section cannot list a
-	// cluster's nodes: the server is described without them, and says both
-	// things it could not learn
+	// a token that may not read the Administration section cannot list a cluster's nodes: the server is described without them, and says both things
+	// it could not learn
 	p.dock.AnswerWhole("user/session/get", limitedSession)
 	p.dock.Fail("admin/cluster/state", "error", "Access was denied.")
 	clustered := rowFor(t, acctest.Rows(t, p.session(t, Options{}).Call(t, "server_info", nil)["servers"], "servers"), "dock")
@@ -166,8 +163,7 @@ const (
 	]}`
 )
 
-// zone_list sets the servers' zones side by side, one row a zone name: who
-// holds it and how, who lacks it, and what differs between the copies.
+// zone_list sets the servers' zones side by side, one row a zone name: who holds it and how, who lacks it, and what differs between the copies.
 func TestZoneList(t *testing.T) {
 	t.Parallel()
 
@@ -182,8 +178,7 @@ func TestZoneList(t *testing.T) {
 	for _, row := range rows {
 		names = append(names, acctest.Str(row["zone"]))
 	}
-	// in the order a zone tree reads: by label from the right, a subdomain
-	// straight after its parent
+	// in the order a zone tree reads: by label from the right, a subdomain straight after its parent
 	if want := []string{"0.0.10.in-addr.arpa", "example.com", "van.example.com", "example.net"}; !slices.Equal(names, want) {
 		t.Fatalf("zones = %v, want %v", names, want)
 	}
@@ -194,8 +189,7 @@ func TestZoneList(t *testing.T) {
 		t.Errorf("both servers answered, and failed = %v", out["failed"])
 	}
 
-	// one zone under two spellings of its name is one zone, and a primary
-	// with a secondary that is behind shows as both
+	// one zone under two spellings of its name is one zone, and a primary with a secondary that is behind shows as both
 	com := rows[1]
 	on := acctest.Rows(t, com["on"], "on")
 	if len(on) != 2 {
@@ -243,8 +237,7 @@ func TestZoneList(t *testing.T) {
 		t.Errorf("van.example.com = %v", van)
 	}
 
-	// the filters: a name anywhere in the zone's, a pattern for the whole
-	// of it, a type on either server, the servers' own zones on request
+	// the filters: a name anywhere in the zone's, a pattern for the whole of it, a type on either server, the servers' own zones on request
 	for filter, want := range map[string][]string{
 		"example":  {"example.com", "van.example.com", "example.net"},
 		"*.com":    {"example.com", "van.example.com"},
@@ -263,8 +256,7 @@ func TestZoneList(t *testing.T) {
 	if len(secondaries) != 1 || secondaries[0]["zone"] != "example.com" || len(acctest.Rows(t, secondaries[0]["on"], "on")) != 2 {
 		t.Errorf("the zones a server holds as a secondary = %v, want example.com as both servers hold it", secondaries)
 	}
-	// asked of the server holding the copy alone, nowhere it can be changed
-	// was asked: an empty list, which says so, where no list says nothing
+	// asked of the server holding the copy alone, nowhere it can be changed was asked: an empty list, which says so, where no list says nothing
 	copyOnly := acctest.Rows(t, suite.Call(t, "zone_list", map[string]any{"server": "rpi", "name": "example.com"})["zones"], "zones")
 	if got, said := copyOnly[0]["change_on"]; !said || len(acctest.Strs(t, got, "change_on")) != 0 {
 		t.Errorf("a zone asked of its secondary alone can be changed on %v (said: %v), want an empty list", got, said)
@@ -273,8 +265,7 @@ func TestZoneList(t *testing.T) {
 		t.Errorf("a type that is none = %q, want the ones there are", msg)
 	}
 
-	// one server named: its zones, and nothing called missing on a server
-	// that was not asked
+	// one server named: its zones, and nothing called missing on a server that was not asked
 	alone := suite.Call(t, "zone_list", map[string]any{"server": "rpi"})
 	if acctest.Num(t, alone["total"], "total") != 3 || !slices.Equal(acctest.Strs(t, alone["asked"], "asked"), []string{"rpi"}) {
 		t.Errorf("rpi alone = %v", alone)
@@ -292,9 +283,8 @@ func TestZoneList(t *testing.T) {
 	}
 }
 
-// With counts, zone_list reads each zone on each server holding it, and a
-// zone with a different number of records on each differs in that too. A
-// zone that cannot be counted on one server says so there.
+// With counts, zone_list reads each zone on each server holding it, and a zone with a different number of records on each differs in that too. A zone
+// that cannot be counted on one server says so there.
 func TestZoneListCounts(t *testing.T) {
 	t.Parallel()
 
@@ -321,9 +311,8 @@ func TestZoneListCounts(t *testing.T) {
 	}
 }
 
-// When a server cannot be asked, the others' zones are listed and the
-// failure is said beside them: a zone is not called missing on a server that
-// did not answer. When none can be asked the call fails.
+// When a server cannot be asked, the others' zones are listed and the failure is said beside them: a zone is not called missing on a server that did
+// not answer. When none can be asked the call fails.
 func TestZoneListWhenAServerCannotBeAsked(t *testing.T) {
 	t.Parallel()
 
@@ -364,8 +353,7 @@ const (
 		{"name":"dock.van.example.com","type":"A","ttl":3600,"rData":{"ipAddress":"10.0.0.2"}},
 		{"name":"example.com","type":"MX","ttl":3600,"rData":{"preference":10,"exchange":"mail.example.com"}}
 	]}`
-	// rpi's: the same SOA, NS, MX and CNAME; emby with another TTL and no
-	// comment; no old, no dock; and a record of its own
+	// rpi's: the same SOA, NS, MX and CNAME; emby with another TTL and no comment; no old, no dock; and a record of its own
 	rpiRecords = `{"zone":{"name":"example.com"},"records":[
 		{"name":"example.com","type":"SOA","ttl":900,"rData":{"primaryNameServer":"dock","responsiblePerson":"hostadmin@example.com","serial":7,"refresh":900,"retry":300,"expire":604800,"minimum":900}},
 		{"name":"example.com","type":"NS","ttl":14400,"rData":{"nameServer":"dock"}},
@@ -376,8 +364,7 @@ const (
 	]}`
 )
 
-// rowLine is a record row as one line a test can compare: name, type,
-// value, and who alone holds it.
+// rowLine is a record row as one line a test can compare: name, type, value, and who alone holds it.
 func rowLine(t *testing.T, row map[string]any) string {
 	t.Helper()
 
@@ -402,9 +389,8 @@ func lines(t *testing.T, out map[string]any) []string {
 	return got
 }
 
-// zone_records reads a zone from every server holding it as one table: a
-// record held alike is one row, and one only some hold - or hold with
-// another TTL or comment - names who does.
+// zone_records reads a zone from every server holding it as one table: a record held alike is one row, and one only some hold - or hold with another
+// TTL or comment - names who does.
 func TestZoneRecords(t *testing.T) {
 	t.Parallel()
 
@@ -418,9 +404,8 @@ func TestZoneRecords(t *testing.T) {
 	if out["zone"] != "Example.com" || !slices.Equal(acctest.Strs(t, out["read"], "read"), []string{"dock", "rpi"}) || out["missing_on"] != nil || out["failed"] != nil {
 		t.Errorf("the answer is for %v, read from %v (missing on %v, failed %v)", out["zone"], out["read"], out["missing_on"], out["failed"])
 	}
-	// the zone's own name first, then each name under it with its
-	// subdomains together; a record with another TTL on each server is two
-	// rows, each naming its server
+	// the zone's own name first, then each name under it with its subdomains together; a record with another TTL on each server is two rows, each
+	// naming its server
 	want := []string{
 		"example.com MX 10 mail.example.com",
 		"example.com NS dock",
@@ -513,8 +498,7 @@ func TestZoneRecords(t *testing.T) {
 	}
 }
 
-// A zone only some servers hold is read from those, and the others are named
-// as lacking it; one no server holds is an error that says where the name
+// A zone only some servers hold is read from those, and the others are named as lacking it; one no server holds is an error that says where the name
 // does belong when it is a name inside a zone.
 func TestZoneRecordsWhereTheZoneIs(t *testing.T) {
 	t.Parallel()
@@ -561,11 +545,9 @@ func TestZoneRecordsWhereTheZoneIs(t *testing.T) {
 	}
 }
 
-// A secondary's copy of a zone carries the records and nothing the primary
-// keeps beside them: no comment, no expiry. Read with its primary, a record
-// held alike but for those is one row with the primary's comment - and is
-// still found by a filter on the comment - where two primaries that differ
-// in a comment are two rows.
+// A secondary's copy of a zone carries the records and nothing the primary keeps beside them: no comment, no expiry. Read with its primary, a record
+// held alike but for those is one row with the primary's comment - and is still found by a filter on the comment - where two primaries that differ in
+// a comment are two rows.
 func TestZoneRecordsOfAPrimaryAndItsCopy(t *testing.T) {
 	t.Parallel()
 

@@ -19,8 +19,7 @@ const (
 // clusterCalls are the calls that change a cluster.
 var clusterCalls = []string{"init", "initJoin", "primary/delete", "primary/removeSecondary", "primary/deleteSecondary", "primary/setOptions", "secondary/leave", "secondary/promote", "secondary/resync", "secondary/updatePrimary", "updateIpAddress"}
 
-// clusterPair is the pair as a cluster of two, dock its primary, with every
-// call that changes a cluster answered.
+// clusterPair is the pair as a cluster of two, dock its primary, with every call that changes a cluster answered.
 func clusterPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -81,8 +80,7 @@ func TestClusterGet(t *testing.T) {
 	}
 }
 
-// Each change to a cluster is asked of the node it belongs to, and refused
-// before anything is sent when it is asked of the other.
+// Each change to a cluster is asked of the node it belongs to, and refused before anything is sent when it is asked of the other.
 func TestClusterChangesAreAskedOfTheRightNode(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +195,7 @@ func TestClusterChangesMade(t *testing.T) {
 	}
 }
 
-// A cluster is made of a server in none and joined by another, the password
-// it is joined with going to the server and nowhere else.
+// A cluster is made of a server in none and joined by another, the password it is joined with going to the server and nowhere else.
 func TestClusterCreateAndJoin(t *testing.T) {
 	t.Parallel()
 

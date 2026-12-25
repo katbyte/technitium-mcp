@@ -85,8 +85,8 @@ func restore(ctx context.Context, c *technitium.Client, items technitium.BackupI
 	return client.Record(c.RestoreSettings(ctx, body, contentType, options))
 }
 
-// setSettings changes settings by the names the server gives them, and gives every setting back as the server has it now. A setting the
-// server passed over is an error.
+// setSettings changes settings by the names the server gives them, and gives every setting back as the server has it now. A setting the server passed
+// over is an error.
 func setSettings(ctx context.Context, c *technitium.Client, values map[string]string) (map[string]any, error) {
 	options, err := technitium.SettingsOptions(values)
 	if err != nil {
@@ -162,8 +162,7 @@ func uninstall(ctx context.Context, c *technitium.Client, name string) error {
 	return err
 }
 
-// The server's own log: a file for today, read whole and in part, and
-// deleted, alone and with every other.
+// The server's own log: a file for today, read whole and in part, and deleted, alone and with every other.
 //
 // It does not run beside the other tests: it deletes every log file there is.
 //
@@ -219,8 +218,7 @@ func TestLogFiles(t *testing.T) {
 	}
 }
 
-// The log of queries exported whole as CSV, for what a search of it finds a
-// page of.
+// The log of queries exported whole as CSV, for what a search of it finds a page of.
 func TestQueryLogExport(t *testing.T) {
 	t.Parallel()
 
@@ -265,8 +263,7 @@ func TestQueryLogExport(t *testing.T) {
 	}
 }
 
-// The server's own two lists as trees, added to many names at a time, and
-// emptied.
+// The server's own two lists as trees, added to many names at a time, and emptied.
 //
 // It does not run beside the other tests: it empties both lists.
 //
@@ -341,8 +338,7 @@ func TestListsImportedAndFlushed(t *testing.T) {
 	}
 }
 
-// What the server has counted since it started, both ways it gives it, and
-// its statistics deleted.
+// What the server has counted since it started, both ways it gives it, and its statistics deleted.
 //
 // It does not run beside the other tests: it deletes every statistic.
 //
@@ -381,8 +377,7 @@ func TestMetricsAndStatsDeleted(t *testing.T) {
 	}
 }
 
-// An app installed from an address and from its file, updated both ways,
-// its configuration written, and taken off again.
+// An app installed from an address and from its file, updated both ways, its configuration written, and taken off again.
 //
 // It does not run beside the other tests: one of them counts the apps.
 //
@@ -485,8 +480,7 @@ func fetch(t *testing.T, address string) []byte {
 	return raw
 }
 
-// olderThan reports whether a server's version, as its settings give it, is
-// before the one named.
+// olderThan reports whether a server's version, as its settings give it, is before the one named.
 func olderThan(version any, major, minor int) bool {
 	var has [2]int
 	if n, _ := fmt.Sscanf(fmt.Sprint(version), "%d.%d", &has[0], &has[1]); n != 2 {
@@ -496,12 +490,10 @@ func olderThan(version any, major, minor int) bool {
 	return has[0] < major || (has[0] == major && has[1] < minor)
 }
 
-// Every setting by the API's own name: read without what is secret, set a
-// few at a time, a name that is no setting refused, and one a later version
+// Every setting by the API's own name: read without what is secret, set a few at a time, a name that is no setting refused, and one a later version
 // brought refused where the server would pass it over.
 //
-// It does not run beside the other tests: it sets the server's transfer
-// keys as one list, and settings other tests read.
+// It does not run beside the other tests: it sets the server's transfer keys as one list, and settings other tests read.
 //
 //nolint:paralleltest // it writes the server's settings and its transfer keys whole, which a test beside it would read part way
 func TestAllSettings(t *testing.T) {
@@ -689,8 +681,7 @@ func TestBackupAndRestore(t *testing.T) {
 	}
 }
 
-// A call passed on to another node of a cluster is answered for that node;
-// a server in no cluster has no node to pass one on to.
+// A call passed on to another node of a cluster is answered for that node; a server in no cluster has no node to pass one on to.
 func TestOnNode(t *testing.T) {
 	t.Parallel()
 

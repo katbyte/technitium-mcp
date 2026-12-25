@@ -20,8 +20,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The fixtures: a zone every server holds, one only the first holds, and the
-// reverse zone for the shared zone's addresses, which only the first holds
+// The fixtures: a zone every server holds, one only the first holds, and the reverse zone for the shared zone's addresses, which only the first holds
 // too - in a cluster as well, where it is not made a member of the catalog.
 const (
 	sharedZone  = "acc.test"
@@ -29,34 +28,27 @@ const (
 	reverseZone = "0.0.10.in-addr.arpa"
 )
 
-// The zones the tests that change records work in, so that what they change
-// is in no table another test reads whole: a zone on the first server - in a
-// cluster a member of the catalog, so the second holds a copy that refuses a
-// change - and the reverse zone for its addresses, on the first alone.
+// The zones the tests that change records work in, so that what they change is in no table another test reads whole: a zone on the first server - in
+// a cluster a member of the catalog, so the second holds a copy that refuses a change - and the reverse zone for its addresses, on the first alone.
 const (
 	writeZone        = "writes.test"
 	writeReverseZone = "8.9.10.in-addr.arpa"
 )
 
-// cacheZone is a zone the second server holds and the first forwards to it
-// for, so that what the first resolves there it keeps in its cache: the one
-// way to put something in a cache without the internet. With one server there
-// is no second to forward to, and its cache stays empty.
+// cacheZone is a zone the second server holds and the first forwards to it for, so that what the first resolves there it keeps in its cache: the one
+// way to put something in a cache without the internet. With one server there is no second to forward to, and its cache stays empty.
 const cacheZone = "cached.test"
 
-// ownZones are the zones the first server holds alone; the reverse zone for
-// the addresses it leases joins them once the network is known (see start).
+// ownZones are the zones the first server holds alone; the reverse zone for the addresses it leases joins them once the network is known (see start).
 var ownZones = []string{firstZone, reverseZone, writeReverseZone, dhcpZone, setupZone, splitZone, mirrorZone}
 
-// leftZones are the zones the tests of the changes make and delete again:
-// taken away with the rest when a run starts and when it ends, on whichever
+// leftZones are the zones the tests of the changes make and delete again: taken away with the rest when a run starts and when it ends, on whichever
 // server has them and as whatever type.
 var leftZones = []string{madeZone, sourceZone, cloneZone, signedZone, hostZone, hostReverse, messZone, messReverse, lifeZone, lifeClone, restoredZone, busyZone, bothZone, kindsZone, kindsForward, keyedZone, importZone, setupJourneyZone, setupJourneyReverse, setupJourneyForward}
 
 // fixture is a record a server is given in the shared zone.
 type fixture struct {
-	// on is the servers the record is added on when the two know nothing of
-	// each other. With one server, and in a cluster, the first server's are
+	// on is the servers the record is added on when the two know nothing of each other. With one server, and in a cluster, the first server's are
 	// added on it - and the cluster gives them to the second.
 	on         []string
 	name       string
@@ -66,8 +58,7 @@ type fixture struct {
 	data       technitium.RData
 }
 
-// fixtures are the shared zone's records. For two servers on their own: most
-// on both alike, one on each alone, one held with a different TTL on each,
+// fixtures are the shared zone's records. For two servers on their own: most on both alike, one on each alone, one held with a different TTL on each,
 // and one more on the first so the two copies differ in size and serial.
 var fixtures = []fixture{
 	{[]string{testenv.NS1, testenv.NS2}, "emby.van." + sharedZone, "A", 3600, "", technitium.RData{"ipAddress": "10.0.0.4"}},
@@ -87,13 +78,11 @@ var fixtures = []fixture{
 var (
 	// world is the servers under test and how they are arranged
 	world *testenv.World
-	// suite is the one client session every test calls the tools through,
-	// and the record of what was called
+	// suite is the one client session every test calls the tools through, and the record of what was called
 	suite = &acctest.Suite{NotReady: testenv.NotConfigured}
 )
 
-// runSuite arranges the servers as the environment asks, lays the fixtures
-// out, runs the tests, takes the fixtures away again and holds the run to
+// runSuite arranges the servers as the environment asks, lays the fixtures out, runs the tests, takes the fixtures away again and holds the run to
 // having called every tool, returning the code to exit with.
 func runSuite(m *testing.M) int {
 	if !testenv.Configured() {
@@ -123,9 +112,8 @@ func runSuite(m *testing.M) int {
 		code = 1
 	}
 
-	// every registered tool must have answered something above, not only
-	// refused it. Only a whole-suite run can say that, so a -run or -skip
-	// filter skips the check.
+	// every registered tool must have answered something above, not only refused it. Only a whole-suite run can say that, so a -run or -skip filter
+	// skips the check.
 	if acctest.WholeRun() {
 		report, err := suite.CoverageReport()
 		if err != nil {
@@ -141,8 +129,7 @@ func runSuite(m *testing.M) int {
 	return code
 }
 
-// start lays the fixtures out and connects the suite to an MCP server
-// registering every tool for the servers.
+// start lays the fixtures out and connects the suite to an MCP server registering every tool for the servers.
 func start(ctx context.Context) error {
 	var leasing bool
 	if pool, leasing = world.Pool(); !leasing {
@@ -187,15 +174,13 @@ func start(ctx context.Context) error {
 	return nil
 }
 
-// clustered reports whether the servers are a cluster, where a zone made on
-// the first is given to the second rather than made there too.
+// clustered reports whether the servers are a cluster, where a zone made on the first is given to the second rather than made there too.
 func clustered() bool { return world.Topology == testenv.Cluster }
 
 // alone reports whether there is one server.
 func alone() bool { return world.Topology == testenv.Single }
 
-// holder is the server a fixture is added on, by the name it has in this
-// arrangement, and whether it is added at all: with one server, and in a
+// holder is the server a fixture is added on, by the name it has in this arrangement, and whether it is added at all: with one server, and in a
 // cluster, only the first server's are.
 func holder(scriptName string) (name string, added bool) {
 	if world.Topology == testenv.Pair {
@@ -211,8 +196,7 @@ func makeFixtures(ctx context.Context) error {
 		return err
 	}
 
-	// the shared zone: on every server when they are apart, and in a cluster
-	// on the primary alone as a member of the cluster's catalog
+	// the shared zone: on every server when they are apart, and in a cluster on the primary alone as a member of the cluster's catalog
 	shared := technitium.NewZone{Name: sharedZone, Type: technitium.ZonePrimary}
 	on := world.Names()
 	if clustered() {
@@ -295,8 +279,7 @@ func makeFixtures(ctx context.Context) error {
 	return nil
 }
 
-// holdsCopy reports whether the cluster's second node holds a zone as a live
-// copy at the first node's serial.
+// holdsCopy reports whether the cluster's second node holds a zone as a live copy at the first node's serial.
 func holdsCopy(ctx context.Context, zone string) bool {
 	first, err := world.Client(world.First)
 	if err != nil {
@@ -322,8 +305,7 @@ func holdsCopy(ctx context.Context, zone string) bool {
 	return ok && held && got == want
 }
 
-// waitForCopy waits for the cluster's second node to hold the shared zone
-// whole: the same serial as the primary's and as many records.
+// waitForCopy waits for the cluster's second node to hold the shared zone whole: the same serial as the primary's and as many records.
 func waitForCopy(ctx context.Context) error {
 	first, err := world.Client(world.First)
 	if err != nil {
@@ -368,8 +350,7 @@ func waitForCopy(ctx context.Context) error {
 	return fmt.Errorf("the cluster never gave %s to %s whole: %s", sharedZone, world.Second, last)
 }
 
-// removeFixtures deletes the suite's zones from every server; a zone that is
-// not there is nothing to remove, and a copy a cluster made goes with the
+// removeFixtures deletes the suite's zones from every server; a zone that is not there is nothing to remove, and a copy a cluster made goes with the
 // zone it is a copy of.
 func removeFixtures(ctx context.Context) error {
 	var errs []error
@@ -425,8 +406,7 @@ func removeFixtures(ctx context.Context) error {
 	return nil
 }
 
-// rowFor is the row for one server, or one zone, in a list of rows that each
-// name theirs under key.
+// rowFor is the row for one server, or one zone, in a list of rows that each name theirs under key.
 func rowFor(t *testing.T, rows []map[string]any, key, want string) map[string]any {
 	t.Helper()
 
@@ -440,8 +420,7 @@ func rowFor(t *testing.T, rows []map[string]any, key, want string) map[string]an
 	return nil
 }
 
-// mustClient is the client for one of the servers by name, for the checks a
-// test makes of a server itself rather than through a tool.
+// mustClient is the client for one of the servers by name, for the checks a test makes of a server itself rather than through a tool.
 func mustClient(t *testing.T, name string) *technitium.Client {
 	t.Helper()
 

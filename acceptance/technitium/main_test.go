@@ -1,17 +1,14 @@
 //go:build acceptance
 
-// Package technitium_test runs the client in sdk/technitium against Technitium servers running in Docker. It tests one thing: that every
-// request the client and its hand-written parts build is one a real server takes as meant, and that what the server answers decodes into the
-// client's types without losing what it carries. The API document is read from the server's source; this holds it against the server
-// itself. Nothing here is about the tools; ../tools covers those.
+// Package technitium_test runs the client in sdk/technitium against Technitium servers running in Docker. It tests one thing: that every request the
+// client and its hand-written parts build is one a real server takes as meant, and that what the server answers decodes into the client's types
+// without losing what it carries. The API document is read from the server's source; this holds it against the server itself. Nothing here is about
+// the tools; ../tools covers those.
 //
-// The suite runs three times on the same servers, because the client is used
-// three ways: on one server, on two that know nothing of each other, and on
-// two that are a cluster. TECHNITIUM_TEST_TOPOLOGY says which a run is, and
-// the cluster is made by the run that asks for it, through the client.
+// The suite runs three times on the same servers, because the client is used three ways: on one server, on two that know nothing of each other, and
+// on two that are a cluster. TECHNITIUM_TEST_TOPOLOGY says which a run is, and the cluster is made by the run that asks for it, through the client.
 //
-// Every test makes the zones it needs, named for itself under .test, and
-// deletes them when it ends.
+// Every test makes the zones it needs, named for itself under .test, and deletes them when it ends.
 //
 //	make testacc-sdk                 # all three, servers started and torn down
 //
@@ -35,14 +32,12 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// world is the servers under test and how they are arranged, nil when the
-// environment names none and every test skips.
+// world is the servers under test and how they are arranged, nil when the environment names none and every test skips.
 var world *testenv.World
 
 func TestMain(m *testing.M) { os.Exit(runSuite(m)) }
 
-// runSuite finds the servers under test, arranges them as the environment
-// asks - which for a cluster is making one - and runs the tests, returning
+// runSuite finds the servers under test, arranges them as the environment asks - which for a cluster is making one - and runs the tests, returning
 // the code to exit with.
 func runSuite(m *testing.M) int {
 	if testenv.Configured() {
@@ -79,8 +74,7 @@ func server(t *testing.T, name string) *technitium.Client {
 	return c
 }
 
-// first is the client for the server the suite makes its zones on: the only
-// one, or the first of two, which in a cluster is its primary node.
+// first is the client for the server the suite makes its zones on: the only one, or the first of two, which in a cluster is its primary node.
 func first(t *testing.T) *technitium.Client {
 	t.Helper()
 
@@ -89,8 +83,7 @@ func first(t *testing.T) *technitium.Client {
 	return server(t, world.First)
 }
 
-// zone makes a primary zone on a server for the length of a test, held by
-// that server alone.
+// zone makes a primary zone on a server for the length of a test, held by that server alone.
 func zone(t *testing.T, c *technitium.Client, name string) {
 	t.Helper()
 
@@ -115,8 +108,7 @@ func makeZone(t *testing.T, c *technitium.Client, z technitium.NewZone) {
 	})
 }
 
-// noCancel is a test's context for its clean-ups, which run after the
-// test's own has been cancelled.
+// noCancel is a test's context for its clean-ups, which run after the test's own has been cancelled.
 func noCancel(t *testing.T) context.Context {
 	t.Helper()
 

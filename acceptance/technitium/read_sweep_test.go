@@ -2,9 +2,9 @@
 
 package technitium_test
 
-// The read sweep: every read the client has, called against a server set up to have something for each to read, and its answer decoded. The
-// tests beside it prove the shapes the tools rely on field by field; the sweep proves every answer lands whole in its model, a key the model has
-// no field for being a failure, and keeps doing so as the document is written again. A read the document gains is swept on the next run.
+// The read sweep: every read the client has, called against a server set up to have something for each to read, and its answer decoded. The tests
+// beside it prove the shapes the tools rely on field by field; the sweep proves every answer lands whole in its model, a key the model has no field
+// for being a failure, and keeps doing so as the document is written again. A read the document gains is swept on the next run.
 //
 // The sweep is pandorest's (github.com/katbyte/pandorest/sweep): what is here is the server set up for it, and the reads it leaves alone.
 

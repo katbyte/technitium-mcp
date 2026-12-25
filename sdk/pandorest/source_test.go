@@ -130,8 +130,8 @@ func TestTheCallsPassedOnToANode(t *testing.T) {
 	}
 }
 
-// A name read only when the current one is not given is the name the parameter went by before; a name read in its place, into something else,
-// is a parameter of its own.
+// A name read only when the current one is not given is the name the parameter went by before; a name read in its place, into something else, is a
+// parameter of its own.
 func TestOlderNamesReadAsFallbacks(t *testing.T) {
 	t.Parallel()
 
@@ -146,8 +146,8 @@ func TestOlderNamesReadAsFallbacks(t *testing.T) {
 	}
 }
 
-// A call's parameters are what the source reads: a name it does not read is left out, one the document gives by an older name is given under
-// its current one, and one only the source reads is added.
+// A call's parameters are what the source reads: a name it does not read is left out, one the document gives by an older name is given under its
+// current one, and one only the source reads is added.
 func TestParamsAreWhatTheSourceReads(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +174,8 @@ func TestParamsAreWhatTheSourceReads(t *testing.T) {
 	}
 }
 
-// An empty value is one the document says can be sent where the server gives it a meaning of its own: one it tests for, one it sets as it is,
-// or one a parse of its own makes nothing of. One it takes for none, or reads with a helper that does, is not.
+// An empty value is one the document says can be sent where the server gives it a meaning of its own: one it tests for, one it sets as it is, or one
+// a parse of its own makes nothing of. One it takes for none, or reads with a helper that does, is not.
 func TestTheEmptyValuesThatMeanSomething(t *testing.T) {
 	t.Parallel()
 
@@ -221,8 +221,8 @@ class WebService
 }
 `
 
-// Text the server writes from a time is a time in the document, text it also writes otherwise is text, and text of a type the source does not
-// give is a problem, since it may be a time.
+// Text the server writes from a time is a time in the document, text it also writes otherwise is text, and text of a type the source does not give is
+// a problem, since it may be a time.
 func TestTimesAreToldFromText(t *testing.T) {
 	t.Parallel()
 

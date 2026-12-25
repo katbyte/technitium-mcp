@@ -16,9 +16,8 @@ func account(name, more string) string {
 	return fmt.Sprintf(`{"username":%q,"displayName":%q,"disabled":false,"totpEnabled":false,"sessionTimeoutSeconds":1800,"recentSessionLoggedOn":"2026-10-01T00:00:00Z","recentSessionRemoteAddress":"10.0.0.9","memberOfGroups":[],"sessions":[]%s}`, name, name, more)
 }
 
-// accountsPair is the pair with dock's accounts, groups, sessions and
-// permissions, and every call that changes them answered. The tool's own
-// token is the administrator's.
+// accountsPair is the pair with dock's accounts, groups, sessions and permissions, and every call that changes them answered. The tool's own token is
+// the administrator's.
 func accountsPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -47,8 +46,7 @@ func accountsPair(t *testing.T) *pair {
 	return p
 }
 
-// accountWrites are how many calls that change an account, a group or a
-// session a server got.
+// accountWrites are how many calls that change an account, a group or a session a server got.
 func accountWrites(server *technitiumtest.Server) int {
 	n := 0
 	for _, call := range []string{"users/create", "users/set", "users/delete", "groups/create", "groups/set", "groups/delete", "sessions/delete", "sessions/createToken", "permissions/set", "sso/set"} {
@@ -235,8 +233,7 @@ func TestSessionsAndTokens(t *testing.T) {
 	}
 }
 
-// Who may do what is changed by naming who changes: everyone else is sent
-// back as they were, since the server takes each list whole.
+// Who may do what is changed by naming who changes: everyone else is sent back as they were, since the server takes each list whole.
 func TestAccess(t *testing.T) {
 	t.Parallel()
 
@@ -344,8 +341,7 @@ func TestSSOTools(t *testing.T) {
 	}
 }
 
-// An account changed as itself: the tool signs in, makes the changes under
-// the session, and signs out again whatever happened.
+// An account changed as itself: the tool signs in, makes the changes under the session, and signs out again whatever happened.
 func TestAccountGetAndEdit(t *testing.T) {
 	t.Parallel()
 

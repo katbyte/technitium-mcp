@@ -75,8 +75,7 @@ type clusterNode struct {
 	LastSeen string `json:"last_seen,omitempty" jsonschema:"when this server last heard from it, in UTC"`
 }
 
-// serverRowOf reads one server for server_info. A server that answers and
-// refuses the token is an error that says both.
+// serverRowOf reads one server for server_info. A server that answers and refuses the token is an error that says both.
 func serverRowOf(ctx context.Context, srv *servers.Server) (serverRow, error) {
 	row := serverRow{Server: srv.Name, URL: srv.URL}
 
@@ -100,8 +99,7 @@ func serverRowOf(ctx context.Context, srv *servers.Server) (serverRow, error) {
 	}
 	if info.ClusterInitialized {
 		row.Cluster = info.ClusterDomain
-		// the nodes are the Administration section's to show, which a token
-		// may not read: the server is still described without them
+		// the nodes are the Administration section's to show, which a token may not read: the server is still described without them
 		if state, err := client.Record(srv.API.GetClusterState(ctx)); err != nil {
 			row.Note = "the cluster's nodes could not be read: " + err.Error()
 		} else {
@@ -133,8 +131,7 @@ func serverRowOf(ctx context.Context, srv *servers.Server) (serverRow, error) {
 	slices.Sort(row.CannotModify)
 	slices.Sort(row.CannotDelete)
 
-	// whether an update is out is asked of the maker's site by the server,
-	// and a server that cannot reach it is still described
+	// whether an update is out is asked of the maker's site by the server, and a server that cannot reach it is still described
 	update, err := client.Record(srv.API.CheckForUpdate(ctx))
 	switch {
 	case err != nil:
@@ -150,11 +147,9 @@ func serverRowOf(ctx context.Context, srv *servers.Server) (serverRow, error) {
 }
 
 func registerServerTools(r *registry) {
-	// serverInfoOut names this binary's version beside each server's,
-	// because both change what a caller can rely on: the server's decides
-	// what the API answers, and this binary's decides which tools and fixes
-	// are in play. The second is the one that goes stale unnoticed - an MCP
-	// client keeps the binary it started with.
+	// serverInfoOut names this binary's version beside each server's, because both change what a caller can rely on: the server's decides what the
+	// API answers, and this binary's decides which tools and fixes are in play. The second is the one that goes stale unnoticed - an MCP client keeps
+	// the binary it started with.
 	type serverInfoOut struct {
 		TechnitiumMCPVersion string      `json:"technitium_mcp_version" jsonschema:"the build of this MCP server answering, e.g. v0.1.1+4@g8909c7c: the tag, the commits since it, and the commit"`
 		SDKAPIVersion        string      `json:"sdk_api_version"        jsonschema:"the Technitium version whose API this MCP server's client was written against; a server ahead of it may answer with fields the client does not read"`

@@ -16,42 +16,36 @@ import (
 )
 
 const (
-	// listBlocked and listAllowed are a server's own two lists, as the tools
-	// name them
+	// listBlocked and listAllowed are a server's own two lists, as the tools name them
 	listBlocked = "blocked"
 	listAllowed = "allowed"
 
-	// blockingOn, blockingOff and blockingPaused are how a server's blocking
-	// stands
+	// blockingOn, blockingOff and blockingPaused are how a server's blocking stands
 	blockingOn     = "on"
 	blockingOff    = "off"
 	blockingPaused = "paused"
 
-	// byOwnList and byBlockList are what blocks a name: an entry on the
-	// server's own list, or one on a list it fetches
+	// byOwnList and byBlockList are what blocks a name: an entry on the server's own list, or one on a list it fetches
 	byOwnList   = "own_list"
 	byBlockList = "block_list"
 
 	// checkMost is how many names block_check takes at once
 	checkMost = 50
 
-	// settlePatience is how long a change to the lists made on a cluster's
-	// secondary node is waited for: the node sends it to the primary, which
-	// has it at once, and copies it back about ten seconds later
+	// settlePatience is how long a change to the lists made on a cluster's secondary node is waited for: the node sends it to the primary, which has
+	// it at once, and copies it back about ten seconds later
 	settlePatience = 40 * time.Second
 	settleEvery    = time.Second
 )
 
-// blockingHeld is one server's blocking: how it is set, its own two lists,
-// and the zones it holds, which answer before any list is looked at.
+// blockingHeld is one server's blocking: how it is set, its own two lists, and the zones it holds, which answer before any list is looked at.
 type blockingHeld struct {
 	settings         *technitium.DnsSettings
 	blocked, allowed []string
 	zones            []technitium.ZoneInfo
 }
 
-// readBlocking reads a server's blocking whole: its lists, and the zones it
-// holds.
+// readBlocking reads a server's blocking whole: its lists, and the zones it holds.
 func readBlocking(ctx context.Context, srv *servers.Server) (blockingHeld, error) {
 	out, err := readLists(ctx, srv)
 	if err != nil {
@@ -64,8 +58,7 @@ func readBlocking(ctx context.Context, srv *servers.Server) (blockingHeld, error
 	return out, nil
 }
 
-// readLists reads how a server's blocking is set and its own two lists,
-// for a caller that has its zones already.
+// readLists reads how a server's blocking is set and its own two lists, for a caller that has its zones already.
 func readLists(ctx context.Context, srv *servers.Server) (blockingHeld, error) {
 	var out blockingHeld
 	var err error
@@ -88,11 +81,9 @@ func readLists(ctx context.Context, srv *servers.Server) (blockingHeld, error) {
 	return out, nil
 }
 
-// listsAfter reads a server's lists after a change to them, until they show
-// it. A server on its own shows a change at once. A cluster's secondary node
-// shows it only once it has copied it back from the primary, so there the
-// lists are read again for a while: shown reports whether they came to show
-// it, and secondary that the server is such a node.
+// listsAfter reads a server's lists after a change to them, until they show it. A server on its own shows a change at once. A cluster's secondary
+// node shows it only once it has copied it back from the primary, so there the lists are read again for a while: shown reports whether they came to
+// show it, and secondary that the server is such a node.
 func listsAfter(ctx context.Context, srv *servers.Server, has func(h *blockingHeld) bool) (held blockingHeld, shown, secondary bool, err error) {
 	if held, err = readBlocking(ctx, srv); err != nil || has(&held) {
 		return held, err == nil, false, err
@@ -116,16 +107,14 @@ func listsAfter(ctx context.Context, srv *servers.Server, has func(h *blockingHe
 	return held, false, true, nil
 }
 
-// secondaryNode reports whether a server is a secondary node of a cluster.
-// One that will not say how it stands is taken to be on its own.
+// secondaryNode reports whether a server is a secondary node of a cluster. One that will not say how it stands is taken to be on its own.
 func secondaryNode(ctx context.Context, srv *servers.Server) bool {
 	state, err := clusterState(ctx, srv)
 
 	return err == nil && state.Self() != nil && state.Self().Type == technitium.NodeSecondary
 }
 
-// viaPrimary is what a change's answer says when it was made on a cluster's
-// secondary node: where it went, and whether it has come back.
+// viaPrimary is what a change's answer says when it was made on a cluster's secondary node: where it went, and whether it has come back.
 func viaPrimary(server string, back bool) string {
 	if back {
 		return server + " is a secondary node of a cluster: the change went to the cluster's primary, and " + server + " has copied it back"
@@ -134,8 +123,7 @@ func viaPrimary(server string, back bool) string {
 	return server + " is a secondary node of a cluster: the change went to the cluster's primary, which has it, and " + server + " has not copied it back yet. It does within the minute, and block_list shows when"
 }
 
-// state is how the server's blocking stands - on, off, or paused - and for
-// paused when it comes back on.
+// state is how the server's blocking stands - on, off, or paused - and for paused when it comes back on.
 func (h *blockingHeld) state() (state, until string) {
 	if till := h.settings.TemporaryDisableBlockingTill; till.After(time.Now()) {
 		return blockingPaused, utc(till)
@@ -156,8 +144,7 @@ func (h *blockingHeld) list(name string) []string {
 	return h.blocked
 }
 
-// covering is the entry of a list that a name is on or under: the closest
-// one, "" when it is under none. An entry stands for every name under it.
+// covering is the entry of a list that a name is on or under: the closest one, "" when it is under none. An entry stands for every name under it.
 func covering(entries []string, name string) string {
 	var closest string
 	for _, entry := range entries {
@@ -181,8 +168,7 @@ func under(entries []string, name string) []string {
 	return out
 }
 
-// ownZone is the zone of the server's own that answers for a name: the
-// closest it holds as a primary or a copy, "" when it holds none.
+// ownZone is the zone of the server's own that answers for a name: the closest it holds as a primary or a copy, "" when it holds none.
 func (h *blockingHeld) ownZone(name string) string {
 	var closest string
 	for i := range h.zones {
@@ -199,8 +185,7 @@ func (h *blockingHeld) ownZone(name string) string {
 	return closest
 }
 
-// blockedBy is why a name server blocked a name, in the words an answer
-// gives it in.
+// blockedBy is why a name server blocked a name, in the words an answer gives it in.
 func blockedBy(b *technitium.Block) string {
 	switch b.Source {
 	case technitium.BlockedZone:
@@ -287,8 +272,7 @@ type blockingRow struct {
 	Note        string   `json:"note,omitempty"`
 }
 
-// blockingRowOf is a server's blocking as block_list gives it. How many
-// names its lists hold is the dashboard's to say, which a token may not read.
+// blockingRowOf is a server's blocking as block_list gives it. How many names its lists hold is the dashboard's to say, which a token may not read.
 func blockingRowOf(ctx context.Context, srv *servers.Server, h *blockingHeld) blockingRow {
 	s := h.settings
 	row := blockingRow{Server: srv.Name, Answers: s.BlockingType, Lists: s.BlockListUrls, Blocked: len(h.blocked), Allowed: len(h.allowed), Bypass: s.BlockingBypassList}
@@ -322,8 +306,7 @@ type blockEntry struct {
 	OnlyOn []string `json:"only_on,omitempty" jsonschema:"the servers with this entry, when not every server read has it"`
 }
 
-// blockServerArg is the argument a change to a server's lists takes to say
-// which server it is made on.
+// blockServerArg is the argument a change to a server's lists takes to say which server it is made on.
 type blockServerArg struct {
 	Server string `json:"server,omitempty" jsonschema:"the configured server whose list to change: a name server_info lists. It can be left out only when one server is configured. Servers on their own each keep their own lists, so a name is blocked on each; a cluster's nodes share them"`
 }

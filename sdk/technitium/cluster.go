@@ -47,13 +47,13 @@ type ClusterJoin struct {
 	PrimaryAddress string
 	// IgnoreCertificateErrors accepts the certificate the primary signed for itself, which is what it has unless it was given a real one
 	IgnoreCertificateErrors bool
-	// Username and Password are an administrator's on the primary: joining is asked of it as that account, and an API token will not do. TOTP
-	// is its one-time code, when it has a second factor
+	// Username and Password are an administrator's on the primary: joining is asked of it as that account, and an API token will not do. TOTP is its
+	// one-time code, when it has a second factor
 	Username, Password, TOTP string
 }
 
-// Options are the join as the server takes it. Its settings, apps, lists and accounts are then written over with the primary's: the token that
-// asked stops working, and one of the primary's works in its place.
+// Options are the join as the server takes it. Its settings, apps, lists and accounts are then written over with the primary's: the token that asked
+// stops working, and one of the primary's works in its place.
 func (j ClusterJoin) Options() (InitializeAndJoinClusterOptions, error) {
 	if len(j.Addresses) == 0 || j.PrimaryURL == "" || j.Username == "" || j.Password == "" {
 		return InitializeAndJoinClusterOptions{}, errors.New("admin/cluster/initJoin: joining needs this server's address, the primary's url, and an administrator's name and password on the primary")

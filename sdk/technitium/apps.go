@@ -7,8 +7,8 @@ import (
 
 // This file is written by hand, beside the generated ones: apps, and searching the log of queries an app keeps.
 
-// QueryLog is the class of the app's part that keeps a searchable log of queries, which a search of the log names it by; false for an app with
-// none. A part that only writes queries out somewhere cannot be searched.
+// QueryLog is the class of the app's part that keeps a searchable log of queries, which a search of the log names it by; false for an app with none.
+// A part that only writes queries out somewhere cannot be searched.
 func (a *App) QueryLog() (classPath string, ok bool) {
 	for _, part := range a.DnsApps {
 		if part.IsQueryLogs {
@@ -44,8 +44,8 @@ type LogQuery struct {
 	Name string
 	// Client is one client's address, exactly
 	Client string
-	// Type and Class are a record type and class asked for, RCode how the query was answered, ResponseType where the answer came from,
-	// Protocol what it came over
+	// Type and Class are a record type and class asked for, RCode how the query was answered, ResponseType where the answer came from, Protocol what
+	// it came over
 	Type, Class, RCode, ResponseType, Protocol string
 	// Start and End are the time searched
 	Start, End time.Time

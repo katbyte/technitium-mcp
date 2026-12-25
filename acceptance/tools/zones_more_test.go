@@ -11,8 +11,7 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// The zones the tests of whole zones make and delete again: one to copy, the
-// copy, and one to sign.
+// The zones the tests of whole zones make and delete again: one to copy, the copy, and one to sign.
 const (
 	sourceZone = "acc-source.test"
 	cloneZone  = "acc-clone.test"
@@ -35,11 +34,9 @@ func recordValues(t *testing.T, zone, name, recordType string) []string {
 	return values
 }
 
-// A zone copied, given the records of a zone file, turned into another type
-// and back, and deleted - each first as a dry run that changes nothing.
+// A zone copied, given the records of a zone file, turned into another type and back, and deleted - each first as a dry run that changes nothing.
 //
-// It does not run beside the other tests: it makes and deletes zones, which
-// a test reading every zone beside it would list and then not find.
+// It does not run beside the other tests: it makes and deletes zones, which a test reading every zone beside it would list and then not find.
 //
 //nolint:paralleltest // it makes and deletes zones, which a test reading every zone beside it would list and then not find
 func TestZonesCopiedImportedAndDeleted(t *testing.T) {
@@ -149,8 +146,7 @@ func TestZonesCopiedImportedAndDeleted(t *testing.T) {
 	}
 }
 
-// A zone signed, its keys read and moved along, its proof of what is not
-// there changed, and unsigned again.
+// A zone signed, its keys read and moved along, its proof of what is not there changed, and unsigned again.
 //
 // It does not run beside the other tests: it makes and deletes a zone.
 //

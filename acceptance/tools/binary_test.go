@@ -1,14 +1,10 @@
 //go:build acceptance
 
-// The binary, not the package. Everything else in this suite drives
-// tools.RegisterAll in process, which is every line of tool code the binary
-// runs; what it never touches is the thin layer around it - stdio framing,
-// the flags and environment reaching the server, the HTTP routes, and what a
-// bad start says. Those break silently: a stray line on stdout corrupts the
-// protocol and a client simply fails to connect, with every other test green.
+// The binary, not the package. Everything else in this suite drives tools.RegisterAll in process, which is every line of tool code the binary runs;
+// what it never touches is the thin layer around it - stdio framing, the flags and environment reaching the server, the HTTP routes, and what a bad
+// start says. Those break silently: a stray line on stdout corrupts the protocol and a client simply fails to connect, with every other test green.
 //
-// So this is a smoke test: the real binary, built from this checkout, spoken
-// to the way a client speaks to it, against the same servers.
+// So this is a smoke test: the real binary, built from this checkout, spoken to the way a client speaks to it, against the same servers.
 package tools_test
 
 import (
@@ -41,16 +37,15 @@ var (
 	errBinary error
 )
 
-// removeBinary deletes the binary the smoke test built, at the end of the
-// run: it is built once for the suite, so no one test can clean it up.
+// removeBinary deletes the binary the smoke test built, at the end of the run: it is built once for the suite, so no one test can clean it up.
 func removeBinary() {
 	if binDir != "" {
 		_ = os.RemoveAll(binDir)
 	}
 }
 
-// builtBinary builds technitium-mcp from this checkout, once per run, so the test
-// speaks to the code in the tree rather than to whatever is installed.
+// builtBinary builds technitium-mcp from this checkout, once per run, so the test speaks to the code in the tree rather than to whatever is
+// installed.
 func builtBinary(t *testing.T) string {
 	t.Helper()
 
@@ -64,8 +59,7 @@ func builtBinary(t *testing.T) string {
 		binPath = filepath.Join(binDir, "technitium-mcp")
 		args := []string{"build", "-o", binPath}
 		if coverDir() != "" {
-			// the main package too: without it the binary registers no exit
-			// hook and writes no counters at all
+			// the main package too: without it the binary registers no exit hook and writes no counters at all
 			args = append(args, "-cover", "-coverpkg=.,./tools/...,./lib/...,./cli/...,./sdk/...")
 		}
 		build := exec.CommandContext(context.Background(), "go", append(args, ".")...) //nolint:gosec // G204: the binary this test built, or the go tool building it, with the test's own arguments
@@ -82,10 +76,8 @@ func builtBinary(t *testing.T) string {
 	return binPath
 }
 
-// firstServer is the first server's address and a token it takes: what the
-// binary is given, as one server with no name. In a cluster the token the
-// script made for the second server no longer works there, so the binary is
-// not given the pair as the environment has them.
+// firstServer is the first server's address and a token it takes: what the binary is given, as one server with no name. In a cluster the token the
+// script made for the second server no longer works there, so the binary is not given the pair as the environment has them.
 func firstServer(t *testing.T) (address, token string) {
 	t.Helper()
 
@@ -99,10 +91,8 @@ func firstServer(t *testing.T) (address, token string) {
 	return world.URL(world.First), token
 }
 
-// serverEnv is the environment a client would give the binary: the first
-// server and its token, and nothing else of ours, so a stray TECHNITIUM_* in
-// the shell running the tests cannot change what is registered. HOME is an
-// empty directory, so a real ~/.technitium-mcp cannot either.
+// serverEnv is the environment a client would give the binary: the first server and its token, and nothing else of ours, so a stray TECHNITIUM_* in
+// the shell running the tests cannot change what is registered. HOME is an empty directory, so a real ~/.technitium-mcp cannot either.
 func serverEnv(t *testing.T, extra ...string) []string {
 	t.Helper()
 
@@ -139,10 +129,8 @@ type teeReadCloser struct {
 	io.Closer
 }
 
-// stdio starts "technitium-mcp serve" as a client does, connects a suite over
-// its stdin and stdout, and keeps everything the process wrote to each stream
-// so a test can assert on them. dir is the working directory, for the config
-// file lookup.
+// stdio starts "technitium-mcp serve" as a client does, connects a suite over its stdin and stdout, and keeps everything the process wrote to each
+// stream so a test can assert on them. dir is the working directory, for the config file lookup.
 func stdio(t *testing.T, dir string, env []string, args ...string) (bin *acctest.Suite, wrote, wroteErr *syncBuffer) {
 	t.Helper()
 
@@ -178,9 +166,8 @@ func stdio(t *testing.T, dir string, env []string, args ...string) (bin *acctest
 	return acctest.Over(t.Context(), session), out, errOut
 }
 
-// serverThrough calls a read-only tool through the binary and returns what the
-// one server says of itself, which proves the server url and token reached
-// the client the binary built.
+// serverThrough calls a read-only tool through the binary and returns what the one server says of itself, which proves the server url and token
+// reached the client the binary built.
 func serverThrough(t *testing.T, bin *acctest.Suite) map[string]any {
 	t.Helper()
 
@@ -192,10 +179,8 @@ func serverThrough(t *testing.T, bin *acctest.Suite) map[string]any {
 	return rows[0]
 }
 
-// MCP over stdio uses stdout for the protocol: one line of anything else -
-// a print, a log line, a cobra message - corrupts the stream, and the client
-// fails to connect with every test still green. So the binary is run at the
-// most verbose log level and every line it writes to stdout is checked.
+// MCP over stdio uses stdout for the protocol: one line of anything else - a print, a log line, a cobra message - corrupts the stream, and the client
+// fails to connect with every test still green. So the binary is run at the most verbose log level and every line it writes to stdout is checked.
 //
 //nolint:paralleltest // it builds the binary and starts it, once at a time
 func TestBinaryStdioSpeaksOnlyTheProtocol(t *testing.T) {
@@ -229,8 +214,7 @@ func TestBinaryStdioSpeaksOnlyTheProtocol(t *testing.T) {
 	}
 }
 
-// The flags and the environment have to reach the running server, not just
-// parse: what a client lists is what was asked for.
+// The flags and the environment have to reach the running server, not just parse: what a client lists is what was asked for.
 //
 //nolint:paralleltest // it builds the binary and starts it, once at a time
 func TestBinaryRegistersWhatTheFlagsAsk(t *testing.T) {
@@ -253,8 +237,7 @@ func TestBinaryRegistersWhatTheFlagsAsk(t *testing.T) {
 		{name: "--deny-tools removes from it", args: []string{"--toolsets", "audit", "--deny-tools", "audit_*"}, want: []string{"zone_list"}, unwanted: []string{"audit_all", "audit_names"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			// an empty working directory: only the flags and the environment
-			// under test decide what is registered
+			// an empty working directory: only the flags and the environment under test decide what is registered
 			bin, _, _ := stdio(t, t.TempDir(), serverEnv(t, c.env...), c.args...)
 			listed := bin.ToolNames(t)
 			for _, want := range c.want {
@@ -271,8 +254,8 @@ func TestBinaryRegistersWhatTheFlagsAsk(t *testing.T) {
 	}
 }
 
-// A .technitium-mcp in the working directory is how a project configures the
-// binary without putting a token in .mcp.json, and it is read before $HOME's.
+// A .technitium-mcp in the working directory is how a project configures the binary without putting a token in .mcp.json, and it is read before
+// $HOME's.
 //
 //nolint:paralleltest // it builds the binary and starts it, once at a time
 func TestBinaryReadsTheConfigFileInTheWorkingDirectory(t *testing.T) {
@@ -293,8 +276,7 @@ func TestBinaryReadsTheConfigFileInTheWorkingDirectory(t *testing.T) {
 	}
 }
 
-// --listen has to serve the protocol at /mcp behind the bearer check, answer
-// the health probe a container watches, stay up, and shut down when asked.
+// --listen has to serve the protocol at /mcp behind the bearer check, answer the health probe a container watches, stay up, and shut down when asked.
 //
 //nolint:paralleltest // it builds the binary and starts it, once at a time
 func TestBinaryServesHTTP(t *testing.T) {
@@ -351,8 +333,7 @@ func TestBinaryServesHTTP(t *testing.T) {
 		}
 	})
 
-	// the session stays open through the shutdown below, as a client that is
-	// still connected when the container is stopped would
+	// the session stays open through the shutdown below, as a client that is still connected when the container is stopped would
 	var bin *acctest.Suite
 	closeAtEnd := t.Cleanup
 	t.Run("and serves the protocol with it", func(t *testing.T) {
@@ -395,10 +376,8 @@ func TestBinaryServesHTTP(t *testing.T) {
 	})
 }
 
-// coverDir is where a coverage run (make cover) writes its counters, or ""
-// outside one. The binary is then built with coverage on and writes beside
-// the suite, so what the process ran counts too: the serve path is only ever
-// run by these tests.
+// coverDir is where a coverage run (make cover) writes its counters, or "" outside one. The binary is then built with coverage on and writes beside
+// the suite, so what the process ran counts too: the serve path is only ever run by these tests.
 func coverDir() string {
 	if f := flag.Lookup("test.gocoverdir"); f != nil {
 		return f.Value.String()
@@ -447,8 +426,7 @@ func freePort(t *testing.T) string {
 	return l.Addr().String()
 }
 
-// waitHealthy polls the health probe until the server answers it, failing
-// with whatever the process said if it exits first.
+// waitHealthy polls the health probe until the server answers it, failing with whatever the process said if it exits first.
 func waitHealthy(t *testing.T, base string, exited <-chan error, out *syncBuffer) {
 	t.Helper()
 
@@ -474,8 +452,7 @@ func waitHealthy(t *testing.T, base string, exited <-chan error, out *syncBuffer
 	t.Fatalf("no health response from the server\n%s", out)
 }
 
-// A start that cannot work has to say so and stop. A client waiting on stdio
-// sees nothing at all otherwise, and a container restarts in a loop.
+// A start that cannot work has to say so and stop. A client waiting on stdio sees nothing at all otherwise, and a container restarts in a loop.
 //
 //nolint:paralleltest // it builds the binary and starts it, once at a time
 func TestBinaryRefusesAStartItCannotMake(t *testing.T) {

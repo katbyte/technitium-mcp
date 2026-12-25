@@ -44,8 +44,8 @@ func removeLease(ctx context.Context, c *technitium.Client, scope, hardwareAddre
 	return err
 }
 
-// reserveLease makes a lease a reservation, or with reserved false an ordinary lease again, by the machine's hardware address or by the
-// identifier it sent.
+// reserveLease makes a lease a reservation, or with reserved false an ordinary lease again, by the machine's hardware address or by the identifier it
+// sent.
 func reserveLease(ctx context.Context, c *technitium.Client, scope, hardwareAddress, clientID string, reserved bool) error {
 	var err error
 	if reserved {
@@ -57,24 +57,17 @@ func reserveLease(ctx context.Context, c *technitium.Client, scope, hardwareAddr
 	return err
 }
 
-// A server's DHCP: its scopes, a scope whole, its reservations and the
-// leases machines hold - which are real ones, asked for by a DHCP client on
-// the servers' own network - and what all of it does to the server's zones,
-// most of which is written down nowhere:
+// A server's DHCP: its scopes, a scope whole, its reservations and the leases machines hold - which are real ones, asked for by a DHCP client on the
+// servers' own network - and what all of it does to the server's zones, most of which is written down nowhere:
 //
-//   - a reservation or a lease with a host name is recorded under the scope's
-//     domain with its PTR, in a zone the server makes itself when none holds
+//   - a reservation or a lease with a host name is recorded under the scope's domain with its PTR, in a zone the server makes itself when none holds
 //     the domain
-//   - a reservation's name is written over a record already at it, where a
-//     lease's is not
-//   - the server takes a reservation outside its scope's network, or for an
-//     address already reserved
-//   - a reservation removed takes its records with it though a machine still
-//     holds the lease, a reserved lease removed takes its reservation, and a
+//   - a reservation's name is written over a record already at it, where a lease's is not
+//   - the server takes a reservation outside its scope's network, or for an address already reserved
+//   - a reservation removed takes its records with it though a machine still holds the lease, a reserved lease removed takes its reservation, and a
 //     scope deleted leaves its reservations' records behind
 //
-// The tools are written to these, and say so; a server that stops doing one
-// fails here first.
+// The tools are written to these, and say so; a server that stops doing one fails here first.
 func TestDHCP(t *testing.T) {
 	t.Parallel()
 
@@ -247,8 +240,7 @@ func TestDHCP(t *testing.T) {
 		t.Errorf("a scope over another's range = %v, want it refused", err)
 	}
 
-	// a reservation with a host name is recorded at once, in a zone the
-	// server makes for the scope's domain, and is no lease until it is taken
+	// a reservation with a host name is recorded at once, in a zone the server makes for the scope's domain, and is no lease until it is taken
 	zones, err := testenv.Zones(ctx, c)
 	if err != nil || slices.ContainsFunc(zones, func(z technitium.ZoneInfo) bool { return z.Name == domain }) {
 		t.Fatalf("%s is there before anything was leased: %v", domain, err)

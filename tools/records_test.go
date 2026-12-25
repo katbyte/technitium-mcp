@@ -10,8 +10,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// foundLines is every row record_find gave as one line: zone, name, type,
-// value, the chain it was reached by, and who alone holds it.
+// foundLines is every row record_find gave as one line: zone, name, type, value, the chain it was reached by, and who alone holds it.
 func foundLines(t *testing.T, out map[string]any) []string {
 	t.Helper()
 
@@ -28,8 +27,7 @@ func foundLines(t *testing.T, out map[string]any) []string {
 	return got
 }
 
-// A network in small: dock holds a forward zone, a zone under it and the
-// reverse zone; rpi holds the forward zone alone, without one of the names
+// A network in small: dock holds a forward zone, a zone under it and the reverse zone; rpi holds the forward zone alone, without one of the names
 // that end at the emby host.
 func findPair(t *testing.T) *pair {
 	t.Helper()
@@ -65,10 +63,8 @@ func findPair(t *testing.T) *pair {
 	return p
 }
 
-// By address, record_find answers what a move of that address would touch:
-// the records holding it, its PTR, and everything that ends at one of those
-// names through a chain, each with the chain. Each server is searched by
-// itself, so a name one server cannot follow to the address is not found
+// By address, record_find answers what a move of that address would touch: the records holding it, its PTR, and everything that ends at one of those
+// names through a chain, each with the chain. Each server is searched by itself, so a name one server cannot follow to the address is not found
 // there.
 func TestRecordFindByAddress(t *testing.T) {
 	t.Parallel()
@@ -88,8 +84,7 @@ func TestRecordFindByAddress(t *testing.T) {
 	if got := foundLines(t, out); !slices.Equal(got, want) {
 		t.Errorf("found =\n  %s\nwant\n  %s", strings.Join(got, "\n  "), strings.Join(want, "\n  "))
 	}
-	// rpi holds the names and not the zone the address is in: nothing there
-	// ends at the address, so everything found is dock's alone
+	// rpi holds the names and not the zone the address is in: nothing there ends at the address, so everything found is dock's alone
 	if out["reverse_name"] != "4.0.0.10.in-addr.arpa" || acctest.Num(t, out["total"], "total") != 6 || acctest.Num(t, out["zones"], "zones") != 3 || !slices.Equal(acctest.Strs(t, out["asked"], "asked"), []string{"dock", "rpi"}) {
 		t.Errorf("the answer = %v", out)
 	}
@@ -125,9 +120,8 @@ func TestRecordFindByAddress(t *testing.T) {
 	}
 }
 
-// By target, record_find answers what points at a name, straight or through
-// a chain, on each server by itself; a loop of CNAMEs is followed once round
-// and no further.
+// By target, record_find answers what points at a name, straight or through a chain, on each server by itself; a loop of CNAMEs is followed once
+// round and no further.
 func TestRecordFindByTarget(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +151,7 @@ func TestRecordFindByTarget(t *testing.T) {
 	}
 }
 
-// With neither, record_find is a search of every zone at once, by name,
-// value, type or comment, read whole and paged.
+// With neither, record_find is a search of every zone at once, by name, value, type or comment, read whole and paged.
 func TestRecordFindBySearch(t *testing.T) {
 	t.Parallel()
 
@@ -223,8 +216,7 @@ func TestRecordFindBySearch(t *testing.T) {
 	}
 }
 
-// A zone a server will not give the records of, and a server that cannot be
-// asked, are said beside what was found; the search fails only when no
+// A zone a server will not give the records of, and a server that cannot be asked, are said beside what was found; the search fails only when no
 // server can be asked.
 func TestRecordFindWhenSomethingCannotBeRead(t *testing.T) {
 	t.Parallel()
@@ -258,8 +250,7 @@ func TestRecordFindWhenSomethingCannotBeRead(t *testing.T) {
 	}
 }
 
-// A catalog zone's records are the list of its members, kept as PTR and TXT
-// records that point at every zone it lists: bookkeeping, which a search of
+// A catalog zone's records are the list of its members, kept as PTR and TXT records that point at every zone it lists: bookkeeping, which a search of
 // every zone leaves out and a search that names the zone gives.
 func TestRecordFindLeavesCatalogsOut(t *testing.T) {
 	t.Parallel()

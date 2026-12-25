@@ -25,8 +25,7 @@ const (
 	zoneGlob  = "zone_*"
 )
 
-// load drives the real flag wiring against a temporary home and working
-// directory, with command-line arguments parsed as well.
+// load drives the real flag wiring against a temporary home and working directory, with command-line arguments parsed as well.
 func load(t *testing.T, home, wd string, args ...string) *FlagData {
 	t.Helper()
 
@@ -53,9 +52,8 @@ func write(t *testing.T, dir, body string) {
 	}
 }
 
-// ~/.technitium-mcp holds the global settings and a project's own file
-// changes the ones it names: the two are merged key by key, so a project
-// file that sets one thing keeps the servers and tokens from home.
+// ~/.technitium-mcp holds the global settings and a project's own file changes the ones it names: the two are merged key by key, so a project file
+// that sets one thing keeps the servers and tokens from home.
 //
 //nolint:paralleltest // viper is global state; these mutate it
 func TestConfigFiles(t *testing.T) {
@@ -97,8 +95,7 @@ func TestConfigFiles(t *testing.T) {
 	})
 }
 
-// A flag beats the environment, and the environment a config file, so a
-// container can override what is baked into an image.
+// A flag beats the environment, and the environment a config file, so a container can override what is baked into an image.
 func TestPrecedence(t *testing.T) {
 	home := t.TempDir()
 	write(t, home, "SERVER=http://from-file:5380\nTOKEN=from-file\nLISTEN=:1\n")
@@ -133,10 +130,8 @@ func TestPrecedence(t *testing.T) {
 	}
 }
 
-// A config file names a setting the way the environment does, with or
-// without the prefix: READ_ONLY or TECHNITIUM_READ_ONLY for --read-only.
-// viper matches a file's keys against the flags' own spelling, so every
-// two-word setting in a file would be ignored without a word.
+// A config file names a setting the way the environment does, with or without the prefix: READ_ONLY or TECHNITIUM_READ_ONLY for --read-only. viper
+// matches a file's keys against the flags' own spelling, so every two-word setting in a file would be ignored without a word.
 func TestConfigFileTwoWordKeys(t *testing.T) {
 	for name, body := range map[string]string{
 		"without the prefix": "SERVER=" + testServer + "\nENABLE_WRITE=true\nENABLE_DELETE=true\nALLOW_TOOLS=zone_*,server_info\nDENY_TOOLS=*_records\nAUTH_TOKEN=s3cret\nALLOW_NO_AUTH=true\n",
@@ -166,8 +161,7 @@ func TestConfigFileTwoWordKeys(t *testing.T) {
 	}
 }
 
-// options is the tool options the flags given come to; it fails the test
-// when they are refused.
+// options is the tool options the flags given come to; it fails the test when they are refused.
 func options(t *testing.T, args ...string) tools.Options {
 	t.Helper()
 
@@ -179,8 +173,8 @@ func options(t *testing.T, args ...string) tools.Options {
 	return opts
 }
 
-// The binary registers core unless told otherwise, with nothing that changes
-// a server, and an allow list given with no toolsets chooses from every tool.
+// The binary registers core unless told otherwise, with nothing that changes a server, and an allow list given with no toolsets chooses from every
+// tool.
 //
 //nolint:paralleltest // viper is global state; these mutate it
 func TestToolOptions(t *testing.T) {
@@ -200,8 +194,7 @@ func TestToolOptions(t *testing.T) {
 	}
 }
 
-// A session only reads unless writes are enabled. --read-only is taken, as
-// the other servers are started with it, and says what is already so; beside
+// A session only reads unless writes are enabled. --read-only is taken, as the other servers are started with it, and says what is already so; beside
 // --enable-write it is a contradiction.
 func TestTheWriteSwitch(t *testing.T) {
 	if opts := options(t, "--read-only"); opts.EnableWrite || opts.EnableDelete {

@@ -14,14 +14,13 @@ const (
 	cachedNegative = `{"name":"nope.cached.test","type":"A","ttl":"900 (15m)","rData":{"dataType":"DnsSpecialCacheRecordData","data":"NegativeCache: NxDomain; cached.test. 900 IN SOA ns2. hostadmin.cached.test. 3 900 300 604800 900"},"responseMetadata":{"nameServer":"172.18.0.3"},"lastUsedOn":"0001-01-01T00:00:00"}`
 )
 
-// cachePair is two servers of which dock keeps answers for three names under
-// one domain, one of them that the name is not there, and rpi keeps nothing.
+// cachePair is two servers of which dock keeps answers for three names under one domain, one of them that the name is not there, and rpi keeps
+// nothing.
 func cachePair(t *testing.T) *pair {
 	t.Helper()
 
 	p := newPair(t)
-	// asked for a name it keeps nothing at, a server answers for the nearest
-	// below that it does - or for the name itself, empty
+	// asked for a name it keeps nothing at, a server answers for the nearest below that it does - or for the name itself, empty
 	p.dock.Answer("cache/list", `{"domain":"cached.test","zones":["a.cached.test","nope.cached.test"],"records":[]}`)
 	p.dock.AnswerWhen("cache/list", "domain", "a.cached.test", `{"domain":"a.cached.test","zones":[],"records":[`+cachedAddress+`]}`)
 	p.dock.AnswerWhen("cache/list", "domain", "nope.cached.test", `{"domain":"nope.cached.test","zones":[],"records":[`+cachedNegative+`]}`)
@@ -38,8 +37,8 @@ func cachePair(t *testing.T) *pair {
 	return p
 }
 
-// cache_get says what each server is keeping for a name: an answer with the
-// time it has left and where it came from, or the answer that there is none.
+// cache_get says what each server is keeping for a name: an answer with the time it has left and where it came from, or the answer that there is
+// none.
 func TestCacheGet(t *testing.T) {
 	t.Parallel()
 
@@ -86,8 +85,7 @@ func TestCacheGet(t *testing.T) {
 	}
 }
 
-// cache_flush drops what is kept for a name and under it, on one server or
-// on all, and says how much went; the whole cache only when asked for in so
+// cache_flush drops what is kept for a name and under it, on one server or on all, and says how much went; the whole cache only when asked for in so
 // many words.
 func TestCacheFlush(t *testing.T) {
 	t.Parallel()

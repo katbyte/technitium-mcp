@@ -11,8 +11,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// zoneChangeOut is what the tools that make, turn or take away a whole zone
-// answer with.
+// zoneChangeOut is what the tools that make, turn or take away a whole zone answer with.
 type zoneChangeOut struct {
 	Server  string     `json:"server"`
 	Zone    string     `json:"zone"`
@@ -22,12 +21,10 @@ type zoneChangeOut struct {
 	Note    string     `json:"note,omitempty"`
 }
 
-// cacheNote is what every tool that makes or deletes a zone says of the
-// server's cache.
+// cacheNote is what every tool that makes or deletes a zone says of the server's cache.
 const cacheNote = "making or deleting a zone can empty the server's whole cache, which fills again as names are asked for"
 
-// recordLines counts the records a zone file holds: its lines that are
-// neither blank, a comment nor a directive.
+// recordLines counts the records a zone file holds: its lines that are neither blank, a comment nor a directive.
 func recordLines(zoneFile string) int {
 	n := 0
 	for line := range strings.SplitSeq(zoneFile, "\n") {

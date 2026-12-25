@@ -19,18 +19,15 @@ import (
 )
 
 const (
-	// logDefault is how many queries log_search gives when no limit is
-	// asked for, and logMost the furthest into the matches of several
-	// servers it reads to give a page of them
+	// logDefault is how many queries log_search gives when no limit is asked for, and logMost the furthest into the matches of several servers it
+	// reads to give a page of them
 	logDefault = 100
 	logMost    = 10000
-	// logCountMost is how many matching queries of one server are read to
-	// be counted
+	// logCountMost is how many matching queries of one server are read to be counted
 	logCountMost = 50000
 )
 
-// The values a log is searched by, each as the server writes it, by how it
-// may be typed.
+// The values a log is searched by, each as the server writes it, by how it may be typed.
 var (
 	logResults   = canonical("NoError", "FormatError", "ServerFailure", "NxDomain", "NotImplemented", "Refused")
 	logSources   = canonical("Authoritative", "Recursive", "Cached", "Blocked", "UpstreamBlocked", "CacheBlocked")
@@ -45,8 +42,7 @@ var (
 	}
 )
 
-// canonical are values by their lower case, so one typed in any case is
-// found and sent as the server writes it.
+// canonical are values by their lower case, so one typed in any case is found and sent as the server writes it.
 func canonical(values ...string) map[string]string {
 	out := map[string]string{}
 	for _, value := range values {
@@ -103,16 +99,14 @@ type logRow struct {
 	TookMS   *float64 `json:"took_ms,omitempty" jsonschema:"how long resolving it took, in milliseconds, for an answer that was resolved"`
 }
 
-// logCount is how many of the queries share one value of what they were
-// counted by.
+// logCount is how many of the queries share one value of what they were counted by.
 type logCount struct {
 	Value   string         `json:"value"`
 	Queries int            `json:"queries"`
 	On      map[string]int `json:"on,omitempty" jsonschema:"how many of them each server answered, when more than one server was read"`
 }
 
-// logInfo is one server's log, as log_search says of it: what keeps it, and
-// how much it holds.
+// logInfo is one server's log, as log_search says of it: what keeps it, and how much it holds.
 type logInfo struct {
 	Server  string `json:"server"`
 	Error   string `json:"error,omitempty" jsonschema:"why this server's log could not be searched: it has no app that keeps one, or would not be read"`
@@ -122,8 +116,7 @@ type logInfo struct {
 	Note    string `json:"note,omitempty"`
 }
 
-// logOf finds the app that keeps a server's searchable log, and what the
-// app's configuration says of how much it keeps.
+// logOf finds the app that keeps a server's searchable log, and what the app's configuration says of how much it keeps.
 func logOf(ctx context.Context, srv *servers.Server) (q technitium.LogQuery, info logInfo, err error) {
 	info = logInfo{Server: srv.Name}
 	apps, err := appsOf(ctx, srv)
@@ -155,8 +148,7 @@ func queryLog(ctx context.Context, srv *servers.Server, q technitium.LogQuery) (
 	return &page, nil
 }
 
-// logKeeps is what an app's configuration says of how much its log keeps,
-// and anything of it worth a note. The configuration is the app's own to lay
+// logKeeps is what an app's configuration says of how much its log keeps, and anything of it worth a note. The configuration is the app's own to lay
 // out: it is read for what is known of it, and passed over otherwise.
 func logKeeps(ctx context.Context, srv *servers.Server, app string) (keeps, said string) {
 	text, err := appConfig(ctx, srv, app)

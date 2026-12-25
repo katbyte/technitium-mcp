@@ -15,8 +15,7 @@ const (
 	logAppConfig = `{"config":"{\"enableLogging\": true, \"maxLogDays\": 7, \"maxLogRecords\": 10000}"}`
 )
 
-// logged is an entry of a log as a canned server gives one, for a query
-// answered from the server's own zone.
+// logged is an entry of a log as a canned server gives one, for a query answered from the server's own zone.
 func logged(at, client, name, recordType, rcode, answer string) string {
 	text := "null"
 	if answer != "" {
@@ -50,9 +49,8 @@ func logPair(t *testing.T) *pair {
 	return p
 }
 
-// log_search lists the servers' queries together in the order of their
-// times, or counts them by who asked or what for, and says of each server's
-// log what keeps it and how far back it goes.
+// log_search lists the servers' queries together in the order of their times, or counts them by who asked or what for, and says of each server's log
+// what keeps it and how far back it goes.
 func TestLogSearch(t *testing.T) {
 	t.Parallel()
 
@@ -156,8 +154,8 @@ func TestLogSearch(t *testing.T) {
 	}
 }
 
-// One server pages its own log, so a page of its queries is read from the pages holding it and no more: an offset inside a page reads that page
-// and the next, and an offset past the end gives nothing, though the server answers a page past its end with its last.
+// One server pages its own log, so a page of its queries is read from the pages holding it and no more: an offset inside a page reads that page and
+// the next, and an offset past the end gives nothing, though the server answers a page past its end with its last.
 func TestLogSearchOneServer(t *testing.T) {
 	t.Parallel()
 
@@ -191,8 +189,7 @@ func TestLogSearchOneServer(t *testing.T) {
 	}
 }
 
-// A server with no app that keeps a log says so, and how to have one; and
-// what the app's configuration says of the log is passed on.
+// A server with no app that keeps a log says so, and how to have one; and what the app's configuration says of the log is passed on.
 func TestLogSearchWithoutALog(t *testing.T) {
 	t.Parallel()
 

@@ -13,15 +13,15 @@ import (
 	"sync"
 )
 
-// This file is written by hand, beside the generated ones: a record's value on one line as a zone file writes it, its options, and the options
-// each record type is added, changed and deleted with, whose names differ from type to type.
+// This file is written by hand, beside the generated ones: a record's value on one line as a zone file writes it, its options, and the options each
+// record type is added, changed and deleted with, whose names differ from type to type.
 
-// RData is a record's data by field, under the names the server writes them: ipAddress for an A, cname for a CNAME, preference and exchange for
-// an MX.
+// RData is a record's data by field, under the names the server writes them: ipAddress for an A, cname for a CNAME, preference and exchange for an
+// MX.
 type RData map[string]any
 
-// field is one field of the data as text, "" when it is not there. A list is written with commas between its entries, and a table of parameters,
-// as an SVCB record's, as key=value pairs in the order of their keys.
+// field is one field of the data as text, "" when it is not there. A list is written with commas between its entries, and a table of parameters, as
+// an SVCB record's, as key=value pairs in the order of their keys.
 func (d RData) field(name string) string {
 	switch v := d[name].(type) {
 	case string:
@@ -64,11 +64,11 @@ func (d RData) field(name string) string {
 type dataField struct {
 	// name is the field in a record's data as it is read, and param the parameter it is sent as: the same word for most types
 	name, param string
-	// fresh is the parameter an update takes the field's new value in. One that is param again is the whole of a record that is the only one at
-	// its name, a CNAME's target: an update takes the new one there and no old one. "" is a field an update cannot change, which is sent as it is
+	// fresh is the parameter an update takes the field's new value in. One that is param again is the whole of a record that is the only one at its
+	// name, a CNAME's target: an update takes the new one there and no old one. "" is a field an update cannot change, which is sent as it is
 	fresh string
-	// option fields are no part of which record is meant: they are sent when a record is added and when it is changed, where one left out is
-	// reset, and never to say which record to delete. They may be left out
+	// option fields are no part of which record is meant: they are sent when a record is added and when it is changed, where one left out is reset,
+	// and never to say which record to delete. They may be left out
 	option bool
 	// empty fields may be given as nothing, as a NAPTR's regular expression is as often as not
 	empty bool
@@ -76,8 +76,8 @@ type dataField struct {
 	sometimes bool
 }
 
-// layouts are the fields of each record type's data, in the order a zone file writes them, with the options after. A type not here is one the
-// server has no layout of its own for, which it takes and gives as bytes in hex (see unknownLayout).
+// layouts are the fields of each record type's data, in the order a zone file writes them, with the options after. A type not here is one the server
+// has no layout of its own for, which it takes and gives as bytes in hex (see unknownLayout).
 var layouts = map[string][]dataField{
 	"A":     {{name: "ipAddress", param: "ipAddress", fresh: "newIpAddress"}},
 	"AAAA":  {{name: "ipAddress", param: "ipAddress", fresh: "newIpAddress"}},
@@ -106,15 +106,15 @@ var layouts = map[string][]dataField{
 // between every key and value, and "false" for none.
 var svcLayout = []dataField{{name: "svcPriority", param: "svcPriority", fresh: "newSvcPriority"}, {name: "svcTargetName", param: "svcTargetName", fresh: "newSvcTargetName"}, {name: "svcParams", param: "svcParams", fresh: "newSvcParams", empty: true}, {name: "autoIpv4Hint", param: "autoIpv4Hint", fresh: "autoIpv4Hint", option: true}, {name: "autoIpv6Hint", param: "autoIpv6Hint", fresh: "autoIpv6Hint", option: true}}
 
-// unknownLayout is the data of a type the server has no layout for - a LOC, an HINFO, a NULL - which it takes and gives as bytes written in hex
-// with colons between, 01:02:03.
+// unknownLayout is the data of a type the server has no layout for - a LOC, an HINFO, a NULL - which it takes and gives as bytes written in hex with
+// colons between, 01:02:03.
 var unknownLayout = []dataField{{name: "value", param: "rdata", fresh: "newRData"}}
 
 // soaFields are an SOA record's fields in the order a zone file writes them.
 var soaFields = []string{"primaryNameServer", "responsiblePerson", "serial", "refresh", "retry", "expire", "minimum"}
 
-// readFields are the fields the server writes for the types it gives and never takes, beside the ones of the types it does: each is a record's
-// even when it is 0, an NSEC3's iterations most of all.
+// readFields are the fields the server writes for the types it gives and never takes, beside the ones of the types it does: each is a record's even
+// when it is 0, an NSEC3's iterations most of all.
 var readFields = map[string][]string{
 	"SOA":        append(slices.Clone(soaFields), "useSerialDateScheme"),
 	"RRSIG":      {"typeCovered", "algorithm", "algorithmNumber", "labels", "originalTtl", "signatureExpiration", "signatureInception", "keyTag", "signersName", "signature"},
@@ -126,8 +126,8 @@ var readFields = map[string][]string{
 	"ALIAS":      {"type", "alias"},
 }
 
-// fixedTypes are the types that are not written as a record is: a zone's SOA is changed with SOA.Options and never added or deleted, and the
-// DNSSEC types are the server's own to make when it signs a zone.
+// fixedTypes are the types that are not written as a record is: a zone's SOA is changed with SOA.Options and never added or deleted, and the DNSSEC
+// types are the server's own to make when it signs a zone.
 var fixedTypes = []string{"SOA", "DNSKEY", "RRSIG", "NSEC", "NSEC3", "NSEC3PARAM", "ZONEMD"}
 
 // layoutOf is the fields of a record type's data.
@@ -151,8 +151,8 @@ var dataFields = sync.OnceValue(func() map[string]int {
 	return out
 })
 
-// Data is the record's data by field: the ones its type always has, even at 0 or false, and any other the server gave. Each is as the server
-// wrote it, a number as a number and a list as a list.
+// Data is the record's data by field: the ones its type always has, even at 0 or false, and any other the server gave. Each is as the server wrote
+// it, a number as a number and a list as a list.
 func (r *Record) Data() RData {
 	out := RData{}
 	if r.RData == nil {
@@ -208,8 +208,8 @@ func plain(v any) any {
 	return out
 }
 
-// sent is a field of a record's data as a call takes it: an SVCB record's parameters with bars between every key and value where they are read
-// with an equals sign and a space, its target as a dot where the server reads the root back as nothing, and glue from the record itself.
+// sent is a field of a record's data as a call takes it: an SVCB record's parameters with bars between every key and value where they are read with
+// an equals sign and a space, its target as a dot where the server reads the root back as nothing, and glue from the record itself.
 func (d RData) sent(recordType string, f dataField) string {
 	// a field may be given under the name it is read as or the one it is sent as
 	value := d.field(f.name)
@@ -261,9 +261,9 @@ var targetField = map[string]string{
 	"ANAME": "aname",
 }
 
-// Value is the record's data on one line, as a zone file would write it: 10.0.0.4 for an A, "10 mail.example.com" for an MX, "1 . alpn=h2,h3"
-// for an HTTPS. What is an option of the record and no part of its value - an NS record's glue, how a forwarder is reached - is not in it. A
-// NAPTR's flags, services and expression are each in quotes, since any of them may be nothing.
+// Value is the record's data on one line, as a zone file would write it: 10.0.0.4 for an A, "10 mail.example.com" for an MX, "1 . alpn=h2,h3" for an
+// HTTPS. What is an option of the record and no part of its value - an NS record's glue, how a forwarder is reached - is not in it. A NAPTR's flags,
+// services and expression are each in quotes, since any of them may be nothing.
 func (r *Record) Value() string {
 	return r.Data().Value(r.Type)
 }
@@ -425,11 +425,11 @@ type NewRecord struct {
 	Overwrite bool
 	// ExpiryTTL is how many seconds after it was last changed the server deletes the record by itself; 0 is never
 	ExpiryTTL int
-	// PTR has the server add the PTR record for an A or an AAAA record's address as well, in the reverse zone it holds for it; with none it
-	// refuses, unless CreatePTRZone has it make the reverse zone too
+	// PTR has the server add the PTR record for an A or an AAAA record's address as well, in the reverse zone it holds for it; with none it refuses,
+	// unless CreatePTRZone has it make the reverse zone too
 	PTR, CreatePTRZone bool
-	// UpdateSVCBHints has the server bring the address hints of the zone's SVCB and HTTPS records that name this A or AAAA record's name, and
-	// are set to keep their hints themselves, up to date with it
+	// UpdateSVCBHints has the server bring the address hints of the zone's SVCB and HTTPS records that name this A or AAAA record's name, and are set
+	// to keep their hints themselves, up to date with it
 	UpdateSVCBHints bool
 }
 
@@ -465,8 +465,8 @@ func (rec NewRecord) Options() (AddRecordOptions, error) {
 }
 
 // DeleteOptions are the record as DeleteRecord takes it: the one at the name with the type and the data given. zone "" is the closest the server
-// holds for the name. hints has the server bring the address hints of the zone's SVCB and HTTPS records that name an A or an AAAA record's name,
-// and are set to keep their hints themselves, up to date with the address gone.
+// holds for the name. hints has the server bring the address hints of the zone's SVCB and HTTPS records that name an A or an AAAA record's name, and
+// are set to keep their hints themselves, up to date with the address gone.
 func (r *Record) DeleteOptions(zone string, hints bool) (DeleteRecordOptions, error) {
 	var out DeleteRecordOptions
 	if r.Name == "" || r.Type == "" {
@@ -548,9 +548,9 @@ func addParams(path, recordType string, data RData) (params, error) {
 	return p, nil
 }
 
-// whichParams are the parameters that say which record is meant, to delete it or to change it: its data without its options. A record that is
-// the only one of its type at its name, a CNAME, is meant by its name and type alone, and the API takes no value for it. A TXT record read from
-// the server is named by its strings exactly, in base64, since its text alone does not say where one string ends and the next begins.
+// whichParams are the parameters that say which record is meant, to delete it or to change it: its data without its options. A record that is the
+// only one of its type at its name, a CNAME, is meant by its name and type alone, and the API takes no value for it. A TXT record read from the
+// server is named by its strings exactly, in base64, since its text alone does not say where one string ends and the next begins.
 func whichParams(path, recordType string, data RData) (params, error) {
 	if err := writableType(path, recordType); err != nil {
 		return nil, err
@@ -579,9 +579,9 @@ func whichParams(path, recordType string, data RData) (params, error) {
 	return p, nil
 }
 
-// RecordUpdate is a record as it should be once changed. Every field is what the record will have: the server keeps nothing an update does not
-// send, so a TTL, a comment or a disabled state left out of one is reset, not kept. Fill it from the record as it is (UpdateOf) and change what
-// is to change.
+// RecordUpdate is a record as it should be once changed. Every field is what the record will have: the server keeps nothing an update does not send,
+// so a TTL, a comment or a disabled state left out of one is reset, not kept. Fill it from the record as it is (UpdateOf) and change what is to
+// change.
 type RecordUpdate struct {
 	// Name is the record's name; a different one moves it there
 	Name     string
@@ -590,16 +590,16 @@ type RecordUpdate struct {
 	Comments string
 	// ExpiryTTL is how many seconds after this change the server deletes the record by itself; 0 is never
 	ExpiryTTL int
-	// Data is the record's data by field, as Record.Data gives it, its options among them: what a forwarder record is reached through, an NS
-	// record's glue. An option left out is reset by the server
+	// Data is the record's data by field, as Record.Data gives it, its options among them: what a forwarder record is reached through, an NS record's
+	// glue. An option left out is reset by the server
 	Data RData
-	// PTR has the server change the PTR record for an A or an AAAA record's address with it, CreatePTRZone make the reverse zone when it holds
-	// none, and UpdateSVCBHints bring the hints of the zone's SVCB and HTTPS records up to date
+	// PTR has the server change the PTR record for an A or an AAAA record's address with it, CreatePTRZone make the reverse zone when it holds none,
+	// and UpdateSVCBHints bring the hints of the zone's SVCB and HTTPS records up to date
 	PTR, CreatePTRZone, UpdateSVCBHints bool
 }
 
-// UpdateOf is a record as it is, to change and hand to RecordUpdate.Options: its data with its options, and an NS record's glue with them. What
-// the server never gives back cannot be carried over.
+// UpdateOf is a record as it is, to change and hand to RecordUpdate.Options: its data with its options, and an NS record's glue with them. What the
+// server never gives back cannot be carried over.
 func UpdateOf(rec *Record) RecordUpdate {
 	return RecordUpdate{Name: rec.Name, TTL: rec.Ttl, Disabled: rec.Disabled, Comments: rec.Comments, ExpiryTTL: rec.ExpiryTtl, Data: rec.writable()}
 }
@@ -649,8 +649,8 @@ func (want RecordUpdate) Options(zone string, current *Record) (UpdateRecordOpti
 	return out, err
 }
 
-// Options are a zone's SOA record changed to say this: current is the record as it stands, whose TTL and comment are kept; the serial is the
-// server's own to count, and is sent as it is.
+// Options are a zone's SOA record changed to say this: current is the record as it stands, whose TTL and comment are kept; the serial is the server's
+// own to count, and is sent as it is.
 func (soa SOA) Options(zone string, current *Record) (UpdateRecordOptions, error) {
 	var out UpdateRecordOptions
 	if zone == "" || current == nil || current.Type != "SOA" {
@@ -664,8 +664,8 @@ func (soa SOA) Options(zone string, current *Record) (UpdateRecordOptions, error
 	return out, err
 }
 
-// WritableTypes are the record types the server has a layout of its own for, which the record options are built from field by field. Any other
-// type but the ones a server keeps for itself is written too, as bytes in hex.
+// WritableTypes are the record types the server has a layout of its own for, which the record options are built from field by field. Any other type
+// but the ones a server keeps for itself is written too, as bytes in hex.
 func WritableTypes() []string {
 	return slices.Sorted(maps.Keys(layouts))
 }
@@ -697,10 +697,9 @@ func words(value string) []string {
 	return out
 }
 
-// ParseValue reads a record's data from its value on one line, as Value writes one: an address for an A, "10 mail.example.com" for an MX,
-// "1 . alpn=h2,h3 port=443" for an HTTPS. A TXT record's value is its whole text, spaces and all; an APP record's is the app's name, which may
-// hold spaces, and then its class; a type the server has no layout for is its bytes in hex, 01:02:03. The options of a record are no part of
-// its value.
+// ParseValue reads a record's data from its value on one line, as Value writes one: an address for an A, "10 mail.example.com" for an MX, "1 .
+// alpn=h2,h3 port=443" for an HTTPS. A TXT record's value is its whole text, spaces and all; an APP record's is the app's name, which may hold
+// spaces, and then its class; a type the server has no layout for is its bytes in hex, 01:02:03. The options of a record are no part of its value.
 func ParseValue(recordType, value string) (RData, error) {
 	if err := writableType("a record", recordType); err != nil {
 		return nil, err

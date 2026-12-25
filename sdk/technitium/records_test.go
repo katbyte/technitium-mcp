@@ -44,8 +44,8 @@ func recordParams(sent url.Values) string {
 	return strings.Join(out, " ")
 }
 
-// Every type the server has a layout for is read from one line, added, changed and deleted with the parameters the server reads for the type,
-// from the data as the server gives it back.
+// Every type the server has a layout for is read from one line, added, changed and deleted with the parameters the server reads for the type, from
+// the data as the server gives it back.
 func TestEveryRecordTypeIsWritten(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +129,7 @@ func TestEveryRecordTypeIsWritten(t *testing.T) {
 	}
 }
 
-// What is an option of a record and no part of its value is sent when it is given, under the name the server reads it back as or the one it
-// takes.
+// What is an option of a record and no part of its value is sent when it is given, under the name the server reads it back as or the one it takes.
 func TestRecordOptions(t *testing.T) {
 	t.Parallel()
 
@@ -213,8 +212,8 @@ func TestRecordOptionsByName(t *testing.T) {
 	}
 }
 
-// An update sends which record it is, by its data as it is, and everything it is to be afterwards: the server resets a TTL, a comment or a
-// disabled state an update leaves out, so none is ever left out.
+// An update sends which record it is, by its data as it is, and everything it is to be afterwards: the server resets a TTL, a comment or a disabled
+// state an update leaves out, so none is ever left out.
 func TestUpdateRecord(t *testing.T) {
 	t.Parallel()
 

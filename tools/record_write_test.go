@@ -9,8 +9,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// writePair is two servers for the writes: dock holds a zone and the reverse
-// zone for its addresses as its own, and rpi holds the zone as a copy.
+// writePair is two servers for the writes: dock holds a zone and the reverse zone for its addresses as its own, and rpi holds the zone as a copy.
 func writePair(t *testing.T) *pair {
 	t.Helper()
 
@@ -53,8 +52,7 @@ func writes(server *technitiumtest.Server) []string {
 	return out
 }
 
-// A record that is not there is added, and the answer is the records before
-// and after, read back; one that is there already is left alone, and one
+// A record that is not there is added, and the answer is the records before and after, read back; one that is there already is left alone, and one
 // whose TTL or comment differ is changed in place with the rest kept.
 func TestRecordSet(t *testing.T) {
 	t.Parallel()
@@ -97,8 +95,7 @@ func TestRecordSet(t *testing.T) {
 	}
 }
 
-// replaces changes the record named into the new one, keeping its TTL and
-// comment, and with ptr moves the address's PTR with it; only makes the
+// replaces changes the record named into the new one, keeping its TTL and comment, and with ptr moves the address's PTR with it; only makes the
 // record the single one of its type.
 func TestRecordSetReplacesAndOnly(t *testing.T) {
 	t.Parallel()
@@ -162,8 +159,7 @@ func TestRecordSetReplacesAndOnly(t *testing.T) {
 	}
 }
 
-// A dry run says what would be done and sends nothing that changes the
-// server.
+// A dry run says what would be done and sends nothing that changes the server.
 func TestRecordSetDryRun(t *testing.T) {
 	t.Parallel()
 
@@ -190,8 +186,7 @@ func TestRecordSetDryRun(t *testing.T) {
 	}
 }
 
-// What cannot be done is refused before anything is changed, saying why and
-// what to do: a copy of a zone names the server that holds it as its own.
+// What cannot be done is refused before anything is changed, saying why and what to do: a copy of a zone names the server that holds it as its own.
 func TestRecordSetRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -233,10 +228,8 @@ func TestRecordSetRefusals(t *testing.T) {
 	}
 }
 
-// Records of one type at a name share one TTL, and the server rewrites them
-// all when it changes - dropping their comments. A record added beside others
-// takes their TTL unless given one, and when a TTL is given the others'
-// comments are put back.
+// Records of one type at a name share one TTL, and the server rewrites them all when it changes - dropping their comments. A record added beside
+// others takes their TTL unless given one, and when a TTL is given the others' comments are put back.
 func TestRecordSetKeepsTheOtherRecordsComments(t *testing.T) {
 	t.Parallel()
 
@@ -253,8 +246,7 @@ func TestRecordSetKeepsTheOtherRecordsComments(t *testing.T) {
 		t.Errorf("added beside another = %v with %v", got, p.dock.Last("zones/records/add").Params)
 	}
 
-	// with a TTL given, the server sets it on the other too and drops its
-	// comment, which is put back
+	// with a TTL given, the server sets it on the other too and drops its comment, which is put back
 	at(p.dock, "emby.example.com", embyA)
 	p.dock.Then("zones/records/add", func(technitiumtest.Request) {
 		at(p.dock, "emby.example.com", `{"name":"emby.example.com","type":"A","ttl":600,"rData":{"ipAddress":"10.0.0.4"}}`, `{"name":"emby.example.com","type":"A","ttl":600,"rData":{"ipAddress":"10.0.0.9"}}`)
@@ -279,8 +271,7 @@ func TestRecordSetKeepsTheOtherRecordsComments(t *testing.T) {
 	}
 }
 
-// record_delete deletes the record named and answers with it as it was; with
-// several of a type it wants to know which, or all of them.
+// record_delete deletes the record named and answers with it as it was; with several of a type it wants to know which, or all of them.
 func TestRecordDelete(t *testing.T) {
 	t.Parallel()
 
@@ -371,8 +362,8 @@ func TestRecordDelete(t *testing.T) {
 	}
 }
 
-// A record set with ptr and a TTL brings the PTR that names it to the same
-// TTL, and leaves alone one that has it already or when no TTL was asked for.
+// A record set with ptr and a TTL brings the PTR that names it to the same TTL, and leaves alone one that has it already or when no TTL was asked
+// for.
 func TestRecordSetAlignsThePTRsTTL(t *testing.T) {
 	t.Parallel()
 

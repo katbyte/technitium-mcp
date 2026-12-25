@@ -8,29 +8,23 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// The answers a server's own zones give for a name, as view.lookup finds
-// them.
+// The answers a server's own zones give for a name, as view.lookup finds them.
 const (
 	// nameExists: there are records at the name
 	nameExists = "exists"
 	// nameWildcard: there are none, and a wildcard's answer for it
 	nameWildcard = "wildcard"
-	// nameDisabled: the only records at the name are disabled, so it does
-	// not resolve though it looks as if it should
+	// nameDisabled: the only records at the name are disabled, so it does not resolve though it looks as if it should
 	nameDisabled = "disabled"
-	// nameDelegated: the name is under a part of the zone handed to other
-	// name servers
+	// nameDelegated: the name is under a part of the zone handed to other name servers
 	nameDelegated = "delegated"
-	// nameMissing: a zone here is where the name belongs, and has nothing
-	// for it
+	// nameMissing: a zone here is where the name belongs, and has nothing for it
 	nameMissing = "missing"
-	// nameNoZone: no zone here holds the name, so the server resolves it
-	// like any name that is not its own
+	// nameNoZone: no zone here holds the name, so the server resolves it like any name that is not its own
 	nameNoZone = "no_zone"
 )
 
-// maxChain is how many names a chain of CNAMEs is followed through: more is
-// a loop, or as good as one.
+// maxChain is how many names a chain of CNAMEs is followed through: more is a loop, or as good as one.
 const maxChain = 16
 
 // viewZone is one zone of a server as a name is looked up in it.
@@ -38,23 +32,19 @@ type viewZone struct {
 	name string
 	// records are the zone's records by the name they are at
 	records map[string][]*technitium.Record
-	// names are every name with a record and every name above one: a name
-	// with nothing at it and something under it exists all the same
+	// names are every name with a record and every name above one: a name with nothing at it and something under it exists all the same
 	names map[string]bool
 }
 
-// view is one server's zones as it answers from them: what a name looked up
-// there finds, without asking the server. It is how the tools that check
+// view is one server's zones as it answers from them: what a name looked up there finds, without asking the server. It is how the tools that check
 // many names, or every record, read each zone once.
 type view struct {
 	server string
-	// zones are longest name first, so the first that holds a name is the
-	// closest
+	// zones are longest name first, so the first that holds a name is the closest
 	zones []*viewZone
 }
 
-// signing reports whether a record type is one DNSSEC keeps beside the
-// records it signs: it is at a name without being an answer for it.
+// signing reports whether a record type is one DNSSEC keeps beside the records it signs: it is at a name without being an answer for it.
 func signing(recordType string) bool {
 	switch recordType {
 	case "RRSIG", "NSEC", "NSEC3", "NSEC3PARAM", "DNSKEY":
@@ -93,8 +83,7 @@ func viewOf(inv *inventory, server string) *view {
 	return v
 }
 
-// zoneFor is the closest zone the server holds for a name, nil when it holds
-// none.
+// zoneFor is the closest zone the server holds for a name, nil when it holds none.
 func (v *view) zoneFor(name string) *viewZone {
 	for _, z := range v.zones {
 		if name == z.name || strings.HasSuffix(name, "."+z.name) {
@@ -112,8 +101,7 @@ type nameAnswer struct {
 	zone string
 	// records answer for the name: the ones at it, or a wildcard's
 	records []*technitium.Record
-	// wildcard is the wildcard name that answers, and delegated the name the
-	// zone hands on from
+	// wildcard is the wildcard name that answers, and delegated the name the zone hands on from
 	wildcard, delegated string
 }
 
@@ -129,10 +117,8 @@ func enabled(records []*technitium.Record) []*technitium.Record {
 	return out
 }
 
-// lookup is what the server's own zones give for a name, by the rules a name
-// server answers by: the records at the name; or, with none there, a
-// delegation above it; or the wildcard at the closest name above it that
-// exists; or nothing.
+// lookup is what the server's own zones give for a name, by the rules a name server answers by: the records at the name; or, with none there, a
+// delegation above it; or the wildcard at the closest name above it that exists; or nothing.
 func (v *view) lookup(name string) nameAnswer {
 	name = cleanName(name)
 	z := v.zoneFor(name)
@@ -141,8 +127,7 @@ func (v *view) lookup(name string) nameAnswer {
 	}
 	out := nameAnswer{zone: z.name}
 
-	// a part of the zone handed to other name servers answers for
-	// everything under it, whatever else is there
+	// a part of the zone handed to other name servers answers for everything under it, whatever else is there
 	for at := name; at != z.name; _, at, _ = strings.Cut(at, ".") {
 		if at != name && slices.ContainsFunc(enabled(z.records[at]), func(r *technitium.Record) bool { return r.Type == "NS" }) {
 			out.status, out.delegated = nameDelegated, at
@@ -160,8 +145,7 @@ func (v *view) lookup(name string) nameAnswer {
 
 		return out
 	}
-	// a name with nothing at it and something under it exists, and no
-	// wildcard answers for a name that exists
+	// a name with nothing at it and something under it exists, and no wildcard answers for a name that exists
 	if z.names[name] {
 		out.status = nameMissing
 
@@ -183,8 +167,7 @@ func (v *view) lookup(name string) nameAnswer {
 	return out
 }
 
-// resolved is where a name ends when its CNAMEs are followed through the
-// server's own zones.
+// resolved is where a name ends when its CNAMEs are followed through the server's own zones.
 type resolved struct {
 	nameAnswer
 
@@ -192,13 +175,11 @@ type resolved struct {
 	chain []string
 	// ends are the addresses it ends at
 	ends []string
-	// problem is why it ends nowhere, when it does: a target with no
-	// record, a loop, a target in no zone here
+	// problem is why it ends nowhere, when it does: a target with no record, a loop, a target in no zone here
 	problem string
 }
 
-// resolve looks a name up and follows the CNAME it finds, and the next, to
-// the addresses at the end - as far as the server's own zones go.
+// resolve looks a name up and follows the CNAME it finds, and the next, to the addresses at the end - as far as the server's own zones go.
 func (v *view) resolve(name string) resolved {
 	out := resolved{nameAnswer: v.lookup(name)}
 	at, seen := out.nameAnswer, map[string]bool{cleanName(name): true}

@@ -14,8 +14,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// The zones the tests of every kind of record and of a zone's keys make and
-// delete again.
+// The zones the tests of every kind of record and of a zone's keys make and delete again.
 const (
 	kindsZone    = "acc-kinds.test"
 	kindsForward = "acc-forward.test"
@@ -23,8 +22,7 @@ const (
 	importZone   = "acc-import.test"
 )
 
-// heldRecord reads a record of a type at a name from the first server
-// itself, nil when it holds none.
+// heldRecord reads a record of a type at a name from the first server itself, nil when it holds none.
 func heldRecord(t *testing.T, zone, name, recordType string) *technitium.Record {
 	t.Helper()
 
@@ -41,8 +39,7 @@ func heldRecord(t *testing.T, zone, name, recordType string) *technitium.Record 
 	return nil
 }
 
-// Every kind of record the server has is set from its one line, read back
-// from the server as that line with what it was given beside it, left alone
+// Every kind of record the server has is set from its one line, read back from the server as that line with what it was given beside it, left alone
 // when set again, and deleted.
 //
 //nolint:paralleltest // it makes and deletes zones, which a test reading every zone beside it would list and then not find
@@ -130,10 +127,8 @@ func TestRecordsOfEveryKind(t *testing.T) {
 	suite.Call(t, "zone_delete", on(map[string]any{"zone": kindsForward}))
 }
 
-// A zone is given the keys a transfer and an update must be signed with, and
-// loses them again; it numbers its changes by the day when told to; and with
-// a second server, a copy of it is told where its primary is and how to
-// transfer.
+// A zone is given the keys a transfer and an update must be signed with, and loses them again; it numbers its changes by the day when told to; and
+// with a second server, a copy of it is told where its primary is and how to transfer.
 //
 //nolint:paralleltest // it makes and deletes zones and gives the server a transfer key, which the tests reading the zones and the settings beside it would see
 func TestZoneKeysSerialAndCopies(t *testing.T) {
@@ -195,8 +190,7 @@ func TestZoneKeysSerialAndCopies(t *testing.T) {
 	suite.Call(t, "zone_delete", on(map[string]any{"zone": keyedZone}))
 }
 
-// A scope is made with the rest of what it can hand out, read back with it,
-// left alone when set again, renamed and deleted.
+// A scope is made with the rest of what it can hand out, read back with it, left alone when set again, renamed and deleted.
 //
 //nolint:paralleltest // it makes a scope, which the tests of the servers' DHCP beside it would count
 func TestScopeTheRest(t *testing.T) {
@@ -242,8 +236,7 @@ func TestScopeTheRest(t *testing.T) {
 	}
 }
 
-// A name's records are copied in from a name server, and the smaller things
-// the reading tools pass on are taken by a real server.
+// A name's records are copied in from a name server, and the smaller things the reading tools pass on are taken by a real server.
 //
 //nolint:paralleltest // it makes and deletes a zone, which a test reading every zone beside it would list and then not find
 func TestImportAndTheRest(t *testing.T) {
@@ -288,8 +281,7 @@ func TestImportAndTheRest(t *testing.T) {
 	suite.Call(t, "zone_delete", on(map[string]any{"zone": importZone}))
 }
 
-// A forwarder that is not there is found by asking it: the server is given
-// one, the audit says so by its address, and with the forwarder taken off
+// A forwarder that is not there is found by asking it: the server is given one, the audit says so by its address, and with the forwarder taken off
 // again it has nothing to say of it.
 //
 //nolint:paralleltest // it sets the server's forwarders, which every test that has the server resolve a name beside it would be sent to

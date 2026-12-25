@@ -72,8 +72,7 @@ func setTSIGKey(ctx context.Context, c *technitium.Client, name string) error {
 	return err
 }
 
-// Every record type the server has a layout for is added from its one line,
-// read back as that line, changed with its options kept, and deleted; and a
+// Every record type the server has a layout for is added from its one line, read back as that line, changed with its options kept, and deleted; and a
 // type it has none for is written as bytes.
 func TestEveryRecordType(t *testing.T) {
 	t.Parallel()
@@ -218,9 +217,8 @@ func optionsOrNone(rec *technitium.Record) map[string]string {
 	return rec.Options()
 }
 
-// Every option a zone has is set and read back: the keys a transfer and an
-// update are signed with, a copy's primary, a catalog's members, and a serial
-// by the day; zones are listed a page at a time and deleted several at once.
+// Every option a zone has is set and read back: the keys a transfer and an update are signed with, a copy's primary, a catalog's members, and a
+// serial by the day; zones are listed a page at a time and deleted several at once.
 //
 //nolint:paralleltest // it gives the server a transfer key, which the tests that read its settings would see beside what they expect
 func TestZonesWhole(t *testing.T) {
@@ -349,8 +347,7 @@ func TestZonesWhole(t *testing.T) {
 	}
 }
 
-// A forwarder zone is made with how its name server is reached, and a name's
-// records are copied in from where they are held.
+// A forwarder zone is made with how its name server is reached, and a name's records are copied in from where they are held.
 func TestForwardersAndImports(t *testing.T) {
 	t.Parallel()
 
@@ -384,8 +381,7 @@ func TestForwardersAndImports(t *testing.T) {
 	}
 }
 
-// The lists and the cache walked upward, and the statistics asked for their
-// other ways.
+// The lists and the cache walked upward, and the statistics asked for their other ways.
 func TestWalksAndCounts(t *testing.T) {
 	t.Parallel()
 
@@ -448,8 +444,7 @@ func TestWalksAndCounts(t *testing.T) {
 	}
 }
 
-// A scope is set with everything it can hand out, read back, cleared and
-// renamed.
+// A scope is set with everything it can hand out, read back, cleared and renamed.
 func TestScopeWhole(t *testing.T) {
 	t.Parallel()
 

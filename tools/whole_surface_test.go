@@ -12,8 +12,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// Every record type is set from one line, what a type has beside its value
-// goes in options, and a record changed keeps the options it was not given:
+// Every record type is set from one line, what a type has beside its value goes in options, and a record changed keeps the options it was not given:
 // the server resets what a change leaves out.
 func TestRecordSetEveryTypeAndItsOptions(t *testing.T) {
 	t.Parallel()
@@ -52,8 +51,8 @@ func TestRecordSetEveryTypeAndItsOptions(t *testing.T) {
 		t.Errorf("changes = %q", got)
 	}
 
-	// an app's record, by the app's name with its spaces, with what the app is told
-	// the canned server holds nothing it is sent, which the tool says of each: what it sent is what is looked at
+	// an app's record, by the app's name with its spaces, with what the app is told the canned server holds nothing it is sent, which the tool says
+	// of each: what it sent is what is looked at
 	const notHeld = "the server took the change and does not hold"
 	if msg := suite.CallErr(t, "record_set", map[string]any{"server": "dock", "name": "www.example.com", "type": "APP", "value": "Split Horizon SplitHorizon.SimpleAddress", "options": map[string]string{"recordData": `{"private":["10.0.0.4"]}`}}); !strings.Contains(msg, notHeld) {
 		t.Errorf("an app's record = %q", msg)
@@ -124,8 +123,7 @@ func TestRecordSetEveryTypeAndItsOptions(t *testing.T) {
 	}
 }
 
-// A scope is set with the rest of what it can hand out, renamed, and read
-// back with it; set again as it is, nothing is sent.
+// A scope is set with the rest of what it can hand out, renamed, and read back with it; set again as it is, nothing is sent.
 func TestDHCPScopeSetTheRest(t *testing.T) {
 	t.Parallel()
 
@@ -189,8 +187,8 @@ func withArg(args map[string]any, name string, value any) map[string]any {
 	return out
 }
 
-// The smaller things a tool passes on: a network to ask as if from, the class
-// a query was asked in, how the clients are listed, and a list walked upward.
+// The smaller things a tool passes on: a network to ask as if from, the class a query was asked in, how the clients are listed, and a list walked
+// upward.
 func TestTheRestOfWhatToolsPassOn(t *testing.T) {
 	t.Parallel()
 
@@ -242,8 +240,7 @@ func TestTheRestOfWhatToolsPassOn(t *testing.T) {
 	}
 }
 
-// A name's records are copied in from another name server: asked for first,
-// so that nothing is written when there is nothing to copy, and a dry run
+// A name's records are copied in from another name server: asked for first, so that nothing is written when there is nothing to copy, and a dry run
 // says where they would go.
 func TestDNSImport(t *testing.T) {
 	t.Parallel()

@@ -16,10 +16,8 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// The blocking fixtures, on the first server: a name it blocks, a name under
-// that one it allows all the same, and a blocked name that its own zone
-// answers for, which is the mistake the audit is there to find. The names
-// are under .example, which is nobody's: a server answers for .test itself
+// The blocking fixtures, on the first server: a name it blocks, a name under that one it allows all the same, and a blocked name that its own zone
+// answers for, which is the mistake the audit is there to find. The names are under .example, which is nobody's: a server answers for .test itself
 // before it looks at any list, so nothing under .test can be seen blocked.
 const (
 	blockedName = "ads.acc-blocked.example"
@@ -30,15 +28,12 @@ const (
 	viaSecond   = "tmp2.acc-changed.example"
 )
 
-// askedTimes is how often the fixtures ask the first server for one of its
-// own names through its DNS port, and how often for the blocked one: what
+// askedTimes is how often the fixtures ask the first server for one of its own names through its DNS port, and how often for the blocked one: what
 // its statistics then have to show.
 const askedTimes = 3
 
-// makeBlocking puts the fixtures on the first server's lists, and asks it
-// for a name of its own and for a blocked one as a client does, through its
-// DNS port, so its statistics have something in them by the time they are
-// read. In a cluster the second node has the lists once it has copied them.
+// makeBlocking puts the fixtures on the first server's lists, and asks it for a name of its own and for a blocked one as a client does, through its
+// DNS port, so its statistics have something in them by the time they are read. In a cluster the second node has the lists once it has copied them.
 func makeBlocking(ctx context.Context, first *technitium.Client) error {
 	for _, name := range []string{blockedName, heldName} {
 		if _, err := first.BlockZone(ctx, technitium.BlockZoneOptions{Domain: name}); err != nil {
@@ -76,8 +71,7 @@ func makeBlocking(ctx context.Context, first *technitium.Client) error {
 	return nil
 }
 
-// removeBlocking takes the suite's names off every server's lists, and
-// leaves blocking on with no lists to fetch, as a new server has it.
+// removeBlocking takes the suite's names off every server's lists, and leaves blocking on with no lists to fetch, as a new server has it.
 func removeBlocking(ctx context.Context) error {
 	var errs []error
 	for _, srv := range world.Set.Every() {
@@ -115,12 +109,9 @@ func check(t *testing.T, checks []map[string]any, name, server string) map[strin
 	return nil
 }
 
-// What the servers block: a name is said to be blocked and by which entry,
-// an allowed one and one a zone answers for are said not to be and why, the
-// lists are set side by side, the audit finds the entry that does nothing
-// and, of servers on their own, that they do not block alike; and then a
-// name is put on a list and taken off, on the first server and in a cluster
-// on its second node, which sends the change to the first.
+// What the servers block: a name is said to be blocked and by which entry, an allowed one and one a zone answers for are said not to be and why, the
+// lists are set side by side, the audit finds the entry that does nothing and, of servers on their own, that they do not block alike; and then a name
+// is put on a list and taken off, on the first server and in a cluster on its second node, which sends the change to the first.
 func TestBlocking(t *testing.T) {
 	t.Parallel()
 
@@ -312,11 +303,9 @@ func TestBlocking(t *testing.T) {
 	}
 }
 
-// Blocking paused, and given a list that cannot be fetched: each is said by
-// block_list and by block_check, and found by the audit.
+// Blocking paused, and given a list that cannot be fetched: each is said by block_list and by block_check, and found by the audit.
 //
-// It does not run beside the other tests: while blocking is paused nothing
-// they block is blocked.
+// It does not run beside the other tests: while blocking is paused nothing they block is blocked.
 //
 //nolint:paralleltest // it pauses the servers' blocking, under any test running beside it
 func TestBlockingSwitchedOff(t *testing.T) {
@@ -454,8 +443,7 @@ func mustUTC(t *testing.T, at technitium.Time) string {
 	return at.UTC().Format(time.RFC3339)
 }
 
-// server_stats counts what the fixtures asked the first server through its
-// DNS port: its own name answered from its zone, and a blocked one refused,
+// server_stats counts what the fixtures asked the first server through its DNS port: its own name answered from its zone, and a blocked one refused,
 // from the one client that asked.
 func TestServerStats(t *testing.T) {
 	t.Parallel()
@@ -526,8 +514,7 @@ func TestServerStats(t *testing.T) {
 	}
 }
 
-// log_search reads what the fixtures asked the first server through its DNS
-// port out of the log its app keeps: listed with who asked and what they
+// log_search reads what the fixtures asked the first server through its DNS port out of the log its app keeps: listed with who asked and what they
 // were told, narrowed by each filter, and counted by who asked.
 func TestLogSearch(t *testing.T) {
 	t.Parallel()

@@ -15,16 +15,13 @@ import (
 )
 
 const (
-	// askedItself is how an answer says a server answered the question
-	// itself, as it would a client's
+	// askedItself is how an answer says a server answered the question itself, as it would a client's
 	askedItself = "itself"
-	// resolverRecursive is what a resolvers entry asks for the server's own
-	// recursion by
+	// resolverRecursive is what a resolvers entry asks for the server's own recursion by
 	resolverRecursive = "recursive"
 )
 
-// resolveRow is one answer to a question: one server's own, or what another
-// name server told that server.
+// resolveRow is one answer to a question: one server's own, or what another name server told that server.
 type resolveRow struct {
 	Server string `json:"server"          jsonschema:"the configured server that put the question"`
 	Asked  string `json:"asked"           jsonschema:"who answered: itself, the server answering as it would a client - its own zones, then its cache, its forwarders or recursion, its block lists applied; recursive, the server resolving from the root past all of those; or the address of the other name server it asked"`
@@ -46,8 +43,8 @@ func (r *resolveRow) same(o *resolveRow) bool {
 	return r.Error == "" && o.Error == "" && r.Result == o.Result && slices.Equal(r.Answers, o.Answers) && (r.Blocked == "") == (o.Blocked == "")
 }
 
-// resolve has a server put a question to a name server, itself unless another is named, and gives the answer: what a client of the server would
-// be told. A name that does not exist is an answer, with its result, and no error.
+// resolve has a server put a question to a name server, itself unless another is named, and gives the answer: what a client of the server would be
+// told. A name that does not exist is an answer, with its result, and no error.
 func resolve(ctx context.Context, srv *servers.Server, q technitium.ResolveQuery) (*technitium.DnsDatagram, error) {
 	if q.Name == "" {
 		return nil, errors.New("dnsClient/resolve: which name")
@@ -56,8 +53,8 @@ func resolve(ctx context.Context, srv *servers.Server, q technitium.ResolveQuery
 	return answerOf(client.Record(srv.API.ResolveQuery(ctx, q.Options())))
 }
 
-// importResolved asks a question as resolve does and writes the records of the answer into a zone of the server's own, which changes the server
-// where resolve only asks.
+// importResolved asks a question as resolve does and writes the records of the answer into a zone of the server's own, which changes the server where
+// resolve only asks.
 func importResolved(ctx context.Context, srv *servers.Server, q technitium.ResolveQuery) (*technitium.DnsDatagram, error) {
 	if q.Name == "" {
 		return nil, errors.New("dnsClient/resolve: which name")
@@ -78,16 +75,15 @@ func answerOf(asked technitium.ResolveQueryAnswer, err error) (*technitium.DnsDa
 	return asked.Result, nil
 }
 
-// healthCheck asks a server to resolve a name for itself, which says whether it is running and can resolve at all; nothing of it is written to
-// the log of queries. "" asks for localhost.
+// healthCheck asks a server to resolve a name for itself, which says whether it is running and can resolve at all; nothing of it is written to the
+// log of queries. "" asks for localhost.
 func healthCheck(ctx context.Context, srv *servers.Server, name string) error {
 	_, err := srv.API.HealthCheck(ctx, technitium.HealthCheckOptions{Domain: name})
 
 	return err
 }
 
-// resolveRowOf puts one question to one name server through one configured
-// server.
+// resolveRowOf puts one question to one name server through one configured server.
 func resolveRowOf(ctx context.Context, srv *servers.Server, asked, name, recordType, subnet string, dnssec bool) resolveRow {
 	row := resolveRow{Server: srv.Name, Asked: asked}
 	via := asked

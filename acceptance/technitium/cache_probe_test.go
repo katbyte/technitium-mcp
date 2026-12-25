@@ -10,17 +10,12 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// What a change to a server does to its cache, which is not written down
-// anywhere: making or deleting a zone can empty it, whole, and nothing else
-// here does. A reverse zone does, and a zone under a top-level domain
-// nothing kept is under; a zone beside what is kept did not with one answer
-// kept and did with several. The rule behind that was not found, so the
-// tools say only that a zone made or deleted can empty the cache. The first
-// server keeps an answer it got through a forwarder to the second; after
-// each kind of change it is looked for again.
+// What a change to a server does to its cache, which is not written down anywhere: making or deleting a zone can empty it, whole, and nothing else
+// here does. A reverse zone does, and a zone under a top-level domain nothing kept is under; a zone beside what is kept did not with one answer kept
+// and did with several. The rule behind that was not found, so the tools say only that a zone made or deleted can empty the cache. The first server
+// keeps an answer it got through a forwarder to the second; after each kind of change it is looked for again.
 //
-// It is why this test and TestCache do not run beside the others: those make
-// zones, and would empty the cache under them.
+// It is why this test and TestCache do not run beside the others: those make zones, and would empty the cache under them.
 //
 //nolint:paralleltest // it watches the server's cache, which a test running beside it would empty
 func TestWhatEmptiesTheCache(t *testing.T) {

@@ -130,8 +130,7 @@ func registerRepointTool(r *registry) {
 		for _, h := range moving {
 			want := technitium.UpdateOf(h.rec)
 			want.Data["ipAddress"] = to.String()
-			// a name that already holds the new address keeps that record, and
-			// the old one goes: one name cannot hold an address twice
+			// a name that already holds the new address keeps that record, and the old one goes: one name cannot hold an address twice
 			if slices.Contains(out.AlreadyAt, cleanName(h.rec.Name)) {
 				if done.did("removed %s, which already holds %s", recordAt(h.rec), to) {
 					if err := deleteRecord(ctx, srv, h.zone, h.rec); err != nil {
@@ -149,9 +148,8 @@ func registerRepointTool(r *registry) {
 			out.Repointed = append(out.Repointed, repointed{Zone: h.zone, Name: h.rec.Name, Type: h.rec.Type, TTL: h.rec.Ttl, Comment: h.rec.Comments})
 		}
 
-		// the PTRs at the old address, each to the new one's name. The server
-		// takes a PTR away itself with an address that was deleted above, so
-		// what is still there is read again before any is removed
+		// the PTRs at the old address, each to the new one's name. The server takes a PTR away itself with an address that was deleted above, so what
+		// is still there is read again before any is removed
 		if movePTR {
 			still := oldPTR.held
 			if !in.DryRun {

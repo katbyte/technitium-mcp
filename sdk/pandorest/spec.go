@@ -35,12 +35,12 @@ const (
 // internalParams are parameters the server reads on every call that only it sends: the user a cluster node acts for when it passes a call on.
 var internalParams = []string{"actingUser"}
 
-// unpermittedReads are the calls that need no permission and change nothing. The document says what a call needs, which is how a read is told from
-// a change (read), but the calls about the user's own session need nothing at all, so the ones that only read are named.
+// unpermittedReads are the calls that need no permission and change nothing. The document says what a call needs, which is how a read is told from a
+// change (read), but the calls about the user's own session need nothing at all, so the ones that only read are named.
 var unpermittedReads = []string{"status", "user/checkForUpdate", "user/profile/get", "user/session/get"}
 
-// shapes is what each call answers: the schema of what is under "response", by the call's path, nil for nothing, or an error for one it cannot
-// read. A record it names goes in records.
+// shapes is what each call answers: the schema of what is under "response", by the call's path, nil for nothing, or an error for one it cannot read.
+// A record it names goes in records.
 type shapes func(path string, records map[string]*openapi.Schema) (*openapi.Schema, error)
 
 // reader is what the server's source says of each call: what it answers, and the parameters it reads, by name.
@@ -51,8 +51,8 @@ type reader struct {
 	prepare func(paths []string)
 }
 
-// read reports whether a call only reads, so it is sent as a GET, which is asked again when a connection drops. A call reads when each permission
-// it needs is to View or None, any one of the choices a line gives with OR; one needing nothing at all is a read only when unpermittedReads names it.
+// read reports whether a call only reads, so it is sent as a GET, which is asked again when a connection drops. A call reads when each permission it
+// needs is to View or None, any one of the choices a line gives with OR; one needing nothing at all is a read only when unpermittedReads names it.
 func read(c *apidoc.Call) bool {
 	needs := false
 	for _, line := range c.Permissions {
@@ -138,9 +138,9 @@ func currentName(name string, takes map[string]taken) (string, bool) {
 	return "", false
 }
 
-// params are a call's parameters as the document describes them, in its order, then any it only shows in an example, which it says nothing of,
-// then any the source reads that it leaves out. The token is not among them: it goes in the Authorization header. A name the source does not
-// read is left out, and one it went by before is given under its current name: the server would pass the one over, and takes the other either way.
+// params are a call's parameters as the document describes them, in its order, then any it only shows in an example, which it says nothing of, then
+// any the source reads that it leaves out. The token is not among them: it goes in the Authorization header. A name the source does not read is left
+// out, and one it went by before is given under its current name: the server would pass the one over, and takes the other either way.
 func params(c *apidoc.Call, takes map[string]taken) []apidoc.Param {
 	out := make([]apidoc.Param, 0, len(c.Params))
 	// the token goes in the Authorization header, and an upload's file in its own part of the body
@@ -210,8 +210,8 @@ func operation(c *apidoc.Call, name string, answer *openapi.Schema, takes map[st
 		op.Responses["200"].Content = map[string]*openapi.MediaType{"application/json": {Schema: answer}}
 	}
 
-	// a call is sent a file only where the server refuses it without one; one taking a file it can do without, as a zone's records given as
-	// text in place of a zone file, is sent a form like any other change
+	// a call is sent a file only where the server refuses it without one; one taking a file it can do without, as a zone's records given as text in
+	// place of a zone file, is sent a form like any other change
 	upload := c.Upload
 	if t, read := takes[uploadedFile]; takes != nil {
 		upload = upload && read && t.required
@@ -249,8 +249,8 @@ func operation(c *apidoc.Call, name string, answer *openapi.Schema, takes map[st
 	return method, op
 }
 
-// document is the API as an OpenAPI document: every call the document describes, answering what shapes says it does. A call shapes cannot read
-// is an error, never a call left out or left untyped.
+// document is the API as an OpenAPI document: every call the document describes, answering what shapes says it does. A call shapes cannot read is an
+// error, never a call left out or left untyped.
 func document(doc *apidoc.Doc, r reader) (*openapi.Spec, error) {
 	spec := &openapi.Spec{OpenAPI: "3.0.3", Paths: map[string]*openapi.PathItem{}}
 	spec.Info.Title = "Technitium DNS Server API"

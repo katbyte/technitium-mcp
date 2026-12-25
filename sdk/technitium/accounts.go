@@ -9,16 +9,16 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// This file is written by hand, beside the generated ones: sessions, and the changes to accounts, groups, permissions and single sign-on that
-// the server takes as tables and lists in one value.
+// This file is written by hand, beside the generated ones: sessions, and the changes to accounts, groups, permissions and single sign-on that the
+// server takes as tables and lists in one value.
 
 // WithToken is the client sending another token, a session signed in as an account, sharing this one's connections and settings.
 func (c *Client) WithToken(token string) *Client {
 	return &Client{Client: c.Client.As(client.Bearer(token), token)}
 }
 
-// Anonymous is the client sending no token, for signing in and for a token made by an account's name and password: a call that carries a
-// session is taken as that session's account, whatever account it names.
+// Anonymous is the client sending no token, for signing in and for a token made by an account's name and password: a call that carries a session is
+// taken as that session's account, whatever account it names.
 func (c *Client) Anonymous() *Client {
 	return &Client{Client: c.Client.As(client.AuthorizerFunc(func(*http.Request) {}))}
 }
@@ -32,8 +32,8 @@ const (
 	MaxPasswordIterations = 1000000
 )
 
-// names is a list as the server takes it in one value, comma separated: "" for nil, which leaves it as it is, and a lone comma for an empty
-// one, which the server reads as no names at all, passing over the empty ones.
+// names is a list as the server takes it in one value, comma separated: "" for nil, which leaves it as it is, and a lone comma for an empty one,
+// which the server reads as no names at all, passing over the empty ones.
 func names(list []string) string {
 	if list != nil && len(list) == 0 {
 		return ","
@@ -42,8 +42,8 @@ func names(list []string) string {
 	return strings.Join(list, ",")
 }
 
-// joined is a list as the server takes it in one value, comma separated, where an empty one clears it: nil leaves it as it is, and none
-// sends an empty value.
+// joined is a list as the server takes it in one value, comma separated, where an empty one clears it: nil leaves it as it is, and none sends an
+// empty value.
 func joined(list []string) *string {
 	if list == nil {
 		return nil
@@ -126,15 +126,15 @@ func (c GroupChange) Options(group string) (SetGroupDetailsOptions, error) {
 	return out, nil
 }
 
-// AccessChange is who may do what with a section or a zone: each list given is every account or group that is to have a say, and nil leaves
-// that list as it is.
+// AccessChange is who may do what with a section or a zone: each list given is every account or group that is to have a say, and nil leaves that list
+// as it is.
 type AccessChange struct {
 	Users  []PermissionDetailsUserPermissions
 	Groups []PermissionDetailsGroupPermissions
 }
 
-// tables are the change as the server takes it: a row of name, view, modify and delete for each, all separated by |. Nobody is one blank row,
-// which the server passes over.
+// tables are the change as the server takes it: a row of name, view, modify and delete for each, all separated by |. Nobody is one blank row, which
+// the server passes over.
 func (a AccessChange) tables(path string) (users, groups string, err error) {
 	if a.Users == nil && a.Groups == nil {
 		return "", "", errors.New(path + ": whose permissions: neither accounts nor groups were given")

@@ -8,9 +8,8 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// namesPair is two servers for the names check: dock holds a zone with every
-// kind of answer a name can get, and the zone under it; rpi holds the first
-// zone with a few of its names, one of them pointing elsewhere.
+// namesPair is two servers for the names check: dock holds a zone with every kind of answer a name can get, and the zone under it; rpi holds the
+// first zone with a few of its names, one of them pointing elsewhere.
 func namesPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -50,8 +49,7 @@ func namesPair(t *testing.T) *pair {
 	return p
 }
 
-// checked is the answer for one name asked of one server: its status, what
-// answers, where it ends and what is wrong, as one line.
+// checked is the answer for one name asked of one server: its status, what answers, where it ends and what is wrong, as one line.
 func checked(t *testing.T, suite *acctest.Suite, server, name string) string {
 	t.Helper()
 
@@ -79,8 +77,7 @@ func checked(t *testing.T, suite *acctest.Suite, server, name string) string {
 	return line
 }
 
-// A name is looked up in a server's own zones by the rules a name server
-// answers by, and its CNAMEs followed through them to the addresses at the
+// A name is looked up in a server's own zones by the rules a name server answers by, and its CNAMEs followed through them to the addresses at the
 // end.
 func TestAuditNamesOnOneServer(t *testing.T) {
 	t.Parallel()
@@ -88,8 +85,7 @@ func TestAuditNamesOnOneServer(t *testing.T) {
 	suite := namesPair(t).session(t, Options{})
 
 	for name, want := range map[string]string{
-		// what is at the name, in the closest zone holding it, case and a
-		// trailing dot aside
+		// what is at the name, in the closest zone holding it, case and a trailing dot aside
 		"Emby.van.example.com.": "exists in van.example.com [A 10.0.0.4; AAAA fd00::4] = 10.0.0.4, fd00::4",
 		"two.example.com":       "exists in example.com [A 10.0.0.5; A 10.0.0.6] = 10.0.0.5, 10.0.0.6",
 		"example.com":           "exists in example.com [NS dock.van.example.com]",
@@ -128,8 +124,7 @@ func TestAuditNamesOnOneServer(t *testing.T) {
 	}
 }
 
-// Asked of every server, a name they answer alike is one answer and a name
-// they do not is differs with each server's; the names come back in the
+// Asked of every server, a name they answer alike is one answer and a name they do not is differs with each server's; the names come back in the
 // order given, counted by status, and can be held to what they should end at.
 func TestAuditNames(t *testing.T) {
 	t.Parallel()
@@ -159,9 +154,8 @@ func TestAuditNames(t *testing.T) {
 	if jf["unmet"] != "rpi: it is missing" {
 		t.Errorf("jf falls short as %q", jf["unmet"])
 	}
-	// on both, and rpi cannot follow it: it holds the zone the target's name
-	// is in and not the zone under it that has the record, so there the
-	// target is a name with nothing at it
+	// on both, and rpi cannot follow it: it holds the zone the target's name is in and not the zone under it that has the record, so there the target
+	// is a name with nothing at it
 	m := rows[2]
 	perServer = acctest.Rows(t, m["per_server"], "per_server")
 	if m["name"] != "m.example.com" || m["status"] != "differs" || perServer[1]["problem"] != "emby.van.example.com has no record in example.com" || len(acctest.Strs(t, perServer[0]["ends_at"], "ends_at")) != 2 {
@@ -221,8 +215,7 @@ func TestAuditNames(t *testing.T) {
 	}
 }
 
-// With a subtree, the names under it that have an address or a CNAME and
-// were not asked about are listed: what nothing in the list uses.
+// With a subtree, the names under it that have an address or a CNAME and were not asked about are listed: what nothing in the list uses.
 func TestAuditNamesUnlisted(t *testing.T) {
 	t.Parallel()
 
@@ -237,8 +230,7 @@ func TestAuditNamesUnlisted(t *testing.T) {
 		}
 		got = append(got, line)
 	}
-	// no wildcard, no name with only a TXT or an NS, nothing disabled, and
-	// nothing asked about; the one both servers hold names no server
+	// no wildcard, no name with only a TXT or an NS, nothing disabled, and nothing asked about; the one both servers hold names no server
 	want := []string{
 		"a.example.com [CNAME b.example.com] @dock",
 		"b.example.com [CNAME a.example.com] @dock",

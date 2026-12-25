@@ -79,8 +79,7 @@ func accountsOf(ctx context.Context, srv *servers.Server) ([]technitium.UserDeta
 	return listed.Users, err
 }
 
-// userOn reads an account on a server, nil when the server has none by the
-// name.
+// userOn reads an account on a server, nil when the server has none by the name.
 func userOn(ctx context.Context, srv *servers.Server, name string) (*technitium.UserDetails, error) {
 	users, err := accountsOf(ctx, srv)
 	if err != nil {
@@ -163,8 +162,7 @@ func (e accessEntry) may() string {
 	return strings.Join(can, ", ")
 }
 
-// accessMerged is a list of permissions with some entries set and some
-// taken away, and what was changed in words.
+// accessMerged is a list of permissions with some entries set and some taken away, and what was changed in words.
 func accessMerged(kind string, current, set []accessEntry, remove []string) (out []accessEntry, said []string) {
 	out = slices.Clone(current)
 	for _, entry := range set {

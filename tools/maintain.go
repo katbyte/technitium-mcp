@@ -19,8 +19,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// settingText is a setting's value as the API takes one back: a list with
-// commas between, and anything else as it is written.
+// settingText is a setting's value as the API takes one back: a list with commas between, and anything else as it is written.
 func settingText(value any) string {
 	switch v := value.(type) {
 	case nil:
@@ -51,8 +50,7 @@ func settingText(value any) string {
 	}
 }
 
-// backupParts are the parts of a server a backup holds, by the name a tool
-// takes each under.
+// backupParts are the parts of a server a backup holds, by the name a tool takes each under.
 var backupParts = map[string]func(items *technitium.BackupItems){
 	"accounts":      func(items *technitium.BackupItems) { items.AuthConfig = true },
 	"cluster":       func(items *technitium.BackupItems) { items.ClusterConfig = true },
@@ -69,8 +67,7 @@ var backupParts = map[string]func(items *technitium.BackupItems){
 	"logs":          func(items *technitium.BackupItems) { items.Logs = true },
 }
 
-// partNames are the names of the parts, in the order a person thinks of
-// them.
+// partNames are the names of the parts, in the order a person thinks of them.
 var partNames = []string{"zones", "dns_settings", "dhcp", "allowed_names", "blocked_names", "block_lists", "apps", "accounts", "web_service", "cluster", "log_settings", "stats", "logs"}
 
 // partsOf reads the parts a tool was asked for; "all" is every one.
@@ -112,8 +109,8 @@ func zipEntries(data []byte) ([]string, error) {
 	return entries, nil
 }
 
-// restoreBreaksVersion is the one version of the server known to fail when a backup's zones are put back and one of them is a zone it does not
-// hold: it answers with an error, and then will not start again. 15.6.0 does not, and nor does 15.6.1 when the accounts are restored with the zones.
+// restoreBreaksVersion is the one version of the server known to fail when a backup's zones are put back and one of them is a zone it does not hold:
+// it answers with an error, and then will not start again. 15.6.0 does not, and nor does 15.6.1 when the accounts are restored with the zones.
 const restoreBreaksVersion = "15.6.1"
 
 // restore puts the parts of a backup asked for back on a server, with deleteExisting deleting what it has of them that the backup has not.

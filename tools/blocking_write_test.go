@@ -85,8 +85,7 @@ func TestBlockSwitch(t *testing.T) {
 	}
 }
 
-// The lists a server fetches are set whole, or one at a time, and fetched
-// when asked.
+// The lists a server fetches are set whole, or one at a time, and fetched when asked.
 func TestBlockListsSet(t *testing.T) {
 	t.Parallel()
 

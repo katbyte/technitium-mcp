@@ -16,8 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// nameOrder is a domain name as a key that sorts the way a zone reads: by
-// its labels from the right, so a zone's own name comes first and every name
+// nameOrder is a domain name as a key that sorts the way a zone reads: by its labels from the right, so a zone's own name comes first and every name
 // under a subdomain sits together.
 func nameOrder(name string) string {
 	labels := strings.Split(strings.ToLower(strings.TrimSuffix(name, ".")), ".")
@@ -26,8 +25,7 @@ func nameOrder(name string) string {
 	return strings.Join(labels, ".")
 }
 
-// sameName reports whether two domain names are one: DNS ignores case and a
-// trailing dot.
+// sameName reports whether two domain names are one: DNS ignores case and a trailing dot.
 func sameName(a, b string) bool {
 	return strings.EqualFold(strings.TrimSuffix(a, "."), strings.TrimSuffix(b, "."))
 }
@@ -70,8 +68,7 @@ type zoneRow struct {
 	ChangeOn  *[]string `json:"change_on,omitempty"  jsonschema:"the servers the zone's records can be changed on, when that is not every server holding it: a secondary or a stub is a copy that takes its records from its primary and refuses a change. An empty list is every copy asked being such a copy, so the primary is a server not configured here"`
 }
 
-// isCopy reports whether a zone of this type takes its records from another
-// server and refuses a change of its own.
+// isCopy reports whether a zone of this type takes its records from another server and refuses a change of its own.
 func isCopy(zoneType string) bool {
 	switch zoneType {
 	case technitium.ZoneSecondary, technitium.ZoneSecondaryForwarder, technitium.ZoneSecondaryCatalog, technitium.ZoneStub:
@@ -81,8 +78,7 @@ func isCopy(zoneType string) bool {
 	}
 }
 
-// changeOn is the servers a zone's records can be changed on, and whether
-// that needs saying: it does when some server holds only a copy.
+// changeOn is the servers a zone's records can be changed on, and whether that needs saying: it does when some server holds only a copy.
 func changeOn(on []zoneOn) (where []string, say bool) {
 	where = []string{}
 	for i := range on {
@@ -118,8 +114,7 @@ func zoneDiffers(on []zoneOn) []string {
 	return out
 }
 
-// recordKey is what makes two servers' records one record held alike: where
-// it is, what it says and how it is served.
+// recordKey is what makes two servers' records one record held alike: where it is, what it says and how it is served.
 type recordKey struct {
 	name, recordType, value, comment string
 	// options is what the record has beside its value, written as one line
@@ -149,10 +144,8 @@ type recordRow struct {
 	On       []recordSeen      `json:"on,omitempty"         jsonschema:"each server's own facts about the record; only with details"`
 }
 
-// optionsOf is what a record has beside its value, as a row gives it: only
-// what is set to something. An option that is off, a forwarder with no
-// priority of its own and one that goes through the server's own proxy are
-// what every record has, and say nothing.
+// optionsOf is what a record has beside its value, as a row gives it: only what is set to something. An option that is off, a forwarder with no
+// priority of its own and one that goes through the server's own proxy are what every record has, and say nothing.
 func optionsOf(rec *technitium.Record) map[string]string {
 	set := rec.Options()
 	for option, value := range set {
@@ -176,12 +169,10 @@ type typeCount struct {
 // zoneFound is a zone on one server, or that the server does not hold it.
 type zoneFound struct {
 	held bool
-	// copied is the server holding the zone as a copy of another's: a
-	// secondary or a stub
+	// copied is the server holding the zone as a copy of another's: a secondary or a stub
 	copied  bool
 	records []technitium.Record
-	// near are the zones the server does hold that the name asked for lies
-	// under, for an answer to a host name given where a zone's belongs
+	// near are the zones the server does hold that the name asked for lies under, for an answer to a host name given where a zone's belongs
 	near []string
 }
 
@@ -246,8 +237,8 @@ func settingsOf(ctx context.Context, srv *servers.Server) (*technitium.DnsSettin
 	return &read, nil
 }
 
-// allSettings reads every setting a server has, by the names it gives them, with nothing secret among them. They are read as sent, so a setting
-// a server older than it does not have is not there.
+// allSettings reads every setting a server has, by the names it gives them, with nothing secret among them. They are read as sent, so a setting a
+// server older than it does not have is not there.
 func allSettings(ctx context.Context, srv *servers.Server) (map[string]any, error) {
 	var read map[string]any
 	if _, err := srv.API.GetDNSSettings(client.AnswerInto(ctx, &read)); err != nil {
@@ -257,8 +248,8 @@ func allSettings(ctx context.Context, srv *servers.Server) (map[string]any, erro
 	return technitium.SettingsValues(read)
 }
 
-// setSettings changes settings by the names the server gives them, and gives every setting back as the server has it now. A setting the server
-// passed over, being older than it, is an error, and the rest are set.
+// setSettings changes settings by the names the server gives them, and gives every setting back as the server has it now. A setting the server passed
+// over, being older than it, is an error, and the rest are set.
 func setSettings(ctx context.Context, srv *servers.Server, values map[string]string) (map[string]any, error) {
 	options, err := technitium.SettingsOptions(values)
 	if err != nil {
@@ -298,9 +289,8 @@ func setTSIGKeys(ctx context.Context, srv *servers.Server, change func([]technit
 	return err
 }
 
-// readZone reads a zone's records from one server, having first asked
-// whether it holds the zone at all: the API's own answer for a zone it lacks
-// is an error in words, which could not be told from any other.
+// readZone reads a zone's records from one server, having first asked whether it holds the zone at all: the API's own answer for a zone it lacks is
+// an error in words, which could not be told from any other.
 func readZone(ctx context.Context, srv *servers.Server, zone string) (zoneFound, error) {
 	zones, err := zonesOf(ctx, srv)
 	if err != nil {
@@ -537,8 +527,7 @@ func (f *recordFilter) keeps(rec *technitium.Record) bool {
 	return f.name.matches(rec.Name) && f.value.matches(rec.Value())
 }
 
-// keepsComment is the filter on a record's comment, which is asked of the
-// merged row and not of each server's record: a copy has no comment of its
+// keepsComment is the filter on a record's comment, which is asked of the merged row and not of each server's record: a copy has no comment of its
 // own, and its record is still the commented one.
 func (f *recordFilter) keepsComment(comment string) bool {
 	return !f.hasComment || (comment != "" && f.comment.matches(comment))
@@ -547,38 +536,29 @@ func (f *recordFilter) keepsComment(comment string) bool {
 // zoneCopy is one server's copy of a zone, with its records.
 type zoneCopy struct {
 	server string
-	// copied is the server holding the zone as a copy of another's: a
-	// secondary or a stub
+	// copied is the server holding the zone as a copy of another's: a secondary or a stub
 	copied  bool
 	records []technitium.Record
-	// zone is the zone as the server lists it, when it was read from a
-	// listing
+	// zone is the zone as the server lists it, when it was read from a listing
 	zone technitium.ZoneInfo
 }
 
-// merged is one record as the servers read hold it: the row a tool gives,
-// and the record itself as the first server holding it has it, for what a
-// row does not carry.
+// merged is one record as the servers read hold it: the row a tool gives, and the record itself as the first server holding it has it, for what a row
+// does not carry.
 type merged struct {
 	recordRow
 
 	record *technitium.Record
-	// servers are every server holding the record so, which the row's
-	// only_on says only when it is not all of them
+	// servers are every server holding the record so, which the row's only_on says only when it is not all of them
 	servers []string
 }
 
-// mergeRecords is the records every server read holds, as one table in the
-// zone's own order: a record held alike on several servers is one row, and a
-// row not every server holds names the ones that do. It also returns the
-// servers that hold the zone as a copy.
+// mergeRecords is the records every server read holds, as one table in the zone's own order: a record held alike on several servers is one row, and a
+// row not every server holds names the ones that do. It also returns the servers that hold the zone as a copy.
 //
-// A copy is what a zone transfer carries, which is the records and nothing
-// the server keeps beside them: a secondary has no comment for any record and
-// no expiry. So when a copy is among the servers read, a record is the same
-// record whatever its comment and expiry, and the row gives the ones a server
-// has - every commented record of a cluster's zone would otherwise be two
-// rows that differ in nothing a secondary can hold.
+// A copy is what a zone transfer carries, which is the records and nothing the server keeps beside them: a secondary has no comment for any record
+// and no expiry. So when a copy is among the servers read, a record is the same record whatever its comment and expiry, and the row gives the ones a
+// server has - every commented record of a cluster's zone would otherwise be two rows that differ in nothing a secondary can hold.
 func mergeRecords(held []zoneCopy, filter recordFilter, details bool) (out []merged, copies []string) {
 	for i := range held {
 		if held[i].copied {
@@ -648,9 +628,8 @@ func rowsOf(records []merged) []recordRow {
 	return rows
 }
 
-// countRecords fills in how many records each zone listed holds on each
-// server that holds it, reading each server's zones one after another and
-// the servers at once.
+// countRecords fills in how many records each zone listed holds on each server that holds it, reading each server's zones one after another and the
+// servers at once.
 func countRecords(ctx context.Context, set *servers.Set, rows []*zoneRow) {
 	ask(ctx, set.Every(), func(ctx context.Context, srv *servers.Server) (struct{}, error) {
 		for _, row := range rows {

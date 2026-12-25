@@ -23,11 +23,9 @@ func rowOn(t *testing.T, answer map[string]any, server string) map[string]any {
 	return rowFor(t, acctest.Rows(t, answer["servers"], "servers"), "server", server)
 }
 
-// Every setting by name, a few changed and put back, and a transfer key
-// added and taken away beside whatever keys there are.
+// Every setting by name, a few changed and put back, and a transfer key added and taken away beside whatever keys there are.
 //
-// It does not run beside the other tests: it writes settings the tests of
-// blocking read whole.
+// It does not run beside the other tests: it writes settings the tests of blocking read whole.
 //
 //nolint:paralleltest // it writes the server's settings and its transfer keys, which a test beside it would read part way
 func TestSettingsByName(t *testing.T) {
@@ -270,11 +268,9 @@ func TestBackupAndRestore(t *testing.T) {
 	}
 }
 
-// The server's own log read and deleted, its counters since it started, and
-// its statistics deleted.
+// The server's own log read and deleted, its counters since it started, and its statistics deleted.
 //
-// It does not run beside the other tests: it deletes log files and every
-// statistic.
+// It does not run beside the other tests: it deletes log files and every statistic.
 //
 //nolint:paralleltest // it deletes the server's log files and its statistics, which the tests beside it count on
 func TestLogsAndStatsKept(t *testing.T) {
@@ -479,8 +475,7 @@ func TestApps(t *testing.T) {
 	}
 }
 
-// Many names added to a list at once, the list walked as a tree, and
-// emptied.
+// Many names added to a list at once, the list walked as a tree, and emptied.
 //
 // It does not run beside the other tests: it empties both lists.
 //
@@ -565,8 +560,7 @@ func TestListsImportedAndEmptied(t *testing.T) {
 	}
 }
 
-// The audits of what the servers say of themselves: their cluster, their
-// accounts, their queries and their apps.
+// The audits of what the servers say of themselves: their cluster, their accounts, their queries and their apps.
 func TestAuditsOfTheServersThemselves(t *testing.T) {
 	t.Parallel()
 

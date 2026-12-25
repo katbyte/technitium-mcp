@@ -16,8 +16,7 @@ const (
 	listStats          = `{"stats":{"totalQueries":0,"blockedZones":3,"blockListZones":307447}}`
 )
 
-// resolvedJSON is a server's answer for a name: blocked by what the text says,
-// from its own zone with an address, or simply that it does not exist.
+// resolvedJSON is a server's answer for a name: blocked by what the text says, from its own zone with an address, or simply that it does not exist.
 func resolvedJSON(blockedBy, ownAddress string) string {
 	switch {
 	case blockedBy != "":
@@ -29,9 +28,8 @@ func resolvedJSON(blockedBy, ownAddress string) string {
 	}
 }
 
-// blockPair is two servers that block: dock with three names on its own
-// blocked list, one on its allowed list and a zone of its own; rpi with one
-// of the three, and nothing else.
+// blockPair is two servers that block: dock with three names on its own blocked list, one on its allowed list and a zone of its own; rpi with one of
+// the three, and nothing else.
 func blockPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -77,8 +75,7 @@ func blockWritten(server *technitiumtest.Server) []string {
 	return out
 }
 
-// block_check asks each server for each name and weighs the answer against
-// its lists: blocked and by what, or not and why an entry does nothing.
+// block_check asks each server for each name and weighs the answer against its lists: blocked and by what, or not and why an entry does nothing.
 func TestBlockCheck(t *testing.T) {
 	t.Parallel()
 
@@ -172,8 +169,7 @@ func TestBlockCheck(t *testing.T) {
 	}
 }
 
-// block_list sets the servers' blocking side by side with their own two
-// lists as one table, and names what they do not have alike.
+// block_list sets the servers' blocking side by side with their own two lists as one table, and names what they do not have alike.
 func TestBlockList(t *testing.T) {
 	t.Parallel()
 
@@ -248,8 +244,7 @@ func TestBlockList(t *testing.T) {
 	}
 }
 
-// A name is put on a list and taken off, each read back from the server and
-// followed by asking it for the name.
+// A name is put on a list and taken off, each read back from the server and followed by asking it for the name.
 func TestBlockSetAndDelete(t *testing.T) {
 	t.Parallel()
 
@@ -375,8 +370,7 @@ func TestBlockSetAndDelete(t *testing.T) {
 	}
 }
 
-// On a cluster's secondary node a change goes to the primary and comes back
-// a while later: the lists are read until it has.
+// On a cluster's secondary node a change goes to the primary and comes back a while later: the lists are read until it has.
 func TestBlockSetOnASecondaryNode(t *testing.T) {
 	t.Parallel()
 

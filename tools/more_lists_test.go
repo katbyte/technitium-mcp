@@ -9,8 +9,7 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitiumtest"
 )
 
-// listsPair is blockPair with the calls that add many names, empty a list
-// and walk one answered.
+// listsPair is blockPair with the calls that add many names, empty a list and walk one answered.
 func listsPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -26,8 +25,7 @@ func listsPair(t *testing.T) *pair {
 	return p
 }
 
-// listWrites are how many calls that add many names or empty a list a
-// server got.
+// listWrites are how many calls that add many names or empty a list a server got.
 func listWrites(server *technitiumtest.Server) int {
 	n := 0
 	for _, path := range []string{"blocked/import", "allowed/import", "blocked/flush", "allowed/flush"} {
@@ -37,8 +35,7 @@ func listWrites(server *technitiumtest.Server) int {
 	return n
 }
 
-// Many names are added at once, and only the ones the list did not have are
-// sent.
+// Many names are added at once, and only the ones the list did not have are sent.
 func TestBlockImport(t *testing.T) {
 	t.Parallel()
 
@@ -182,8 +179,7 @@ func TestDHCPScopeDelete(t *testing.T) {
 	}
 }
 
-// The lease a machine holds is made a reservation, or an ordinary lease
-// again, with the machine found by what dhcp_leases gives of it.
+// The lease a machine holds is made a reservation, or an ordinary lease again, with the machine found by what dhcp_leases gives of it.
 func TestDHCPLeaseReserve(t *testing.T) {
 	t.Parallel()
 

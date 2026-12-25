@@ -20,8 +20,7 @@ const (
 	flagToken  = "--token"
 )
 
-// isolate keeps a developer's own settings out of a run: with real servers
-// configured in ~/.technitium-mcp or the environment, info would connect to
+// isolate keeps a developer's own settings out of a run: with real servers configured in ~/.technitium-mcp or the environment, info would connect to
 // them.
 func isolate(t *testing.T) {
 	t.Helper()
@@ -80,8 +79,7 @@ func TestVersionCommand(t *testing.T) {
 	}
 }
 
-// A command that talks to the servers refuses to start without one and a
-// token for each, before any connection is attempted, and says which is
+// A command that talks to the servers refuses to start without one and a token for each, before any connection is attempted, and says which is
 // missing.
 //
 //nolint:paralleltest // viper is global state; Make mutates it
@@ -106,8 +104,7 @@ func TestCommandsNeedServers(t *testing.T) {
 	}
 }
 
-// info asks each configured server who it is, and fails when one cannot be
-// asked - having printed the ones that could.
+// info asks each configured server who it is, and fails when one cannot be asked - having printed the ones that could.
 //
 //nolint:paralleltest // viper is global state; Make mutates it
 func TestInfoCommand(t *testing.T) {
@@ -139,8 +136,7 @@ func TestInfoCommand(t *testing.T) {
 	}
 }
 
-// `technitium-mcp tools` needs no server, so it has to work with nothing
-// configured.
+// `technitium-mcp tools` needs no server, so it has to work with nothing configured.
 //
 //nolint:paralleltest // viper is global state; Make mutates it
 func TestToolsCommand(t *testing.T) {
@@ -149,8 +145,7 @@ func TestToolsCommand(t *testing.T) {
 		t.Fatalf("tools: %v", err)
 	}
 
-	// the default is core, so its tools are listed, every one a read, and
-	// counted
+	// the default is core, so its tools are listed, every one a read, and counted
 	core := tools.Toolsets["core"]
 	for _, want := range append([]string{fmt.Sprintf("core (%d)", len(core)), fmt.Sprintf("%d tools: %d read, 0 write, 0 delete", len(core), len(core))}, core...) {
 		if !strings.Contains(out, want) {

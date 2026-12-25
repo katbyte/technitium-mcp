@@ -23,9 +23,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// sessionAs is another client session on the first server alone, under a
-// token of its own and with the tools the options register: what somebody
-// who is not the administrator, or who was not given every switch, has.
+// sessionAs is another client session on the first server alone, under a token of its own and with the tools the options register: what somebody who
+// is not the administrator, or who was not given every switch, has.
 func sessionAs(t *testing.T, token string, opts tools.Options) *acctest.Suite {
 	t.Helper()
 
@@ -48,8 +47,7 @@ func sessionAs(t *testing.T, token string, opts tools.Options) *acctest.Suite {
 // everything is every tool, with leave to change and to delete.
 var everything = tools.Options{Toolsets: []string{registry.All}, EnableWrite: true, EnableDelete: true}
 
-// A mistake undone from a backup: a zone is backed up, deleted, and put back
-// whole from the file, with the record it had.
+// A mistake undone from a backup: a zone is backed up, deleted, and put back whole from the file, with the record it had.
 //
 //nolint:paralleltest // it deletes a zone and restores the server's zones from a backup, over whatever a test beside it made
 func TestJourneyAMistakeUndoneFromABackup(t *testing.T) {
@@ -109,10 +107,8 @@ func TestJourneyAMistakeUndoneFromABackup(t *testing.T) {
 	}
 }
 
-// A token that may only look, and at one zone: what each kind of tool says
-// to somebody who is not the administrator. Reads give what the account may
-// see and no more, changes are refused in the server's own words, and what
-// only an administrator may read says so without anything breaking.
+// A token that may only look, and at one zone: what each kind of tool says to somebody who is not the administrator. Reads give what the account may
+// see and no more, changes are refused in the server's own words, and what only an administrator may read says so without anything breaking.
 //
 //nolint:paralleltest // who may see a zone is written whole, so a test beside it changing the same zone's could undo this one's
 func TestJourneyATokenThatMayOnlyLook(t *testing.T) {
@@ -193,8 +189,7 @@ func TestJourneyATokenThatMayOnlyLook(t *testing.T) {
 	}
 }
 
-// A session that was not given every switch has only the tools the switches
-// allow, whatever the token may do: nothing that changes without
+// A session that was not given every switch has only the tools the switches allow, whatever the token may do: nothing that changes without
 // --enable-write, and nothing that deletes without --enable-delete.
 func TestJourneyAnAdministratorWithoutTheSwitches(t *testing.T) {
 	t.Parallel()
@@ -220,8 +215,7 @@ func TestJourneyAnAdministratorWithoutTheSwitches(t *testing.T) {
 	}
 }
 
-// Calls at once: many records set in one zone by many callers while others
-// read it, and every one lands - then all deleted at once, and none is left.
+// Calls at once: many records set in one zone by many callers while others read it, and every one lands - then all deleted at once, and none is left.
 //
 //nolint:paralleltest // it makes and deletes a zone, which a test reading every zone beside it would list and then not find
 func TestJourneyCallsAtOnce(t *testing.T) {
@@ -278,8 +272,7 @@ func TestJourneyCallsAtOnce(t *testing.T) {
 	}
 }
 
-// A write made twice changes nothing the second time, and says so: the same
-// call again finds things as it left them.
+// A write made twice changes nothing the second time, and says so: the same call again finds things as it left them.
 //
 //nolint:paralleltest // it makes and deletes a zone, which a test reading every zone beside it would list and then not find
 func TestJourneyWritesDoneTwice(t *testing.T) {
@@ -322,8 +315,7 @@ func TestJourneyWritesDoneTwice(t *testing.T) {
 	}
 }
 
-// heldByServer is everything a server holds, as one text to compare before
-// and after: its zones to the serial, its settings, its lists, its scopes,
+// heldByServer is everything a server holds, as one text to compare before and after: its zones to the serial, its settings, its lists, its scopes,
 // its groups and accounts, its apps, its permissions and its keys.
 func heldByServer(t *testing.T, c *technitium.Client) string {
 	t.Helper()
@@ -383,8 +375,7 @@ func heldByServer(t *testing.T, c *technitium.Client) string {
 	return strings.Join(said, "\n")
 }
 
-// Reads change nothing: every tool that only reads is called, and the server
-// holds afterwards exactly what it held before - its zones to the serial,
+// Reads change nothing: every tool that only reads is called, and the server holds afterwards exactly what it held before - its zones to the serial,
 // its settings, its lists, its scopes, its accounts and its apps.
 //
 //nolint:paralleltest // it compares everything the server holds before and after, which a test changing something beside it would upset
@@ -438,10 +429,8 @@ func TestJourneyReadsChangeNothing(t *testing.T) {
 	}
 }
 
-// Two servers that are meant to agree, brought into line: a record one has
-// and the other has not is found, put right, and found no more. On servers
-// that share nothing each is given it; in a cluster the copy may not be
-// changed, says where the change belongs, and gets it from there.
+// Two servers that are meant to agree, brought into line: a record one has and the other has not is found, put right, and found no more. On servers
+// that share nothing each is given it; in a cluster the copy may not be changed, says where the change belongs, and gets it from there.
 //
 //nolint:paralleltest // it makes and deletes a zone, which a test reading every zone beside it would list and then not find
 func TestJourneyTwoServersBroughtIntoLine(t *testing.T) {

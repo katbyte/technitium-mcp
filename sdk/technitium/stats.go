@@ -25,8 +25,7 @@ const (
 	TopBlockedDomains = "TopBlockedDomains"
 )
 
-// StatsWindow is the time statistics are counted over: one the server keeps, or one's own from Start to End, which the server counts in whole
-// days.
+// StatsWindow is the time statistics are counted over: one the server keeps, or one's own from Start to End, which the server counts in whole days.
 type StatsWindow struct {
 	Type       string
 	Start, End time.Time

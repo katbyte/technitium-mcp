@@ -15,8 +15,7 @@ const (
 	signedDS   = `{"name":"example.com","type":"Primary","dnssecStatus":"SignedWithNSEC","dsRecords":[{"keyTag":11,"dnsKeyState":"Published","dnsKeyStateReadyBy":"2026-10-01T05:00:00Z","algorithm":"ECDSAP256SHA256","publicKey":"cHVibGlj","digests":[{"digestType":"SHA256","digest":"AB12"},{"digestType":"SHA384","digest":"CD34"}]}]}`
 )
 
-// signedPair is the pair with dock's zone signed, and every call that
-// changes a zone's signing answered.
+// signedPair is the pair with dock's zone signed, and every call that changes a zone's signing answered.
 func signedPair(t *testing.T) *pair {
 	t.Helper()
 

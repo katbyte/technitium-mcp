@@ -15,10 +15,8 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// What the audits of queries go by: how far back the log is read for names
-// that do not exist and how many of its entries, how often a name must have
-// been asked for to be worth saying, and what share of a day's queries
-// failing or coming from one client is worth saying.
+// What the audits of queries go by: how far back the log is read for names that do not exist and how many of its entries, how often a name must have
+// been asked for to be worth saying, and what share of a day's queries failing or coming from one client is worth saying.
 const (
 	notFoundWindow  = 24 * time.Hour
 	notFoundEntries = 2000
@@ -32,23 +30,19 @@ const (
 	unnamedAsked    = 1000
 	notCachingAsked = 1000
 	notCachingSlack = 10
-	// forwardersMost is how many of a server's forwarders are asked, and
-	// forwarderSlow how long one may take to answer before it is said
+	// forwardersMost is how many of a server's forwarders are asked, and forwarderSlow how long one may take to answer before it is said
 	forwardersMost = 8
 	forwarderSlow  = 500 * time.Millisecond
 )
 
-// forwarderAsked is one of a server's forwarders as it answered when the
-// server asked it for the root's name servers, which every resolver knows
-// whatever else it does: why it gave no answer, or how the answer went and
-// how long it took.
+// forwarderAsked is one of a server's forwarders as it answered when the server asked it for the root's name servers, which every resolver knows
+// whatever else it does: why it gave no answer, or how the answer went and how long it took.
 type forwarderAsked struct {
 	address, failed, result string
 	took                    time.Duration
 }
 
-// askForwarders has a server ask each of its forwarders, all at once: one
-// that is not there takes the server some twenty seconds to give up on.
+// askForwarders has a server ask each of its forwarders, all at once: one that is not there takes the server some twenty seconds to give up on.
 func askForwarders(ctx context.Context, srv *servers.Server, forwarders []string, protocol string) []forwarderAsked {
 	forwarders = forwarders[:min(len(forwarders), forwardersMost)]
 	asked := make([]forwarderAsked, len(forwarders))
@@ -70,8 +64,7 @@ func askForwarders(ctx context.Context, srv *servers.Server, forwarders []string
 	return asked
 }
 
-// roundTrip reads how long an answer took as the server writes it, 16.24 ms,
-// and is 0 for what it cannot read.
+// roundTrip reads how long an answer took as the server writes it, 16.24 ms, and is 0 for what it cannot read.
 func roundTrip(text string) time.Duration {
 	number, unit, _ := strings.Cut(strings.TrimSpace(text), " ")
 	n, err := strconv.ParseFloat(number, 64)
@@ -82,21 +75,18 @@ func roundTrip(text string) time.Duration {
 	return time.Duration(n * float64(time.Millisecond))
 }
 
-// moreRead is what one server says of its cluster, its accounts, its signed
-// zones, its queries and its apps, each read only for the audits that ask.
+// moreRead is what one server says of its cluster, its accounts, its signed zones, its queries and its apps, each read only for the audits that ask.
 type moreRead struct {
 	cluster *technitium.ClusterState
 
 	users  []technitium.UserDetails
 	access []technitium.PermissionDetails
 
-	// signing is how each signed zone the server is the primary of is
-	// signed, by the zone's name
+	// signing is how each signed zone the server is the primary of is signed, by the zone's name
 	signing map[string]*zoneSigning
 
-	// stats is the last day's, notFound the names asked for in that time
-	// that do not exist with how often each was, hasLog whether an app keeps
-	// a log of queries, and unhealthy why the server's check of itself failed
+	// stats is the last day's, notFound the names asked for in that time that do not exist with how often each was, hasLog whether an app keeps a log
+	// of queries, and unhealthy why the server's check of itself failed
 	stats     *technitium.GetStatsAnswer
 	notFound  map[string]int
 	hasLog    bool
@@ -108,15 +98,12 @@ type moreRead struct {
 	store   []technitium.ListStoreAppsAnswerStoreApps
 	configs map[string]string
 
-	// unread is what the server would not give, which is said beside the
-	// findings
+	// unread is what the server would not give, which is said beside the findings
 	unread []string
 }
 
-// readMore reads what the audits of clusters, accounts, signing, queries
-// and apps go by, from every server asked. What a server will not give is
-// said beside the findings: nothing was found there because nothing was
-// looked at.
+// readMore reads what the audits of clusters, accounts, signing, queries and apps go by, from every server asked. What a server will not give is said
+// beside the findings: nothing was found there because nothing was looked at.
 func (a *audited) readMore(ctx context.Context, picked []*servers.Server, need needs) {
 	a.more = map[string]*moreRead{}
 	for _, answer := range ask(ctx, picked, func(ctx context.Context, srv *servers.Server) (moreRead, error) {
@@ -170,8 +157,7 @@ func (a *audited) readMore(ctx context.Context, picked []*servers.Server, need n
 	}
 }
 
-// readAccess reads a server's accounts, each whole, and who may do what in
-// each of its sections.
+// readAccess reads a server's accounts, each whole, and who may do what in each of its sections.
 func (m *moreRead) readAccess(ctx context.Context, srv *servers.Server, gave func(string, error) bool) {
 	listed, err := accountsOf(ctx, srv)
 	if !gave("its accounts", err) {
@@ -188,9 +174,8 @@ func (m *moreRead) readAccess(ctx context.Context, srv *servers.Server, gave fun
 	}
 }
 
-// readQueries reads what a server was asked over the last day and how it
-// answered: its statistics, the names asked for that do not exist, and
-// whether it can resolve at all.
+// readQueries reads what a server was asked over the last day and how it answered: its statistics, the names asked for that do not exist, and whether
+// it can resolve at all.
 func (m *moreRead) readQueries(ctx context.Context, srv *servers.Server, gave func(string, error) bool) {
 	if err := healthCheck(ctx, srv, ""); err != nil {
 		m.unhealthy = err.Error()
@@ -218,9 +203,8 @@ func (m *moreRead) readQueries(ctx context.Context, srv *servers.Server, gave fu
 	}
 }
 
-// readApps reads the apps a server runs, each with its configuration, and
-// what the store has of them: a server that cannot ask the store is not
-// said to be behind it.
+// readApps reads the apps a server runs, each with its configuration, and what the store has of them: a server that cannot ask the store is not said
+// to be behind it.
 func (m *moreRead) readApps(ctx context.Context, srv *servers.Server, gave func(string, error) bool) {
 	var err error
 	if m.apps, err = appsOf(ctx, srv); !gave("its apps", err) {
@@ -237,8 +221,7 @@ func (m *moreRead) readApps(ctx context.Context, srv *servers.Server, gave func(
 	}
 }
 
-// onEach runs a check on what each server asked said of itself and gives
-// each thing found once, naming the servers it is so on when that is not all
+// onEach runs a check on what each server asked said of itself and gives each thing found once, naming the servers it is so on when that is not all
 // of them.
 func (a *audited) onEach(check func(server string, m *moreRead) []finding) []finding {
 	return a.perServer(func(v *view) []finding {
@@ -250,10 +233,8 @@ func (a *audited) onEach(check func(server string, m *moreRead) []finding) []fin
 	})
 }
 
-// auditCluster finds where a cluster is not whole: nodes out of touch,
-// nodes that do not agree who the nodes are, a secondary that has not
-// fetched the configuration for too long, nodes on different versions, and
-// servers that are not in the cluster the others are in.
+// auditCluster finds where a cluster is not whole: nodes out of touch, nodes that do not agree who the nodes are, a secondary that has not fetched
+// the configuration for too long, nodes on different versions, and servers that are not in the cluster the others are in.
 func auditCluster(a *audited) []finding {
 	var found []finding
 	// what each server calls itself, and which cluster it says it is in
@@ -353,10 +334,8 @@ func orNever(when string) string {
 	return when
 }
 
-// auditAccess finds accounts and permissions that leave a server easier to
-// take than it need be: an administrator with no second factor, an account
-// nobody has ever used, a switched-off account that still has tokens, and a
-// section everyone may change.
+// auditAccess finds accounts and permissions that leave a server easier to take than it need be: an administrator with no second factor, an account
+// nobody has ever used, a switched-off account that still has tokens, and a section everyone may change.
 func auditAccess(a *audited) []finding {
 	return a.onEach(func(_ string, m *moreRead) []finding {
 		var found []finding
@@ -402,11 +381,8 @@ func auditAccess(a *audited) []finding {
 	})
 }
 
-// auditDNSSEC finds what a signed zone's keys are waiting for or leave
-// weak: a key signing key whose DS record is to go to the parent, a key
-// that was made and never put in the zone, a zone anyone can list the names
-// of, a key that is never replaced, and an algorithm that is no longer
-// trusted.
+// auditDNSSEC finds what a signed zone's keys are waiting for or leave weak: a key signing key whose DS record is to go to the parent, a key that was
+// made and never put in the zone, a zone anyone can list the names of, a key that is never replaced, and an algorithm that is no longer trusted.
 func auditDNSSEC(a *audited) []finding {
 	return append(a.onEach(func(_ string, m *moreRead) []finding {
 		var found []finding
@@ -435,10 +411,8 @@ func auditDNSSEC(a *audited) []finding {
 	}), expiredSignatures(a)...)
 }
 
-// expiredSignatures finds signed zones holding a signature past its
-// expiration: the server renews them by itself, so one that is past is a
-// server that has stopped, and resolvers that validate refuse what it
-// covers.
+// expiredSignatures finds signed zones holding a signature past its expiration: the server renews them by itself, so one that is past is a server
+// that has stopped, and resolvers that validate refuse what it covers.
 func expiredSignatures(a *audited) []finding {
 	var found []finding
 	now := time.Now()
@@ -479,10 +453,8 @@ func expiredSignatures(a *audited) []finding {
 	return found
 }
 
-// auditQueries finds what the servers' own account of their queries says is
-// wrong: a server that cannot resolve, one that keeps no log to look in,
-// one failing more than it should, one client asking for most of everything,
-// and the names clients keep asking for that do not exist.
+// auditQueries finds what the servers' own account of their queries says is wrong: a server that cannot resolve, one that keeps no log to look in,
+// one failing more than it should, one client asking for most of everything, and the names clients keep asking for that do not exist.
 func auditQueries(a *audited) []finding {
 	// the names asked for and not found count across the servers asked: a client asks whichever answers
 	notFound := map[string]int{}
@@ -565,8 +537,7 @@ func auditQueries(a *audited) []finding {
 	return found
 }
 
-// ttlOf is the shortest TTL of the address and alias records at a name in
-// the zones the servers asked hold, and whether any server holds the name.
+// ttlOf is the shortest TTL of the address and alias records at a name in the zones the servers asked hold, and whether any server holds the name.
 func (a *audited) ttlOf(name string) (ttl int, held bool) {
 	for _, v := range a.views {
 		z := v.zoneFor(name)
@@ -587,8 +558,7 @@ func (a *audited) ttlOf(name string) (ttl int, held bool) {
 	return ttl, held
 }
 
-// zoneOf is the closest zone the servers asked hold for a name, "" when
-// they hold none.
+// zoneOf is the closest zone the servers asked hold for a name, "" when they hold none.
 func (a *audited) zoneOf(name string) string {
 	var closest string
 	for _, zone := range a.inv.zones {
@@ -601,10 +571,8 @@ func (a *audited) zoneOf(name string) string {
 	return closest
 }
 
-// auditApps finds where the apps the servers run are not what they should
-// be: one behind the version the store has, one a server runs that another
-// does not, and one the servers run with different versions or different
-// configurations.
+// auditApps finds where the apps the servers run are not what they should be: one behind the version the store has, one a server runs that another
+// does not, and one the servers run with different versions or different configurations.
 func auditApps(a *audited) []finding {
 	found := a.onEach(func(_ string, m *moreRead) []finding {
 		var found []finding

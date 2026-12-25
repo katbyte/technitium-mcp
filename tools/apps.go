@@ -46,8 +46,7 @@ func installedOn(ctx context.Context, srv *servers.Server, name string) (*techni
 	return nil, nil //nolint:nilnil // an app that is not installed is no error: it is what a tool then installs, or says is missing
 }
 
-// storeOf is what the store offers as a server sees it, or why the server
-// could not ask.
+// storeOf is what the store offers as a server sees it, or why the server could not ask.
 func storeOf(ctx context.Context, srv *servers.Server) (store []technitium.ListStoreAppsAnswerStoreApps, unreached string) {
 	store, err := storeApps(ctx, srv)
 	if err != nil {

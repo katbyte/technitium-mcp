@@ -24,49 +24,40 @@ type finding struct {
 	Servers []string `json:"servers,omitempty" jsonschema:"the servers it is so on, when not every server asked"`
 }
 
-// audited is what an audit reads: every zone of the servers asked, and each
-// server's own view of them.
+// audited is what an audit reads: every zone of the servers asked, and each server's own view of them.
 type audited struct {
 	inv   *inventory
 	views []*view
 
-	// dhcp is each server's DHCP, for the audits that read it: a server
-	// whose DHCP could not be read is in dhcpFailed instead
+	// dhcp is each server's DHCP, for the audits that read it: a server whose DHCP could not be read is in dhcpFailed instead
 	dhcp       map[string]*dhcpHeld
 	dhcpFailed []serverFailure
-	// addresses are the addresses each server says are its own; a server
-	// that would not say has no entry
+	// addresses are the addresses each server says are its own; a server that would not say has no entry
 	addresses map[string][]netip.Addr
 
-	// blocking is each server's blocking, for the audit of it: a server
-	// whose blocking could not be read is in blockingFailed instead
+	// blocking is each server's blocking, for the audit of it: a server whose blocking could not be read is in blockingFailed instead
 	blocking       map[string]*blockingRead
 	blockingFailed []serverFailure
 
-	// setup is what each server says of itself and of each zone's options,
-	// for the audits of how zones are served and of what is left open: a
-	// server that would say nothing is in setupFailed instead
+	// setup is what each server says of itself and of each zone's options, for the audits of how zones are served and of what is left open: a server
+	// that would say nothing is in setupFailed instead
 	setup       map[string]*setupRead
 	setupFailed []serverFailure
 
-	// more is what each server says of its cluster, its accounts, its
-	// signed zones, its queries and its apps, for the audits of those: a
-	// server that would say none of it is in moreFailed instead
+	// more is what each server says of its cluster, its accounts, its signed zones, its queries and its apps, for the audits of those: a server that
+	// would say none of it is in moreFailed instead
 	more       map[string]*moreRead
 	moreFailed []serverFailure
 
-	// reached are the addresses the servers are configured at, read or not,
-	// and nodeNames and nodeAddresses every node of a cluster a server asked
-	// is in, by what that server says of it. A zone's NS record or a scope's
-	// name server naming one of these names a server, not a stranger, even
-	// when that server could not be read
+	// reached are the addresses the servers are configured at, read or not, and nodeNames and nodeAddresses every node of a cluster a server asked is
+	// in, by what that server says of it. A zone's NS record or a scope's name server naming one of these names a server, not a stranger, even when
+	// that server could not be read
 	reached       []netip.Addr
 	nodeNames     []string
 	nodeAddresses []netip.Addr
 }
 
-// knows notes the nodes of a cluster as one server says they are, so that a
-// node that could not be read itself is still known as a server.
+// knows notes the nodes of a cluster as one server says they are, so that a node that could not be read itself is still known as a server.
 func (a *audited) knows(state *technitium.ClusterState) {
 	if state == nil {
 		return
@@ -83,8 +74,7 @@ func (a *audited) knows(state *technitium.ClusterState) {
 	}
 }
 
-// knownAddress reports whether an address is one a server asked has, one
-// a server is configured at, or one of a node of their cluster.
+// knownAddress reports whether an address is one a server asked has, one a server is configured at, or one of a node of their cluster.
 func (a *audited) knownAddress(addr netip.Addr) bool {
 	for _, addrs := range a.addresses {
 		if slices.Contains(addrs, addr) {
@@ -97,18 +87,15 @@ func (a *audited) knownAddress(addr netip.Addr) bool {
 
 // needs is what an audit reads beside the zones.
 type needs struct {
-	// dhcp is the servers' DHCP, blocking their lists of blocked and
-	// allowed names, setup each zone's options, and security the servers'
-	// settings, sessions and version as well
+	// dhcp is the servers' DHCP, blocking their lists of blocked and allowed names, setup each zone's options, and security the servers' settings,
+	// sessions and version as well
 	dhcp, blocking, setup, security bool
-	// cluster is how each server stands in a cluster, access its accounts
-	// and who may do what, dnssec the keys of its signed zones, queries
-	// what it was asked and how it answered, and apps what it runs
+	// cluster is how each server stands in a cluster, access its accounts and who may do what, dnssec the keys of its signed zones, queries what it
+	// was asked and how it answered, and apps what it runs
 	cluster, access, dnssec, queries, apps bool
 }
 
-// perServer runs a check on each server's own zones and gives each thing
-// found once, naming the servers it is on when that is not all of them.
+// perServer runs a check on each server's own zones and gives each thing found once, naming the servers it is on when that is not all of them.
 func (a *audited) perServer(check func(v *view) []finding) []finding {
 	type seen struct {
 		f       finding
@@ -395,8 +382,7 @@ type auditOut struct {
 	Note   string          `json:"note,omitempty"`
 }
 
-// audited reads everything an audit needs from the servers asked: every
-// zone whole, and what else it says it needs.
+// audited reads everything an audit needs from the servers asked: every zone whole, and what else it says it needs.
 func (r *registry) audited(ctx context.Context, server string, need needs) (*audited, error) {
 	picked, err := r.servers.Pick(server)
 	if err != nil {
@@ -434,8 +420,7 @@ func (r *registry) audited(ctx context.Context, server string, need needs) (*aud
 	return a, nil
 }
 
-// unread says which servers' DHCP or blocking an audit could not read, for
-// its note: nothing was found there because nothing was looked at.
+// unread says which servers' DHCP or blocking an audit could not read, for its note: nothing was found there because nothing was looked at.
 func (a *audited) unread() string {
 	var said string
 	for _, f := range a.dhcpFailed {
@@ -459,8 +444,7 @@ func (a *audited) unread() string {
 	return said
 }
 
-// sortFindings puts findings in the order a zone tree reads, a zone's own
-// before those of names in it.
+// sortFindings puts findings in the order a zone tree reads, a zone's own before those of names in it.
 func sortFindings(found []finding) {
 	slices.SortStableFunc(found, func(a, b finding) int {
 		return cmp.Or(cmp.Compare(nameOrder(a.Zone), nameOrder(b.Zone)), cmp.Compare(nameOrder(a.Name), nameOrder(b.Name)), cmp.Compare(a.Problem, b.Problem))

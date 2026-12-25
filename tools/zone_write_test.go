@@ -29,8 +29,7 @@ func zoneWrites(server *technitiumtest.Server) int {
 	return len(server.Requests("zones/create")) + len(server.Requests("zones/options/set")) + len(server.Requests("zones/records/update")) + len(server.Requests("zones/resync")) + len(server.Requests("zones/enable")) + len(server.Requests("zones/disable"))
 }
 
-// A zone is made as asked, left alone when it is there, and refused when it
-// is there as something else.
+// A zone is made as asked, left alone when it is there, and refused when it is there as something else.
 func TestZoneCreate(t *testing.T) {
 	t.Parallel()
 
@@ -146,8 +145,7 @@ func TestZoneCreate(t *testing.T) {
 	}
 }
 
-// A zone's options and SOA are changed by what differs, read back, and a
-// change the server did not take is an error.
+// A zone's options and SOA are changed by what differs, read back, and a change the server did not take is an error.
 func TestZoneEdit(t *testing.T) {
 	t.Parallel()
 
@@ -262,9 +260,8 @@ func TestZoneResync(t *testing.T) {
 	}
 }
 
-// A zone's keys and a copy's primary are set as the lists they are, in place
-// of the ones there; a key the server has not got is refused before anything
-// is sent, and only what differs is sent.
+// A zone's keys and a copy's primary are set as the lists they are, in place of the ones there; a key the server has not got is refused before
+// anything is sent, and only what differs is sent.
 func TestZoneEditKeysAndCopies(t *testing.T) {
 	t.Parallel()
 

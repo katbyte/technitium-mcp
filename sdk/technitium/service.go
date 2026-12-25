@@ -8,9 +8,9 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// service is what is Technitium's own about being talked to, which the base client every generated method sends through is made from (see New):
-// what it is called, and how it says a call was refused. This file is written by hand and lives beside the generated ones; everything else in
-// the package is pandorest's.
+// service is what is Technitium's own about being talked to, which the base client every generated method sends through is made from (see New): what
+// it is called, and how it says a call was refused. This file is written by hand and lives beside the generated ones; everything else in the package
+// is pandorest's.
 var service = client.Service{
 	Name:      "Technitium",
 	UserAgent: "technitium-mcp/" + version.Version,
@@ -40,8 +40,8 @@ var service = client.Service{
 	MaxResponse: 64 << 20,
 }
 
-// describe is a refusal as the tools have always said one, which people and models read: the call, the server's own words, the cause under
-// them, and for a refused token what to do about it. zones/list: Access was denied.
+// describe is a refusal as the tools have always said one, which people and models read: the call, the server's own words, the cause under them, and
+// for a refused token what to do about it. zones/list: Access was denied.
 func describe(e *client.OutcomeError) string {
 	msg := strings.TrimPrefix(e.Path, "/api/") + ": " + cmp.Or(e.Message, "the server answered "+e.Value)
 	if inner := e.Details["innerErrorMessage"]; inner != "" && inner != e.Message {
@@ -54,8 +54,8 @@ func describe(e *client.OutcomeError) string {
 	return msg
 }
 
-// busy reports whether a read was refused because the server was changing what it was asked for: a zone read while a record is written to it
-// is refused in the server's own words, and read again a moment later is given whole.
+// busy reports whether a read was refused because the server was changing what it was asked for: a zone read while a record is written to it is
+// refused in the server's own words, and read again a moment later is given whole.
 func busy(e *client.OutcomeError) bool {
 	return strings.Contains(e.Message, "Operation is not valid due to the current state of the object")
 }

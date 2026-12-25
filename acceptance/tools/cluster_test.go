@@ -29,10 +29,8 @@ func clusterOf(t *testing.T, server string) map[string]any {
 	return rowOn(t, suite.Call(t, "cluster_get", map[string]any{"server": server}), server)
 }
 
-// The cluster tools on servers as they stand: read everywhere; on servers in
-// no cluster, making and joining one as dry runs and the rest refused; on a
-// cluster, its intervals changed and everything that would end it as a dry
-// run. What ends a cluster for real is the test after this one.
+// The cluster tools on servers as they stand: read everywhere; on servers in no cluster, making and joining one as dry runs and the rest refused; on
+// a cluster, its intervals changed and everything that would end it as a dry run. What ends a cluster for real is the test after this one.
 func TestCluster(t *testing.T) {
 	t.Parallel()
 
@@ -192,13 +190,10 @@ func TestClusterResync(t *testing.T) {
 	}
 }
 
-// The cluster tools for real, which end with there being no cluster: a node
-// asked to leave and joined again, a node dropped and left to leave by
-// itself, a secondary made the primary, the cluster deleted, and a new one
-// made.
+// The cluster tools for real, which end with there being no cluster: a node asked to leave and joined again, a node dropped and left to leave by
+// itself, a secondary made the primary, the cluster deleted, and a new one made.
 //
-// Nothing can run after it, so it is skipped by every run but the one that
-// ends the suite, which make starts last and alone.
+// Nothing can run after it, so it is skipped by every run but the one that ends the suite, which make starts last and alone.
 //
 //nolint:paralleltest // it takes the cluster apart, which every other test of a cluster needs whole
 func TestClusterToolsTakenApart(t *testing.T) {

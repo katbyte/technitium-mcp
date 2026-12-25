@@ -1,6 +1,6 @@
-// Package technitiumtest is a canned Technitium server for tests: it answers the API calls a test tells it to and records what it was asked.
-// Every request is also held against the API document the client is generated from (api-defs), so a test that only meant to check an answer
-// also proves the request was one the real server takes: a call the document has, sent the way it says, with only parameters it names.
+// Package technitiumtest is a canned Technitium server for tests: it answers the API calls a test tells it to and records what it was asked. Every
+// request is also held against the API document the client is generated from (api-defs), so a test that only meant to check an answer also proves the
+// request was one the real server takes: a call the document has, sent the way it says, with only parameters it names.
 //
 // The live suites are what prove the canned answers match a real server.
 package technitiumtest
@@ -29,8 +29,7 @@ type Request struct {
 	// Path is the call's path under /api/: zones/list
 	Path   string
 	Params url.Values
-	// File is the file the call was sent, nil for a call sent none, and
-	// FileName the name it was sent under
+	// File is the file the call was sent, nil for a call sent none, and FileName the name it was sent under
 	File     []byte
 	FileName string
 	// Token is the bearer token the call carried, "" for none
@@ -52,12 +51,10 @@ type Server struct {
 	tokens  []string
 }
 
-// postOnly are the parameters that hold something secret, which a client
-// must never put in an address.
+// postOnly are the parameters that hold something secret, which a client must never put in an address.
 var postOnly = []string{"pass", "newPass", "totp", "primaryNodePassword", "primaryNodeTotp", "pemKskPrivateKey", "pemZskPrivateKey", "pemPrivateKey", "clientSecret", "sharedSecret"}
 
-// Accept has the canned server take another token beside its own: the one a
-// test's sign-in or new token answers with, which the calls after it carry.
+// Accept has the canned server take another token beside its own: the one a test's sign-in or new token answers with, which the calls after it carry.
 func (s *Server) Accept(token string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -134,8 +131,8 @@ var vendored = sync.OnceValues(func() (map[string]operation, error) {
 	return out, nil
 })
 
-// New starts a canned server that is closed when the test ends. It answers
-// nothing until told to (Answer, Fail): a call with no answer fails the test.
+// New starts a canned server that is closed when the test ends. It answers nothing until told to (Answer, Fail): a call with no answer fails the
+// test.
 func New(tb testing.TB) *Server {
 	tb.Helper()
 
@@ -156,8 +153,7 @@ func (s *Server) Answer(path, response string) {
 	s.AnswerWhole(path, `{"response":`+response+`,"server":"canned","status":"ok"}`)
 }
 
-// AnswerWhole makes a call answer with exactly the body given, for the calls
-// that put their answer beside "status" and for answers that are not the
+// AnswerWhole makes a call answer with exactly the body given, for the calls that put their answer beside "status" and for answers that are not the
 // API's at all.
 func (s *Server) AnswerWhole(path, body string) {
 	s.mu.Lock()
@@ -166,8 +162,7 @@ func (s *Server) AnswerWhole(path, body string) {
 	s.answers[path] = body
 }
 
-// AnswerText makes a call answer with a text file, as the calls that export
-// a list do: one entry a line.
+// AnswerText makes a call answer with a text file, as the calls that export a list do: one entry a line.
 func (s *Server) AnswerText(path, text string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -178,10 +173,8 @@ func (s *Server) AnswerText(path, text string) {
 // textAnswer marks an answer that is a text file rather than the API's JSON.
 const textAnswer = "\x00text\x00"
 
-// AnswerWhen makes a call answer ok with the JSON given under "response"
-// when it is sent a parameter with a value: one zone's records for that
-// zone, where Answer is the same records whatever is asked for. A call that
-// matches no such answer falls back to the path's own.
+// AnswerWhen makes a call answer ok with the JSON given under "response" when it is sent a parameter with a value: one zone's records for that zone,
+// where Answer is the same records whatever is asked for. A call that matches no such answer falls back to the path's own.
 func (s *Server) AnswerWhen(path, param, value, response string) {
 	s.AnswerWhole(path+"\x00"+param+"="+value, `{"response":`+response+`,"server":"canned","status":"ok"}`)
 }
@@ -191,8 +184,7 @@ func (s *Server) FailWhen(path, param, value, status, message string) {
 	s.Fail(path+"\x00"+param+"="+value, status, message)
 }
 
-// Fail makes a call answer as the server does when it refuses one: HTTP 200,
-// with the status and the message in the body.
+// Fail makes a call answer as the server does when it refuses one: HTTP 200, with the status and the message in the body.
 func (s *Server) Fail(path, status, message string) {
 	body, err := json.Marshal(map[string]string{"server": "canned", "status": status, "errorMessage": message})
 	if err != nil {
@@ -201,9 +193,8 @@ func (s *Server) Fail(path, status, message string) {
 	s.AnswerWhole(path, string(body))
 }
 
-// Then has the canned server do something when a call is made, before it
-// answers: change what another call answers from then on, which is how a
-// write comes to be read back. A nil do is nothing more to be done.
+// Then has the canned server do something when a call is made, before it answers: change what another call answers from then on, which is how a write
+// comes to be read back. A nil do is nothing more to be done.
 func (s *Server) Then(path string, do func(Request)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -229,8 +220,7 @@ func (s *Server) Requests(path string) []Request {
 	return out
 }
 
-// Last is the most recent call made to a path; it fails the test when there
-// was none.
+// Last is the most recent call made to a path; it fails the test when there was none.
 func (s *Server) Last(path string) Request {
 	s.tb.Helper()
 
@@ -268,9 +258,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.seen = append(s.seen, asked)
 	body, answered := s.answers[path]
-	// an answer for what this call was sent comes before the path's own;
-	// when two parameters each have one, the first by name does, so a test
-	// gets the same answer every run
+	// an answer for what this call was sent comes before the path's own; when two parameters each have one, the first by name does, so a test gets
+	// the same answer every run
 	names := make([]string, 0, len(params))
 	for param := range params {
 		names = append(names, param)
@@ -302,10 +291,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(body))
 }
 
-// read takes a request's parameters from where its method carries them: a
-// GET's from the address, a POST's from a form in the body - but for a call
-// sent a file, whose body is the file and whose parameters are in the
-// address.
+// read takes a request's parameters from where its method carries them: a GET's from the address, a POST's from a form in the body - but for a call
+// sent a file, whose body is the file and whose parameters are in the address.
 func (s *Server) read(r *http.Request, path string) (asked Request, problem string) {
 	asked = Request{Method: r.Method, Path: path}
 	asked.Token, _ = strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -358,10 +345,8 @@ func (s *Server) read(r *http.Request, path string) (asked Request, problem stri
 	return asked, problem
 }
 
-// sent is every parameter every canned server of the test binary was sent,
-// by the call it was sent to: what a run of a package's tests exercised,
-// which is how a parameter the API document gives a call and no test ever
-// sends is found (see Sent).
+// sent is every parameter every canned server of the test binary was sent, by the call it was sent to: what a run of a package's tests exercised,
+// which is how a parameter the API document gives a call and no test ever sends is found (see Sent).
 var sent = struct {
 	sync.Mutex
 
@@ -380,8 +365,7 @@ func noteSent(path string, params url.Values) {
 	}
 }
 
-// Sent reports whether any canned server of this test binary has been sent
-// a parameter with a call, so far.
+// Sent reports whether any canned server of this test binary has been sent a parameter with a call, so far.
 func Sent(path, param string) bool {
 	sent.Lock()
 	defer sent.Unlock()
@@ -389,12 +373,10 @@ func Sent(path, param string) bool {
 	return sent.params[path][param]
 }
 
-// tokenless are the calls that take a name and a password in place of a
-// token, and so are sent none.
+// tokenless are the calls that take a name and a password in place of a token, and so are sent none.
 var tokenless = []string{"user/login", "user/createToken"}
 
-// check holds a request against the API document and the rules a client
-// keeps.
+// check holds a request against the API document and the rules a client keeps.
 func (s *Server) check(r *http.Request, path string, params url.Values) {
 	switch got := r.Header.Get("Authorization"); {
 	case got == "Bearer "+Token:

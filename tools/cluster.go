@@ -57,8 +57,7 @@ func clusterRowOf(server string, state *technitium.ClusterState) clusterRow {
 	return row
 }
 
-// How long a server is waited for after a change that restarts its console,
-// and how often it is asked meanwhile.
+// How long a server is waited for after a change that restarts its console, and how often it is asked meanwhile.
 const (
 	restartPatience = 90 * time.Second
 	restartStep     = time.Second
@@ -74,8 +73,7 @@ func clusterState(ctx context.Context, srv *servers.Server) (*technitium.Cluster
 	return &state, nil
 }
 
-// settledCluster asks a server how it stands in a cluster once it answers
-// again: joining or making a cluster has a server restart its console to
+// settledCluster asks a server how it stands in a cluster once it answers again: joining or making a cluster has a server restart its console to
 // serve HTTPS, and for that moment nothing is listening.
 func settledCluster(ctx context.Context, srv *servers.Server) (*technitium.ClusterState, error) {
 	deadline := time.Now().Add(restartPatience)
@@ -95,8 +93,7 @@ func settledCluster(ctx context.Context, srv *servers.Server) (*technitium.Clust
 	}
 }
 
-// clusterOn is the one server a change to a cluster is made on, with how it
-// stands in one.
+// clusterOn is the one server a change to a cluster is made on, with how it stands in one.
 func (r *registry) clusterOn(ctx context.Context, server string) (*servers.Server, *technitium.ClusterState, error) {
 	srv, err := r.servers.One(server)
 	if err != nil {
@@ -119,8 +116,7 @@ func roleOf(state *technitium.ClusterState) string {
 	return ""
 }
 
-// needRole refuses a call made of a server that is not what the call is
-// asked of.
+// needRole refuses a call made of a server that is not what the call is asked of.
 func needRole(srv *servers.Server, state *technitium.ClusterState, role, what string) error {
 	switch got := roleOf(state); {
 	case got == "":

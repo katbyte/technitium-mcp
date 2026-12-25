@@ -8,8 +8,7 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// told is what a name server answers for a name: addresses, or that there is
-// no such name.
+// told is what a name server answers for a name: addresses, or that there is no such name.
 func told(addresses ...string) string {
 	if len(addresses) == 0 {
 		return `{"result":{"RCODE":"NxDomain","Answer":[]}}`
@@ -22,8 +21,7 @@ func told(addresses ...string) string {
 	return `{"result":{"RCODE":"NoError","Answer":[` + strings.Join(records, ",") + `]}}`
 }
 
-// splitPair is one zone the outside knows too, one it does not, and a
-// second server with nothing: dock answers for the outside as it is asked.
+// splitPair is one zone the outside knows too, one it does not, and a second server with nothing: dock answers for the outside as it is asked.
 func splitPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -47,8 +45,7 @@ func splitPair(t *testing.T) *pair {
 	return p
 }
 
-// audit_split asks the outside for every name the zones hold an address for
-// and finds where inside and outside do not fit: not where they differ,
+// audit_split asks the outside for every name the zones hold an address for and finds where inside and outside do not fit: not where they differ,
 // which is what a split horizon is.
 func TestAuditSplit(t *testing.T) {
 	t.Parallel()
@@ -121,8 +118,7 @@ func TestAuditSplit(t *testing.T) {
 	}
 }
 
-// The checks that go by what is usual in a zone: a TTL far from the rest's,
-// one host's names made two ways, and an address of the other kind.
+// The checks that go by what is usual in a zone: a TTL far from the rest's, one host's names made two ways, and an address of the other kind.
 func TestAuditHeuristics(t *testing.T) {
 	t.Parallel()
 

@@ -14,20 +14,15 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// A server's own lists of blocked and allowed names, and what being on one
-// does to a name's answer, most of which the document does not say:
+// A server's own lists of blocked and allowed names, and what being on one does to a name's answer, most of which the document does not say:
 //
-//   - a blocked name's answer says it was blocked and by which entry, in an
-//     extended error, and a name under the entry is blocked with it
+//   - a blocked name's answer says it was blocked and by which entry, in an extended error, and a name under the entry is blocked with it
 //   - an allowed name is not blocked, whatever blocks it
-//   - a name the server's own zone holds is answered from the zone, blocked
-//     or not
-//   - a name under .test is answered by the server itself as one that does
-//     not exist before any list is looked at, so no block shows on it
+//   - a name the server's own zone holds is answered from the zone, blocked or not
+//   - a name under .test is answered by the server itself as one that does not exist before any list is looked at, so no block shows on it
 //   - a cluster's nodes share the two lists
 //
-// The names are under .example, which is nobody's: an allowed one is looked
-// up outside and found not to exist.
+// The names are under .example, which is nobody's: an allowed one is looked up outside and found not to exist.
 func TestBlocking(t *testing.T) {
 	t.Parallel()
 
@@ -99,9 +94,8 @@ func TestBlocking(t *testing.T) {
 		}) {
 			t.Errorf("%s never took the name blocked on %s: a cluster's nodes no longer share the list, which block_list says they do", world.Second, world.First)
 		}
-		// blocked on the second node, a name goes to the primary, which the
-		// second then copies it back from: it is on the first at once, and on
-		// the node that was asked a while later
+		// blocked on the second node, a name goes to the primary, which the second then copies it back from: it is on the first at once, and on the
+		// node that was asked a while later
 		const viaSecond = "ads2.sdk-blocked.example"
 		t.Cleanup(func() { _ = unblock(ctx, c, viaSecond) })
 		if err := block(ctx, second, viaSecond); err != nil {
@@ -176,10 +170,8 @@ func TestBlocking(t *testing.T) {
 	}
 }
 
-// blockingSettled waits for a cluster's second node to have blocking as a
-// new server does - on, with no pause and no lists - once a test has put the
-// first back so: the tests that follow read the second node's settings, which
-// take a while to follow the first's.
+// blockingSettled waits for a cluster's second node to have blocking as a new server does - on, with no pause and no lists - once a test has put the
+// first back so: the tests that follow read the second node's settings, which take a while to follow the first's.
 func blockingSettled(ctx context.Context, t *testing.T) {
 	t.Helper()
 
@@ -204,12 +196,10 @@ func blockingSettled(ctx context.Context, t *testing.T) {
 	}
 }
 
-// Blocking switched off, paused and given lists to fetch: what each does to a
-// blocked name's answer and to the settings, and that a cluster's nodes take
-// each from the primary.
+// Blocking switched off, paused and given lists to fetch: what each does to a blocked name's answer and to the settings, and that a cluster's nodes
+// take each from the primary.
 //
-// It does not run beside the other tests: while blocking is off nothing they
-// block is blocked.
+// It does not run beside the other tests: while blocking is off nothing they block is blocked.
 //
 //nolint:paralleltest // it switches the server's blocking off and on, under any test running beside it
 func TestBlockingSwitched(t *testing.T) {

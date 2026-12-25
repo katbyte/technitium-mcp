@@ -11,15 +11,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The tools end to end against canned Technitium servers: the requests a
-// handler makes and the answer it projects, without a container. There are
-// two servers, dock and rpi, because every tool is about several: what one
-// holds and the other lacks is what most of these tests are about. The
-// canned servers hold every request against the API document; the tool
-// suite proves the canned answers match servers that are running.
+// The tools end to end against canned Technitium servers: the requests a handler makes and the answer it projects, without a container. There are two
+// servers, dock and rpi, because every tool is about several: what one holds and the other lacks is what most of these tests are about. The canned
+// servers hold every request against the API document; the tool suite proves the canned answers match servers that are running.
 
-// everything is the options that register every tool: the ones that change a
-// server, and the ones that delete.
+// everything is the options that register every tool: the ones that change a server, and the ones that delete.
 var everything = Options{EnableWrite: true, EnableDelete: true}
 
 // pair is two canned servers and the set a session is given for them.
@@ -52,8 +48,7 @@ func newServer() *mcp.Server {
 	return mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, &mcp.ServerOptions{Capabilities: server.FixedTools(), SchemaCache: mcp.NewSchemaCache()})
 }
 
-// session connects an in-memory MCP client to a server registering every
-// tool against the pair, with the given options.
+// session connects an in-memory MCP client to a server registering every tool against the pair, with the given options.
 func (p *pair) session(t *testing.T, opts Options) *acctest.Suite {
 	t.Helper()
 
@@ -66,8 +61,7 @@ func (p *pair) session(t *testing.T, opts Options) *acctest.Suite {
 	return connect(t, srv)
 }
 
-// unreachable is a set whose servers are never called, for the tests of
-// which tools are registered.
+// unreachable is a set whose servers are never called, for the tests of which tools are registered.
 func unreachable(t *testing.T) *servers.Set {
 	t.Helper()
 
@@ -105,8 +99,7 @@ func refused(t *testing.T, opts Options) string {
 	return err.Error()
 }
 
-// hostRegistry registers the tools queued on a registry the test built by
-// hand, for what RegisterAll does not reach: a tool of the test's own.
+// hostRegistry registers the tools queued on a registry the test built by hand, for what RegisterAll does not reach: a tool of the test's own.
 func hostRegistry(t *testing.T, r *registry) *acctest.Suite {
 	t.Helper()
 
@@ -118,8 +111,7 @@ func hostRegistry(t *testing.T, r *registry) *acctest.Suite {
 	return connect(t, srv)
 }
 
-// connect opens an in-memory MCP client on a server, as go-kt's suite: every
-// call goes through the protocol, as a client's does.
+// connect opens an in-memory MCP client on a server, as go-kt's suite: every call goes through the protocol, as a client's does.
 func connect(t *testing.T, srv *mcp.Server) *acctest.Suite {
 	t.Helper()
 

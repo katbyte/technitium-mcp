@@ -5,8 +5,8 @@ import (
 	"slices"
 )
 
-// This file is written by hand, beside the generated ones: options filled in from text by the names the server knows their fields by, for the
-// calls whose parameters a caller names, as a record's data and a server's settings are named.
+// This file is written by hand, beside the generated ones: options filled in from text by the names the server knows their fields by, for the calls
+// whose parameters a caller names, as a record's data and a server's settings are named.
 
 // byName is options that set one option from text by the name it is sent as, as every generated options type does.
 type byName[T any] interface {

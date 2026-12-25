@@ -14,8 +14,7 @@ const (
 	apexRecords    = `{"zone":{"name":"example.com"},"records":[{"name":"example.com","type":"SOA","ttl":900,"rData":{"primaryNameServer":"dock","responsiblePerson":"hostadmin@example.com","serial":7,"refresh":900,"retry":300,"expire":604800,"minimum":900}},{"name":"example.com","type":"NS","ttl":14400,"rData":{"nameServer":"rpi"}},{"name":"example.com","type":"NS","ttl":14400,"rData":{"nameServer":"dock"}},{"name":"example.com","type":"MX","ttl":3600,"rData":{"preference":10,"exchange":"mail.example.com"}}]}`
 )
 
-// setupPair is two servers of which dock holds a zone as its own and rpi a
-// copy of it, and dock one more alone.
+// setupPair is two servers of which dock holds a zone as its own and rpi a copy of it, and dock one more alone.
 func setupPair(t *testing.T) *pair {
 	t.Helper()
 
@@ -79,8 +78,7 @@ func TestZoneGet(t *testing.T) {
 	}
 }
 
-// zone_export gives a zone as a zone file, from the server that holds it as
-// its own unless another is named.
+// zone_export gives a zone as a zone file, from the server that holds it as its own unless another is named.
 func TestZoneExport(t *testing.T) {
 	t.Parallel()
 

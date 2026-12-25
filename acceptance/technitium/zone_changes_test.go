@@ -15,9 +15,8 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// A zone changed: its policies with the lists they read, a list cleared, the
-// zone switched off and on, its SOA set to name another primary, and a copy
-// resynced - each read back, since the server says ok to much it does not do.
+// A zone changed: its policies with the lists they read, a list cleared, the zone switched off and on, its SOA set to name another primary, and a
+// copy resynced - each read back, since the server says ok to much it does not do.
 func TestZoneChanges(t *testing.T) {
 	t.Parallel()
 

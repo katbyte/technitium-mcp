@@ -16,16 +16,13 @@ import (
 	"github.com/katbyte/technitium-mcp/sdk/technitium"
 )
 
-// The DHCP fixtures: one scope on the first server, over the end of the
-// network the servers share, recording its leases in a zone the first server
-// holds alone. Its leases are real ones: machines that asked for them (see
-// testenv.World.Lease).
+// The DHCP fixtures: one scope on the first server, over the end of the network the servers share, recording its leases in a zone the first server
+// holds alone. Its leases are real ones: machines that asked for them (see testenv.World.Lease).
 const (
 	dhcpZone  = "leased.test"
 	dhcpScope = "acc-lan"
 
-	// the machines, by hardware address as the server writes one: three with
-	// leases, of which the printer's is reserved; one that gave no name; and
+	// the machines, by hardware address as the server writes one: three with leases, of which the printer's is reserved; one that gave no name; and
 	// reservations nobody holds, two of which could not work
 	macPrinter  = "02-42-AC-CC-00-01"
 	macLaptop   = "02-42-AC-CC-00-02"
@@ -47,8 +44,7 @@ const (
 	guestScope = "acc-guest"
 )
 
-// pool is the part of the servers' network the scope leases from: sixty
-// addresses, the last ten of which the scope leaves out.
+// pool is the part of the servers' network the scope leases from: sixty addresses, the last ten of which the scope leaves out.
 var pool testenv.Pool
 
 // The addresses of the range the fixtures use, by what each is for.
@@ -65,8 +61,7 @@ const (
 	atLast     = 59
 )
 
-// makeDHCP gives the first server its scope, its reservations and its
-// leases, and the records made by hand that the DHCP audit is there to find.
+// makeDHCP gives the first server its scope, its reservations and its leases, and the records made by hand that the DHCP audit is there to find.
 func makeDHCP(ctx context.Context, first *technitium.Client) error {
 	dnsServers := []string{world.Address(world.First), strangerDNS}
 	change := technitium.ScopeChange{Name: dhcpScope, StartingAddress: pool.First.String(), EndingAddress: pool.Last.String(), SubnetMask: pool.Mask, DomainName: dhcpZone, DNSUpdates: new(true), RouterAddress: pool.Subnet.Addr().Next().String(), DNSServers: dnsServers, LeaseTime: 24 * time.Hour, Exclusions: [][2]string{{pool.At(atExcluded), pool.At(atLast)}}}
@@ -125,8 +120,7 @@ func makeDHCP(ctx context.Context, first *technitium.Client) error {
 	return nil
 }
 
-// leaseOf is the lease a machine holds on the first server, read through the
-// client: what the tools' answers are held against.
+// leaseOf is the lease a machine holds on the first server, read through the client: what the tools' answers are held against.
 func leaseOf(ctx context.Context, first *technitium.Client, mac string) (technitium.ListDHCPLeasesAnswerLeases, error) {
 	listed, err := client.Record(first.ListDHCPLeases(ctx))
 	if err != nil {
@@ -141,8 +135,7 @@ func leaseOf(ctx context.Context, first *technitium.Client, mac string) (technit
 	return technitium.ListDHCPLeasesAnswerLeases{}, fmt.Errorf("%s holds no lease on %s", mac, world.First)
 }
 
-// leased are the rows dhcp_leases gives for the arguments, on the first
-// server.
+// leased are the rows dhcp_leases gives for the arguments, on the first server.
 func leased(t *testing.T, args map[string]any) []map[string]any {
 	t.Helper()
 
@@ -155,11 +148,9 @@ func leased(t *testing.T, args map[string]any) []map[string]any {
 	return acctest.Rows(t, out["leases"], "leases")
 }
 
-// DHCP on servers that lease: the scopes side by side, the machines found by
-// name, address and hardware address, what the audit finds in fixtures with
-// one of each mistake, and then the changes - a reservation set, changed and
-// removed and a lease forgotten, each first as a dry run, each read back from
-// the server with the records the server keeps for it.
+// DHCP on servers that lease: the scopes side by side, the machines found by name, address and hardware address, what the audit finds in fixtures
+// with one of each mistake, and then the changes - a reservation set, changed and removed and a lease forgotten, each first as a dry run, each read
+// back from the server with the records the server keeps for it.
 func TestDHCP(t *testing.T) {
 	t.Parallel()
 

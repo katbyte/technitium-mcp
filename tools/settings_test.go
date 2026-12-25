@@ -22,8 +22,7 @@ const (
 		"enableBlocking":false,"blockListUrls":["https://example.com/list.txt"],"forwarders":null,"forwarderProtocol":"Udp","loggingType":"None","logQueries":false}`
 )
 
-// server_settings sets the servers' settings side by side, names the ones
-// they do not have alike, and gives no secret: a transfer key by its name,
+// server_settings sets the servers' settings side by side, names the ones they do not have alike, and gives no secret: a transfer key by its name,
 // and no password at all.
 func TestServerSettings(t *testing.T) {
 	t.Parallel()

@@ -20,8 +20,8 @@ const (
 	ZoneSigningKey = "ZoneSigningKey"
 )
 
-// KeyOptions are the algorithm of a key: RSA with a hash algorithm, SHA256 or SHA512, or ECDSA or EDDSA with a curve, P256 or P384 and ED25519
-// or ED448.
+// KeyOptions are the algorithm of a key: RSA with a hash algorithm, SHA256 or SHA512, or ECDSA or EDDSA with a curve, P256 or P384 and ED25519 or
+// ED448.
 type KeyOptions struct {
 	Algorithm     string
 	HashAlgorithm string

@@ -15,8 +15,7 @@ import (
 )
 
 const (
-	// cacheWalkMost is how many names under one cache_get reads before it
-	// stops and says so
+	// cacheWalkMost is how many names under one cache_get reads before it stops and says so
 	cacheWalkMost = 2000
 )
 
@@ -35,15 +34,13 @@ type cacheRow struct {
 // cacheWalk is what one server's cache holds at a name and under it.
 type cacheWalk struct {
 	records []technitium.ListCachedZonesAnswerRecords
-	// under are the names beneath the one asked for that hold something,
-	// when they were not read
+	// under are the names beneath the one asked for that hold something, when they were not read
 	under []string
 	// cut is the walk having stopped at cacheWalkMost names
 	cut bool
 }
 
-// walkCache reads what a server's cache holds at a name, and with deep at
-// every name under it.
+// walkCache reads what a server's cache holds at a name, and with deep at every name under it.
 func walkCache(ctx context.Context, srv *servers.Server, name string, deep bool) (cacheWalk, error) {
 	var out cacheWalk
 	queue, read := []string{name}, 0
@@ -60,8 +57,7 @@ func walkCache(ctx context.Context, srv *servers.Server, name string, deep bool)
 		if err != nil {
 			return cacheWalk{}, err
 		}
-		// asked for a name it holds nothing at, the server answers for the
-		// nearest name below that it does: that is a name under this one
+		// asked for a name it holds nothing at, the server answers for the nearest name below that it does: that is a name under this one
 		if below := cleanName(held.Domain); below != cleanName(at) {
 			if below != "" && (at == "" || strings.HasSuffix(below, "."+cleanName(at))) {
 				if deep {
