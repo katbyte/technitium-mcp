@@ -8,6 +8,7 @@ import (
 
 	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/spf13/cobra"
 )
 
 const (
@@ -19,10 +20,22 @@ const (
 func TestServeOptions(t *testing.T) {
 	t.Parallel()
 
-	f := &FlagData{Listen: testListen, AuthToken: testToken, AllowNoAuth: true}
-	if got, want := f.serveOptions(), (server.Options{Listen: testListen, AuthToken: testToken, AllowNoAuth: true, Name: "technitium-mcp", EnvPrefix: "TECHNITIUM"}); got != want {
-		t.Errorf("serveOptions = %+v, want %+v", got, want)
+	if got, want := serving(t, "--listen", testListen, "--auth-token", testToken, "--allow-no-auth"), (server.Options{Listen: testListen, AuthToken: testToken, AllowNoAuth: true, Name: toolName, EnvPrefix: envPrefix}); got != want {
+		t.Errorf("how it serves = %+v, want %+v", got, want)
 	}
+}
+
+// serving is how the tool would serve, given a command line.
+func serving(t *testing.T, args ...string) server.Options {
+	t.Helper()
+
+	root := &cobra.Command{Use: toolName}
+	f := configureFlags(root)
+	if err := root.ParseFlags(args); err != nil {
+		t.Fatal(err)
+	}
+
+	return f.Serve
 }
 
 // The health probe has to stay outside the auth check, or a container with a token configured never becomes healthy; the MCP endpoint is behind it,
@@ -31,7 +44,7 @@ func TestServeRoutes(t *testing.T) {
 	t.Parallel()
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "technitium-mcp", Version: "test"}, nil)
-	routes := server.Handler(srv, (&FlagData{AuthToken: testToken}).serveOptions())
+	routes := server.Handler(srv, serving(t, "--auth-token", testToken))
 
 	rec := httptest.NewRecorder()
 	routes.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, server.HealthPath, http.NoBody))
@@ -54,15 +67,15 @@ func TestServeRoutes(t *testing.T) {
 func TestServeNeedsAnAuthToken(t *testing.T) {
 	t.Parallel()
 
-	if err := server.CheckAuth((&FlagData{Listen: testListen}).serveOptions()); err == nil {
+	if err := server.CheckAuth(serving(t, "--listen", testListen)); err == nil {
 		t.Error("no token and no --allow-no-auth was not refused")
 	} else if !strings.Contains(err.Error(), "TECHNITIUM_AUTH_TOKEN") || !strings.Contains(err.Error(), "TECHNITIUM_ALLOW_NO_AUTH") {
 		t.Errorf("the refusal does not say how to fix it: %v", err)
 	}
-	if err := server.CheckAuth((&FlagData{Listen: testListen, AllowNoAuth: true}).serveOptions()); err != nil {
+	if err := server.CheckAuth(serving(t, "--listen", testListen, "--allow-no-auth")); err != nil {
 		t.Errorf("--allow-no-auth was refused: %v", err)
 	}
-	if err := server.CheckAuth((&FlagData{Listen: testListen, AuthToken: testToken}).serveOptions()); err != nil {
+	if err := server.CheckAuth(serving(t, "--listen", testListen, "--auth-token", testToken)); err != nil {
 		t.Errorf("a token was refused: %v", err)
 	}
 }

@@ -11,19 +11,19 @@ Settings come from flags, `TECHNITIUM_*` environment variables, or a configurati
 | `--enable-write` | `TECHNITIUM_ENABLE_WRITE` | register the tools that change a server; without it every tool only reads |
 | `--enable-delete` | `TECHNITIUM_ENABLE_DELETE` | register the tools that delete as well; needs `--enable-write` |
 | `--ask` | `TECHNITIUM_ASK` | ask the person at the client before each change or delete those two load; needs `--enable-write` |
-| `--read-only` | `TECHNITIUM_READ_ONLY` | the default, said out loud, for a start line shared with the other servers; refused beside `--enable-write` |
 | `--toolsets` | `TECHNITIUM_TOOLSETS` | groups of tools: `all`, `core` (the default, and always included), `audit`, `ops`, `edit`, `block`, `dhcp`, `dnssec`, `cluster`, `admin`, `apps`, or a family like `zone` |
 | `--allow-tools` | `TECHNITIUM_ALLOW_TOOLS` | tools to add to the toolsets, by name or a glob like `zone_*`: `--toolsets core --allow-tools zone_get` is core and that one tool. With no `--toolsets`, only the tools named are registered |
 | `--deny-tools` | `TECHNITIUM_DENY_TOOLS` | tools never to register, by name or glob: how a toolset is narrowed |
 | `--listen` | `TECHNITIUM_LISTEN` | serve MCP over HTTP at this address instead of stdio |
 | `--auth-token` | `TECHNITIUM_AUTH_TOKEN` | the bearer token HTTP clients must send; required with `--listen` unless `--allow-no-auth` |
 | `--allow-no-auth` | `TECHNITIUM_ALLOW_NO_AUTH` | serve HTTP with no bearer token: anyone who can reach the port can use every tool |
+| `--config` | `TECHNITIUM_CONFIG` | read settings from this file, in place of `~/.technitium-mcp` |
 
 `TECHNITIUM_LOG` sets the log level (`info`, `debug`, `trace`); unset, only warnings and errors are logged. At `info` and below, one line is logged for every call of a tool that changes or deletes: the tool, what it was sent with passwords, codes and keys blanked, and whether it answered, was refused or failed. A dry run is told apart by its `dry_run` argument.
 
 ## Configuration file
 
-A `.technitium-mcp` file in `$HOME`, and one in the working directory read over it key by key, so a project's file needs only the settings it changes. Keys are the environment variable names, with or without the `TECHNITIUM_` prefix. A flag or an environment variable beats either file.
+A `.technitium-mcp` file in your home directory holds settings. `--config` names another file to read in its place, and no file in the current directory is read. A name in the file that is no setting stops the start, and says which. Keys are the environment variable names, with or without the `TECHNITIUM_` prefix. A flag or an environment variable beats the file.
 
 ```sh
 # one server

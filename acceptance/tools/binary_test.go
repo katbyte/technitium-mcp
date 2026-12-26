@@ -228,7 +228,6 @@ func TestBinaryRegistersWhatTheFlagsAsk(t *testing.T) {
 		{name: "the default set is core", want: []string{"server_info", "zone_list", "zone_records", "record_find", "dns_resolve"}, unwanted: []string{"record_set", "audit_all", "zone_get", "user_list"}},
 		{name: "a toolset from the environment", env: []string{"TECHNITIUM_TOOLSETS=audit"}, want: []string{"audit_all", "audit_cluster", "zone_list"}, unwanted: []string{"zone_get"}},
 		{name: "nothing writes unless it is said to", args: []string{"--toolsets", "all"}, want: []string{"audit_all", "dhcp_scopes", "user_list", "settings_backup"}, unwanted: []string{"record_set", "zone_create", "zone_delete", "settings_set", "user_set"}},
-		{name: "--read-only says the same out loud", args: []string{"--toolsets", "all", "--read-only"}, want: []string{"audit_all"}, unwanted: []string{"record_set", "zone_delete"}},
 		{name: "--enable-write registers what changes and nothing that deletes", args: []string{"--toolsets", "all", "--enable-write"}, want: []string{"record_set", "zone_create", "settings_set", "cluster_join"}, unwanted: []string{"record_delete", "zone_delete", "user_delete", "settings_restore", "cluster_delete"}},
 		{name: "both from the environment register what deletes too", env: []string{"TECHNITIUM_TOOLSETS=all", "TECHNITIUM_ENABLE_WRITE=true", "TECHNITIUM_ENABLE_DELETE=true"}, want: []string{"record_delete", "zone_delete", "user_delete", "settings_restore", "cluster_delete"}},
 		{name: "--allow-tools alone is only the tools it names", args: []string{"--allow-tools", "zone_*"}, want: []string{"zone_list", "zone_records", "zone_get", "zone_export"}, unwanted: []string{"server_info", "record_find", "zone_create"}},
@@ -254,11 +253,10 @@ func TestBinaryRegistersWhatTheFlagsAsk(t *testing.T) {
 	}
 }
 
-// A .technitium-mcp in the working directory is how a project configures the binary without putting a token in .mcp.json, and it is read before
-// $HOME's.
+// A .technitium-mcp in the home folder configures the binary without putting a token in .mcp.json. One in the folder it is started in is not read.
 //
 //nolint:paralleltest // it builds the binary and starts it, once at a time
-func TestBinaryReadsTheConfigFileInTheWorkingDirectory(t *testing.T) {
+func TestBinaryReadsTheSettingsFileInTheHomeFolder(t *testing.T) {
 	dir := t.TempDir()
 	address, token := firstServer(t)
 	if err := os.WriteFile(filepath.Join(dir, ".technitium-mcp"), fmt.Appendf(nil, "server=%s\ntoken=%s\ntoolsets=audit\n", address, token), 0o600); err != nil {
@@ -266,13 +264,13 @@ func TestBinaryReadsTheConfigFileInTheWorkingDirectory(t *testing.T) {
 	}
 
 	// nothing in the environment: the file is all it has
-	bin, _, _ := stdio(t, dir, []string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir()})
+	bin, _, _ := stdio(t, t.TempDir(), []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir})
 
 	if listed := bin.ToolNames(t); !slices.Contains(listed, "audit_all") || slices.Contains(listed, "zone_get") {
-		t.Errorf("the toolset in the config file was not used: %v", listed)
+		t.Errorf("the toolset in the settings file was not used: %v", listed)
 	}
 	if row := serverThrough(t, bin); row["domain"] != world.Domain(world.First) {
-		t.Errorf("the server and token in the config file did not reach the client: %v", row)
+		t.Errorf("the server and token in the settings file did not reach the client: %v", row)
 	}
 }
 
@@ -470,7 +468,7 @@ func TestBinaryRefusesAStartItCannotMake(t *testing.T) {
 		{name: "a toolset that does not exist", args: []string{"--toolsets", "zzyzx"}, says: "zzyzx"},
 		{name: "an allow pattern matching nothing", args: []string{"--allow-tools", "zzyzx_*"}, says: "zzyzx_*"},
 		{name: "deleting with no leave to change", args: []string{"--enable-delete"}, says: "--enable-delete needs --enable-write"},
-		{name: "reading only and changing at once", args: []string{"--read-only", "--enable-write"}, says: "contradict each other"},
+		{name: "a setting long gone", args: []string{"--read-only"}, says: "unknown flag: --read-only"},
 		{name: "two servers and one of them unnamed", env: append(slices.Clone(bare), "TECHNITIUM_SERVER=ns1="+address+","+address, "TECHNITIUM_TOKEN="+token), says: "has no name"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

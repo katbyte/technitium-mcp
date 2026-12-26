@@ -13,14 +13,7 @@ func main() {
 	// the log level comes from TECHNITIUM_LOG; read it once here, before anything logs
 	clog.SetLevelFromEnv("TECHNITIUM_LOG")
 
-	cmd, err := cli.Make()
-	if err != nil {
-		clog.Log.Error(color.Sprintf("<red>technitium-mcp: building cmd</> %v", err))
-
-		os.Exit(1)
-	}
-
-	if err := cmd.Execute(); err != nil {
+	if err := cli.Make().Execute(); err != nil {
 		clog.Log.Error(color.Sprintf("<red>technitium-mcp:</> %v", err))
 
 		os.Exit(1)

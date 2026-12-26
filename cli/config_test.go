@@ -1,163 +1,135 @@
 package cli
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/katbyte/go-kt/clog"
 	"github.com/katbyte/technitium-mcp/tools"
 	"github.com/spf13/cobra"
 )
 
-// viper is global, so none of these can run in parallel and each resets it.
 const (
 	testServer = "http://nas:5380"
-	testUse    = "technitium-mcp"
-	// on is how a boolean is switched on from the environment or a file
-	on = "true"
 	// two named servers, as a list of them is written, and a pattern for tools
 	dockEntry = "dock=http://10.0.0.2:5380"
 	rpiEntry  = "rpi=http://10.0.0.3:5380"
 	zoneGlob  = "zone_*"
 )
 
-// load drives the real flag wiring against a temporary home and working directory, with command-line arguments parsed as well.
-func load(t *testing.T, home, wd string, args ...string) *FlagData {
+// load reads a command line as the binary does and fills the rest of the settings from the environment given and the settings file in home.
+// Reading the settings is go-kt's and tested there; what is tested here is that every setting of this tool is read that way.
+func load(t *testing.T, home string, env map[string]string, args ...string) (*FlagData, error) {
 	t.Helper()
 
-	isolate(t)
-	t.Setenv("HOME", home)
-	t.Chdir(wd)
+	root := &cobra.Command{Use: toolName}
+	f := configureFlags(root)
+	f.from.Home = home
+	f.from.Getenv = func(name string) (string, bool) {
+		value, set := env[name]
 
-	root := &cobra.Command{Use: testUse}
-	if err := configureFlags(root); err != nil {
-		t.Fatalf("configureFlags: %v", err)
+		return value, set
 	}
 	if err := root.ParseFlags(args); err != nil {
 		t.Fatalf("ParseFlags: %v", err)
 	}
+	err := f.load(root)
 
-	return GetFlags()
+	return f, err
 }
 
-func write(t *testing.T, dir, body string) {
+// loaded is load with nothing in the environment or the home folder, failing the test when the command line is refused.
+func loaded(t *testing.T, args ...string) *FlagData {
 	t.Helper()
 
-	if err := os.WriteFile(filepath.Join(dir, configName), []byte(body), 0o600); err != nil {
+	f, err := load(t, t.TempDir(), nil, args...)
+	if err != nil {
+		t.Fatalf("%v: %v", args, err)
+	}
+
+	return f
+}
+
+func write(t *testing.T, dir, name, body string) string {
+	t.Helper()
+
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
+
+	return path
 }
 
-// ~/.technitium-mcp holds the global settings and a project's own file changes the ones it names: the two are merged key by key, so a project file
-// that sets one thing keeps the servers and tokens from home.
-//
-//nolint:paralleltest // viper is global state; these mutate it
-func TestConfigFiles(t *testing.T) {
-	home, project := t.TempDir(), t.TempDir()
-	write(t, home, "SERVER="+dockEntry+","+rpiEntry+"\nTOKEN=dock=aaa,rpi=bbb\nTOOLSETS=all\n")
+// A flag beats the environment, and the environment the settings file, for this tool's own settings and the ones every server shares.
+func TestSettingsComeFromFlagsTheEnvironmentAndTheHomeFile(t *testing.T) {
+	t.Parallel()
 
-	t.Run("home alone", func(t *testing.T) {
-		f := load(t, home, t.TempDir())
-		if !slices.Equal(f.Server, []string{dockEntry, rpiEntry}) || !slices.Equal(f.Token, []string{"dock=aaa", "rpi=bbb"}) || !slices.Equal(f.Toolsets, []string{"all"}) {
-			t.Errorf("flags = %+v", f)
-		}
-		set, err := f.Servers()
-		if err != nil || !slices.Equal(set.Names(), []string{"dock", "rpi"}) {
-			t.Errorf("servers = %v, %v", set, err)
-		}
-	})
-
-	t.Run("a project file changes what it names", func(t *testing.T) {
-		write(t, project, "TOOLSETS=core\nREAD_ONLY=true\n")
-		f := load(t, home, project)
-		if !slices.Equal(f.Toolsets, []string{"core"}) || !f.ReadOnly {
-			t.Errorf("the project's settings were not read: %+v", f)
-		}
-		if len(f.Server) != 2 || len(f.Token) != 2 {
-			t.Errorf("the project file lost the servers and tokens from home: %+v", f)
-		}
-	})
-
-	t.Run("no config at all is not an error", func(t *testing.T) {
-		if f := load(t, t.TempDir(), t.TempDir()); len(f.Server) != 0 || len(f.Token) != 0 || f.ReadOnly {
-			t.Errorf("flags = %+v, want nothing set", f)
-		}
-	})
-
-	t.Run("home is the working directory", func(t *testing.T) {
-		if f := load(t, home, home); len(f.Server) != 2 {
-			t.Errorf("one file read as both = %+v", f)
-		}
-	})
-}
-
-// A flag beats the environment, and the environment a config file, so a container can override what is baked into an image.
-func TestPrecedence(t *testing.T) {
 	home := t.TempDir()
-	write(t, home, "SERVER=http://from-file:5380\nTOKEN=from-file\nLISTEN=:1\n")
+	write(t, home, ".technitium-mcp", "SERVER="+dockEntry+","+rpiEntry+"\nTOKEN=dock=aaa,rpi=bbb\nENABLE_WRITE=true\nTOOLSETS=dhcp, audit\nLISTEN=:1\nAUTH_TOKEN=from-file\n")
 
-	f := load(t, home, t.TempDir())
-	if !slices.Equal(f.Server, []string{"http://from-file:5380"}) || f.Listen != ":1" {
-		t.Errorf("from the file alone = %+v", f)
-	}
-
-	isolate(t)
-	t.Setenv("TECHNITIUM_SERVER", "a=http://from-env:5380,b=http://also-env:5380")
-	t.Setenv("HOME", home)
-	t.Chdir(t.TempDir())
-	root := &cobra.Command{Use: testUse}
-	if err := configureFlags(root); err != nil {
+	f, err := load(t, home, map[string]string{"TECHNITIUM_SERVER": "a=http://from-env:5380,b=http://also-env:5380", "TECHNITIUM_AUTH_TOKEN": "from-env", "TECHNITIUM_ENABLE_DELETE": "true", "TECHNITIUM_DENY_TOOLS": "zzyzx_*"}, "--allow-tools", "zzyzx")
+	if err != nil {
 		t.Fatal(err)
 	}
-	f = GetFlags()
-	if !slices.Equal(f.Server, []string{"a=http://from-env:5380", "b=http://also-env:5380"}) {
-		t.Errorf("server = %v, want the environment's, split at the commas", f.Server)
-	}
-	// and a key the environment did not set still comes from the file
-	if !slices.Equal(f.Token, []string{"from-file"}) {
-		t.Errorf("token = %v, want the config file's", f.Token)
+	if !slices.Equal(f.Server, []string{"a=http://from-env:5380", "b=http://also-env:5380"}) || !slices.Equal(f.Token, []string{"dock=aaa", "rpi=bbb"}) {
+		t.Errorf("this tool's settings: servers %v, want the environment's split at the commas, and %d tokens from the file", f.Server, len(f.Token))
 	}
 
-	if err := root.ParseFlags([]string{flagServer, "x=http://from-flag:5380", flagServer, "y=http://flag-too:5380"}); err != nil {
+	// a server typed beats both, each one given, and the file's alone come to the servers it names
+	if typed, err := load(t, home, map[string]string{"TECHNITIUM_SERVER": testServer}, flagServer, "x=http://from-flag:5380", flagServer, "y=http://flag-too:5380"); err != nil || !slices.Equal(typed.Server, []string{"x=http://from-flag:5380", "y=http://flag-too:5380"}) {
+		t.Errorf("servers typed = %v, %v", typed.Server, err)
+	}
+	filed, err := load(t, home, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if f = GetFlags(); !slices.Equal(f.Server, []string{"x=http://from-flag:5380", "y=http://flag-too:5380"}) {
-		t.Errorf("server = %v, want the flags', each one given", f.Server)
+	if set, err := filed.Servers(); err != nil || !slices.Equal(set.Names(), []string{"dock", "rpi"}) {
+		t.Errorf("the file's servers = %v, %v", set, err)
+	}
+	if !f.Tools.EnableWrite || !f.Tools.EnableDelete || f.Tools.Ask || !slices.Equal(f.Tools.Toolsets, []string{"dhcp", "audit"}) || !slices.Equal(f.Tools.Allow, []string{"zzyzx"}) || !slices.Equal(f.Tools.Deny, []string{"zzyzx_*"}) {
+		t.Errorf("which tools = %+v", f.Tools)
+	}
+	if f.Serve.Listen != ":1" || f.Serve.AuthToken != "from-env" || f.Serve.AllowNoAuth || f.Serve.Name != toolName || f.Serve.EnvPrefix != envPrefix {
+		t.Errorf("how it serves = %+v", f.Serve)
+	}
+
+	// with nothing anywhere, nothing is set: the tool only reads, over stdio
+	if f := loaded(t); len(f.Server) != 0 || len(f.Token) != 0 || f.Tools.EnableWrite || f.Tools.EnableDelete || f.Tools.Ask || f.Serve.Listen != "" || f.Serve.AllowNoAuth {
+		t.Errorf("with nothing given = %+v", f)
 	}
 }
 
-// A config file names a setting the way the environment does, with or without the prefix: READ_ONLY or TECHNITIUM_READ_ONLY for --read-only. viper
-// matches a file's keys against the flags' own spelling, so every two-word setting in a file would be ignored without a word.
-func TestConfigFileTwoWordKeys(t *testing.T) {
-	for name, body := range map[string]string{
-		"without the prefix": "SERVER=" + testServer + "\nENABLE_WRITE=true\nENABLE_DELETE=true\nALLOW_TOOLS=zone_*,server_info\nDENY_TOOLS=*_records\nAUTH_TOKEN=s3cret\nALLOW_NO_AUTH=true\n",
-		"with the prefix":    "TECHNITIUM_SERVER=" + testServer + "\nTECHNITIUM_ENABLE_WRITE=true\nTECHNITIUM_ENABLE_DELETE=true\nTECHNITIUM_ALLOW_TOOLS=zone_*,server_info\nTECHNITIUM_DENY_TOOLS=*_records\nTECHNITIUM_AUTH_TOKEN=s3cret\nTECHNITIUM_ALLOW_NO_AUTH=true\n",
+// --config names a settings file to read in place of the one in home, and a name in either that is no setting stops the start. --read-only was a
+// setting once: a file that still holds it is told so, and not quietly left to do nothing.
+func TestTheSettingsFile(t *testing.T) {
+	t.Parallel()
+
+	home, elsewhere := t.TempDir(), t.TempDir()
+	write(t, home, ".technitium-mcp", "SERVER=http://from-home:5380\nTOKEN=from-home\n")
+	named := write(t, elsewhere, "work", "SERVER=http://from-named:5380\n")
+
+	for name, how := range map[string]struct {
+		env  map[string]string
+		args []string
+	}{
+		"the flag":     {nil, []string{"--config", named}},
+		"the variable": {map[string]string{"TECHNITIUM_CONFIG": named}, nil},
 	} {
-		home := t.TempDir()
-		write(t, home, body)
-		f := load(t, home, t.TempDir())
-		if !slices.Equal(f.Server, []string{testServer}) || !f.EnableWrite || !f.EnableDelete || !f.AllowNoAuth || f.AuthToken != "s3cret" || !slices.Equal(f.AllowTools, []string{zoneGlob, "server_info"}) || !slices.Equal(f.DenyTools, []string{"*_records"}) {
-			t.Errorf("%s: flags = %+v", name, f)
+		if f, err := load(t, home, how.env, how.args...); err != nil || !slices.Equal(f.Server, []string{"http://from-named:5380"}) || len(f.Token) != 0 {
+			t.Errorf("a file named by %s: servers %v, tokens set %d, %v; want the named file alone", name, f.Server, len(f.Token), err)
 		}
 	}
 
-	// and each still loses to the environment
-	home := t.TempDir()
-	write(t, home, "AUTH_TOKEN=from-file\n")
-	isolate(t)
-	t.Setenv("TECHNITIUM_AUTH_TOKEN", "from-env")
-	t.Setenv("TECHNITIUM_READ_ONLY", on)
-	t.Setenv("HOME", home)
-	t.Chdir(t.TempDir())
-	if err := configureFlags(&cobra.Command{Use: testUse}); err != nil {
-		t.Fatal(err)
-	}
-	if f := GetFlags(); f.AuthToken != "from-env" || !f.ReadOnly {
-		t.Errorf("flags = %+v, want the environment's", f)
+	const token = "a-token-no-error-may-hold"
+	for name, body := range map[string]string{"READ_ONLY": "SERVER=" + testServer + "\nREAD_ONLY=true\n", "ENABLE_WRITES": "ENABLE_WRITES=true\nTOKEN=" + token + "\n"} {
+		wrong := t.TempDir()
+		path := write(t, wrong, ".technitium-mcp", body)
+		if _, err := load(t, wrong, nil); err == nil || !strings.Contains(err.Error(), name+" in "+path+" names no setting") || strings.Contains(err.Error(), token) {
+			t.Errorf("a file holding %s: %v, want the start stopped naming it and the file", name, err)
+		}
 	}
 }
 
@@ -165,7 +137,7 @@ func TestConfigFileTwoWordKeys(t *testing.T) {
 func options(t *testing.T, args ...string) tools.Options {
 	t.Helper()
 
-	opts, err := load(t, t.TempDir(), t.TempDir(), args...).ToolOptions()
+	opts, err := loaded(t, args...).ToolOptions()
 	if err != nil {
 		t.Fatalf("%v: %v", args, err)
 	}
@@ -175,9 +147,9 @@ func options(t *testing.T, args ...string) tools.Options {
 
 // The binary registers core unless told otherwise, with nothing that changes a server, and an allow list given with no toolsets chooses from every
 // tool.
-//
-//nolint:paralleltest // viper is global state; these mutate it
 func TestToolOptions(t *testing.T) {
+	t.Parallel()
+
 	opts := options(t)
 	if !slices.Equal(opts.Toolsets, DefaultToolsets) || opts.EnableWrite || opts.EnableDelete || len(opts.Allow) != 0 {
 		t.Errorf("with nothing asked for = %+v", opts)
@@ -188,58 +160,23 @@ func TestToolOptions(t *testing.T) {
 		t.Errorf("an allow list alone = %+v, want it to choose from every tool", opts)
 	}
 
-	opts = options(t, "--toolsets", "zone,all", "--allow-tools", zoneGlob, "--deny-tools", "*_records", "--enable-write", "--enable-delete")
+	opts = options(t, "--toolsets", "zone,all", "--allow-tools", zoneGlob, "--deny-tools", "*_records", "--enable-write", flagDelete)
 	if !slices.Equal(opts.Toolsets, []string{"zone", "all"}) || !slices.Equal(opts.Allow, []string{zoneGlob}) || !slices.Equal(opts.Deny, []string{"*_records"}) || !opts.EnableWrite || !opts.EnableDelete {
 		t.Errorf("everything asked for = %+v", opts)
 	}
 }
 
-// A session only reads unless writes are enabled. --read-only is taken, as the other servers are started with it, and says what is already so; beside
-// --enable-write it is a contradiction.
+// A session only reads unless writes are enabled, and deletes and asking are changes: each is refused with writes off, naming this tool's variable.
 func TestTheWriteSwitch(t *testing.T) {
-	if opts := options(t, "--read-only"); opts.EnableWrite || opts.EnableDelete {
-		t.Errorf("--read-only = %+v", opts)
-	}
+	t.Parallel()
+
 	if opts := options(t, "--enable-write"); !opts.EnableWrite || opts.EnableDelete {
 		t.Errorf("--enable-write = %+v, want writes and no deletes", opts)
 	}
 
-	if _, err := load(t, t.TempDir(), t.TempDir(), "--read-only", "--enable-write").ToolOptions(); err == nil || !strings.Contains(err.Error(), "contradict") {
-		t.Errorf("--read-only beside --enable-write = %v", err)
-	}
-
-	// from the environment and from a file, as every setting
-	isolate(t)
-	t.Setenv("TECHNITIUM_ENABLE_WRITE", on)
-	if err := configureFlags(&cobra.Command{Use: testUse}); err != nil {
-		t.Fatal(err)
-	}
-	if f := GetFlags(); !f.EnableWrite {
-		t.Error("TECHNITIUM_ENABLE_WRITE=true did not enable writes")
-	}
-	home := t.TempDir()
-	write(t, home, "ENABLE_WRITE=true\n")
-	if f := load(t, home, t.TempDir()); !f.EnableWrite {
-		t.Error("ENABLE_WRITE=true in the config file did not enable writes")
-	}
-}
-
-// A line the config file's reader cannot read is said to be wrong without being repeated: it may be the one holding a token or a key.
-//
-//nolint:paralleltest // viper is global state, and so is the log
-func TestABadConfigLineIsNotRepeated(t *testing.T) {
-	const key = "Q_CFNjTuj7aj-not-a-real-token"
-
-	var logged bytes.Buffer
-	was := clog.Log.Out
-	clog.Log.SetOutput(&logged)
-	t.Cleanup(func() { clog.Log.SetOutput(was) })
-
-	home := t.TempDir()
-	write(t, home, "SERVER="+testServer+"\nauth-token="+key+"\n")
-	load(t, home, t.TempDir())
-
-	if said := logged.String(); !strings.Contains(said, filepath.Join(home, configName)) || !strings.Contains(said, "each line is NAME=value") || strings.Contains(said, key) {
-		t.Errorf("logged %q", said)
+	for _, alone := range []string{flagDelete, "--ask"} {
+		if _, err := loaded(t, alone).ToolOptions(); err == nil || !strings.Contains(err.Error(), alone+" needs --enable-write (TECHNITIUM_ENABLE_WRITE=true)") {
+			t.Errorf("%s with writes off = %v", alone, err)
+		}
 	}
 }

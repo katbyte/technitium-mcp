@@ -270,7 +270,7 @@ func (o *Options) check() error {
 // writes lifts.
 func (o *Options) selection() mcpregistry.Selection {
 	return mcpregistry.Selection{
-		ReadOnly:     !o.EnableWrite,
+		EnableWrite:  o.EnableWrite,
 		EnableDelete: o.EnableDelete,
 		Ask:          o.Ask,
 		Toolsets:     o.Toolsets,

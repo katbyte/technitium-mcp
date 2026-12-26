@@ -8,6 +8,5 @@ dist/
 .tools/venv/
 .tools/npm/
 .env
-.technitium-mcp
 .testenv*.sh
 .coverage/

@@ -14,7 +14,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func Make() (*cobra.Command, error) {
+func Make() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "technitium-mcp [command]",
 		Short: "technitium-mcp is an MCP server and CLI for running and auditing Technitium DNS servers",
@@ -40,18 +40,16 @@ Complete documentation is available at https://github.com/katbyte/technitium-mcp
 		},
 	})
 
-	root.AddCommand(toolsCmd())
-	root.AddCommand(infoCmd())
-	root.AddCommand(serveCmd())
+	f := configureFlags(root)
 
-	if err := configureFlags(root); err != nil {
-		return nil, fmt.Errorf("unable to configure flags: %w", err)
-	}
+	root.AddCommand(toolsCmd(f))
+	root.AddCommand(infoCmd(f))
+	root.AddCommand(serveCmd(f))
 
-	return root, nil
+	return root
 }
 
-func toolsCmd() *cobra.Command {
+func toolsCmd(f *FlagData) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "tools",
 		Short: "List the tools and toolsets, and what the current flags would register",
@@ -66,13 +64,13 @@ Needs no server: it reports what would be registered, not what a server accepts.
   technitium-mcp tools --toolsets all --enable-write --ask # those, each asking first
   technitium-mcp tools -q                            # names only`,
 		Args:          cobra.NoArgs,
+		PreRunE:       func(cmd *cobra.Command, _ []string) error { return f.load(cmd) },
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
 			out := cmd.OutOrStdout()
 			quiet, _ := cmd.Flags().GetBool("quiet")
 
-			f := GetFlags()
 			opts, err := f.ToolOptions()
 			if err != nil {
 				return err
@@ -126,9 +124,9 @@ Needs no server: it reports what would be registered, not what a server accepts.
 				_, _ = fmt.Fprintf(out, "%d ask the person at the client before each call (--ask)\n", asks)
 			}
 			switch {
-			case !f.EnableWrite:
+			case !opts.EnableWrite:
 				_, _ = fmt.Fprintln(out, "only tools that read are listed; --enable-write registers the ones that change a server, and --enable-delete beside it the ones that delete; --ask beside them has each ask the person at the client first")
-			case !f.EnableDelete:
+			case !opts.EnableDelete:
 				_, _ = fmt.Fprintln(out, "delete tools are hidden; --enable-delete registers them")
 			default:
 			}
@@ -144,18 +142,19 @@ Needs no server: it reports what would be registered, not what a server accepts.
 	return cmd
 }
 
-func infoCmd() *cobra.Command {
+func infoCmd(f *FlagData) *cobra.Command {
 	return &cobra.Command{
 		Use:           "info",
 		Short:         "Check connectivity and print each configured server's name and version",
 		Long:          `Connects to each configured Technitium server and prints the name it is configured under, its address, its own domain name and version, and the account the API token acts as. A server that cannot be asked is printed with the reason, and the command fails.`,
 		Args:          cobra.NoArgs,
+		PreRunE:       func(cmd *cobra.Command, _ []string) error { return f.load(cmd) },
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
 			out := cmd.OutOrStdout()
 
-			set, err := GetFlags().Servers()
+			set, err := f.Servers()
 			if err != nil {
 				return err
 			}

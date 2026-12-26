@@ -104,7 +104,7 @@ func hostRegistry(t *testing.T, r *registry) *acctest.Suite {
 	t.Helper()
 
 	srv := newServer()
-	if _, err := r.queued().Register(srv, mcpregistry.Selection{EnableDelete: true}); err != nil {
+	if _, err := r.queued().Register(srv, mcpregistry.Selection{EnableWrite: true, EnableDelete: true}); err != nil {
 		t.Fatal(err)
 	}
 
