@@ -7,6 +7,7 @@
 - **A mistyped settings line is no longer logged.** The error names the file, not the line, which may hold a key.
 - **One settings file, in your home folder.** Breaking: one in the current folder is no longer read; `--config` names another.
 - **A name in the settings file that is no setting stops the start.** Before, it did nothing.
+- **`LOG` works in the settings file,** and `--log` on the command line.
 - **`--read-only` is gone.** Breaking: drop it, as every tool only reads unless `--enable-write` is given.
 
 ## 0.4.0 (2026-12-22)
