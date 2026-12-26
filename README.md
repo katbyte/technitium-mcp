@@ -2,7 +2,6 @@
 
 [![GitHub release](https://img.shields.io/github/v/release/katbyte/technitium-mcp?color=blueviolet)](https://github.com/katbyte/technitium-mcp/releases/latest)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/katbyte/technitium-mcp?color=00ADD8)](https://github.com/katbyte/technitium-mcp/blob/main/go.mod)
-[![License](https://img.shields.io/github/license/katbyte/technitium-mcp?color=blue)](https://github.com/katbyte/technitium-mcp/blob/main/LICENSE)
 ![build](https://github.com/katbyte/technitium-mcp/actions/workflows/build.yaml/badge.svg)
 ![tests](https://github.com/katbyte/technitium-mcp/actions/workflows/pr-tests.yaml/badge.svg)
 ![lint](https://github.com/katbyte/technitium-mcp/actions/workflows/pr-golangci-lint.yaml/badge.svg)
