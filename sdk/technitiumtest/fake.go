@@ -345,34 +345,6 @@ func (s *Server) read(r *http.Request, path string) (asked Request, problem stri
 	return asked, problem
 }
 
-// sent is every parameter every canned server of the test binary was sent, by the call it was sent to: what a run of a package's tests exercised,
-// which is how a parameter the API document gives a call and no test ever sends is found (see Sent).
-var sent = struct {
-	sync.Mutex
-
-	params map[string]map[string]bool
-}{params: map[string]map[string]bool{}}
-
-func noteSent(path string, params url.Values) {
-	sent.Lock()
-	defer sent.Unlock()
-
-	if sent.params[path] == nil {
-		sent.params[path] = map[string]bool{}
-	}
-	for name := range params {
-		sent.params[path][name] = true
-	}
-}
-
-// Sent reports whether any canned server of this test binary has been sent a parameter with a call, so far.
-func Sent(path, param string) bool {
-	sent.Lock()
-	defer sent.Unlock()
-
-	return sent.params[path][param]
-}
-
 // tokenless are the calls that take a name and a password in place of a token, and so are sent none.
 var tokenless = []string{"user/login", "user/createToken"}
 
@@ -396,8 +368,6 @@ func (s *Server) check(r *http.Request, path string, params url.Values) {
 	if params.Has("token") {
 		s.tb.Errorf("%s: the token was sent as a parameter, which puts it in addresses and logs", path)
 	}
-
-	noteSent(path, params)
 
 	call, known := s.doc[path]
 	if !known {

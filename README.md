@@ -12,9 +12,13 @@ Lets an AI assistant read, check and manage [Technitium DNS Server](https://tech
 
 **Finding a problem is code. Fixing it is a decision.** The audits sweep every zone on every server and return a list of what is wrong, each with its fix. Nothing changes until you turn changes on and a tool is called.
 
+## Install
+
 ```bash
 go install github.com/katbyte/technitium-mcp@latest
 ```
+
+## Quick start
 
 Make an API token on the server (web console, Administration, Sessions, Create Token) and put it in `~/.technitium-mcp`:
 
@@ -87,6 +91,15 @@ TECHNITIUM_TOOLSETS=audit                                    # find what is wron
 TECHNITIUM_TOOLSETS=edit,dhcp TECHNITIUM_ENABLE_WRITE=true   # change records and reservations
 ```
 
+## How this is built
+
+- The code is written with Claude Code. I review it, and prune or rework it until it has the shape I want.
+- I set the design, the scope and the audit rules, and decide what stays.
+- Every tool and every client method must have a live test against a real Technitium server in Docker. CI fails if one is missing.
+- The live tests run three ways: on one server, on two, and on the two joined as a cluster.
+- CI also runs unit tests, golangci-lint, CodeQL, govulncheck, a Trivy vulnerability scan of the built binary, and a check that vendored dependencies match.
+- Workflows are checked with actionlint, yamllint and zizmor. Scripts are checked with shellcheck, and docs with typos and markdownlint.
+
 ## More
 
 - [docs/tools.md](docs/tools.md): every tool, choosing which load, and what a change does before it is made.
@@ -97,12 +110,3 @@ TECHNITIUM_TOOLSETS=edit,dhcp TECHNITIUM_ENABLE_WRITE=true   # change records an
 - [docs/ROADMAP.md](docs/ROADMAP.md): the design rules, known limits and what is not built.
 - [api-defs/README.md](api-defs/README.md): where the server differs from its own API document.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how changes and releases are made.
-
-## How this is built
-
-- The code is written with Claude Code. I review it, and prune or rework it until it has the shape I want.
-- I set the design, the scope and the audit rules, and decide what stays.
-- Every tool and every client method must have a live test against a real Technitium server in Docker. CI fails if one is missing.
-- The live tests run three ways: on one server, on two, and on the two joined as a cluster.
-- CI also runs unit tests, golangci-lint, CodeQL, govulncheck, a Trivy vulnerability scan of the built binary, and a check that vendored dependencies match.
-- Workflows are checked with actionlint, yamllint and zizmor. Scripts are checked with shellcheck, and docs with typos and markdownlint.
