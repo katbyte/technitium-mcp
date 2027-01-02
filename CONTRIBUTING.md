@@ -12,3 +12,4 @@ A new tool or client method needs a live test. `make testacc` runs them on throw
 - A version is tagged when a batch is worth upgrading for, not for every change.
 - Breaking changes are grouped into one release where possible, not shipped one per release.
 - Pushing a `v*` tag builds and publishes the release.
+- The tag must be signed (`git tag -s`); the release refuses one that is not.

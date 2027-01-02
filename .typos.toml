@@ -36,5 +36,7 @@ extend-ignore-re = [
 # linter names
 decorder = "decorder"
 importas = "importas"
+# the file a release's build record is published in
+intoto = "intoto"
 # a DS record's digest type, GOST R 34.11-94
 GOST = "GOST"
